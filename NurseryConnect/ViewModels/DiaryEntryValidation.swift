@@ -4,7 +4,7 @@
 //
 //  Purpose: Field-level validation rules for diary drafts by entry type.
 //  Author: Thihansi Gunawardena
-//  Date: 2026-03-23
+//  Date: 2026-03-30
 //
 
 import Foundation
