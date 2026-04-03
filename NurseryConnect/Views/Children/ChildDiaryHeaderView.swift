@@ -4,7 +4,7 @@
 //
 //  Purpose: Displays the child header panel including allergy and consent signals.
 //  Author: Thihansi Gunawardena
-//  Date: 2026-04-16
+//  Date: 2026-04-03
 //
 
 import SwiftUI

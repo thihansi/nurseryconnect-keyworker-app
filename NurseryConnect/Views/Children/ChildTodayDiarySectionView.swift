@@ -4,7 +4,7 @@
 //
 //  Purpose: Displays the today's diary timeline and add-entry affordance.
 //  Author: Thihansi Gunawardena
-//  Date: 2026-04-16
+//  Date: 2026-04-03
 //
 
 import SwiftUI

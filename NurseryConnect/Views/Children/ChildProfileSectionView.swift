@@ -4,7 +4,7 @@
 //
 //  Purpose: Read-only profile section for a child.
 //  Author: Thihansi Gunawardena
-//  Date: 2026-04-16
+//  Date: 2026-04-03
 //
 
 import SwiftUI
