@@ -58,7 +58,7 @@ struct IncidentDetailView: View {
                             .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
                     }
                 }
-                statusTimeline(for: report)
+                IncidentStatusTimelineView(status: report.incidentStatus)
                 InfoCardView(title: "Child", content: report.childName, icon: "person.fill")
                 InfoCardView(
                     title: "Category",
@@ -95,7 +95,7 @@ struct IncidentDetailView: View {
                     content: report.witnesses.isEmpty ? "None recorded" : report.witnesses.joined(separator: ", "),
                     icon: "person.3.fill"
                 )
-                bodyMapSection(for: report)
+                IncidentBodyMapSectionView(markers: report.markers, side: $bodyMapSide)
                 if report.incidentStatus == .submittedForReview {
                     Button {
                         let success = incidentViewModel.markParentNotified(report: report)
@@ -140,118 +140,6 @@ struct IncidentDetailView: View {
             .padding(.vertical, LayoutConstants.verticalPadding)
         }
         .background(Color.softBackground)
-    }
-
-    private func statusTimeline(for report: IncidentReport) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Status timeline")
-                .font(.headline.weight(.semibold))
-            IncidentStatusStepRow(title: "Draft", isComplete: statusRank(report.incidentStatus) >= statusRank(.draft))
-            IncidentStatusStepRow(
-                title: "Submitted",
-                isComplete: statusRank(report.incidentStatus) >= statusRank(.submittedForReview)
-            )
-            IncidentStatusStepRow(
-                title: "Parent notified",
-                isComplete: statusRank(report.incidentStatus) >= statusRank(.parentNotified)
-            )
-            IncidentStatusStepRow(
-                title: "Acknowledged",
-                isComplete: statusRank(report.incidentStatus) >= statusRank(.acknowledged)
-            )
-        }
-        .padding()
-        .ncCardStyle()
-    }
-
-    private func statusRank(_ status: IncidentStatus?) -> Int {
-        guard let status else {
-            return 0
-        }
-        switch status {
-        case .draft:
-            return 1
-        case .submittedForReview:
-            return 2
-        case .parentNotified:
-            return 3
-        case .acknowledged:
-            return 4
-        }
-    }
-
-    private func bodyMapSection(for report: IncidentReport) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Body map")
-                .font(.headline.weight(.semibold))
-            Picker("Side", selection: $bodyMapSide) {
-                ForEach(BodySide.allCases, id: \.self) { side in
-                    Text(side.displayTitle).tag(side)
-                }
-            }
-            .pickerStyle(.segmented)
-            GeometryReader { proxy in
-                ZStack {
-                    BodySilhouetteShape(side: bodyMapSide)
-                        .stroke(Color.textSecondary.opacity(0.6), lineWidth: 2)
-                        .background(
-                            BodySilhouetteShape(side: bodyMapSide)
-                                .fill(Color.primaryTeal.opacity(0.08))
-                        )
-                    ForEach(report.markers.filter { marker in
-                        marker.bodySide == bodyMapSide
-                    }, id: \.id) { marker in
-                        Text(markerNumber(for: marker, in: report))
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(Color.white)
-                            .frame(width: 22, height: 22)
-                            .background(Color.alertRed)
-                            .clipShape(Circle())
-                            .position(
-                                x: CGFloat(marker.xPosition) * proxy.size.width,
-                                y: CGFloat(marker.yPosition) * proxy.size.height
-                            )
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .aspectRatio(0.55, contentMode: .fit)
-            ForEach(report.markers, id: \.id) { marker in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Marker \(markerNumber(for: marker, in: report)) — \(marker.bodySide?.displayTitle ?? "")")
-                        .font(.caption.weight(.semibold))
-                    Text(marker.note.isEmpty ? "No note" : marker.note)
-                        .font(.caption)
-                        .foregroundStyle(Color.textSecondary)
-                }
-            }
-        }
-        .padding()
-        .ncCardStyle()
-    }
-
-    private func markerNumber(for marker: BodyMapMarker, in report: IncidentReport) -> String {
-        if let index = report.markers.firstIndex(where: { $0.id == marker.id }) {
-            return "\(index + 1)"
-        }
-        return "—"
-    }
-}
-
-// MARK: - IncidentStatusStepRow
-
-private struct IncidentStatusStepRow: View {
-    let title: String
-    let isComplete: Bool
-
-    var body: some View {
-        HStack {
-            Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isComplete ? Color.successGreen : Color.textSecondary)
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textPrimary)
-        }
     }
 }
 

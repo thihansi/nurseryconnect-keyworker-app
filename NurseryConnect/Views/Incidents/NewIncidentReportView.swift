@@ -50,182 +50,20 @@ struct NewIncidentReportView: View {
     private var stepContent: some View {
         switch incidentViewModel.wizardStep {
         case 0:
-            stepOne
+            IncidentWizardStepOneView()
         case 1:
-            stepTwo
+            IncidentWizardStepTwoView()
         case 2:
-            stepThree
+            IncidentWizardStepThreeView(bodyMapSide: $bodyMapSide)
         default:
-            stepFour
-        }
-    }
-
-    private var stepOne: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Picker("Child", selection: bindingChild) {
-                    Text("Select child").tag(Optional<UUID>.none)
-                    ForEach(childListViewModel.children, id: \.id) { child in
-                        Text(child.preferredName).tag(Optional(child.id))
-                    }
-                }
-                .accessibilityIdentifier("IncidentChildPicker")
-                Picker("Category", selection: bindingCategory) {
-                    Text("Select category").tag(Optional<IncidentCategory>.none)
-                    ForEach(IncidentCategory.allCases, id: \.self) { category in
-                        Text(category.displayTitle).tag(Optional(category))
-                    }
-                }
-                .accessibilityIdentifier("IncidentCategoryPicker")
-                if let category = incidentViewModel.selectedCategory {
-                    Text(category.displayDescription)
-                        .font(.caption)
-                        .foregroundStyle(Color.textSecondary)
-                }
-                TextField("Location (e.g. Garden area)", text: $incidentViewModel.incidentLocation)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityIdentifier("IncidentLocationField")
-                HStack {
-                    Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
-                        .font(.caption)
-                        .foregroundStyle(Color.textSecondary)
-                    TimestampComplianceInfoButton()
-                }
-            }
-        }
-    }
-
-    private var stepTwo: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Description")
-                    .font(.headline.weight(.semibold))
-                TextEditor(text: $incidentViewModel.incidentDescription)
-                    .frame(minHeight: 120)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.textSecondary.opacity(0.2))
-                    )
-                    .accessibilityIdentifier("IncidentDescriptionField")
-                Text("Immediate action taken")
-                    .font(.headline.weight(.semibold))
-                TextEditor(text: $incidentViewModel.immediateActionTaken)
-                    .frame(minHeight: 120)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.textSecondary.opacity(0.2))
-                    )
-                    .accessibilityIdentifier("IncidentImmediateField")
-                witnessEditor
-            }
-        }
-    }
-
-    private var stepThree: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                BodyMapView(side: $bodyMapSide, markers: incidentViewModel.markerDrafts) { point in
-                    incidentViewModel.addMarker(normalizedPoint: point, side: bodyMapSide)
-                }
-                Button(role: .destructive) {
-                    incidentViewModel.clearMarkers()
-                } label: {
-                    Text("Clear All Markers")
-                        .frame(maxWidth: .infinity)
-                }
-                ForEach(incidentViewModel.markerDrafts) { marker in
-                    VStack(alignment: .leading) {
-                        Text("Marker \(marker.displayIndex)")
-                            .font(.caption.weight(.semibold))
-                        TextField("Note", text: bindingMarkerNote(marker.id))
-                            .textFieldStyle(.roundedBorder)
-                    }
-                }
-            }
-        }
-    }
-
-    private var stepFour: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                summarySection(title: "Child", text: childNameLabel)
-                summarySection(title: "Category", text: incidentViewModel.selectedCategory?.displayTitle ?? "—")
-                summarySection(title: "Location", text: incidentViewModel.incidentLocation)
-                summarySection(title: "Description", text: incidentViewModel.incidentDescription)
-                summarySection(title: "Immediate action", text: incidentViewModel.immediateActionTaken)
-                summarySection(title: "Witnesses", text: witnessSummary)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("⚠️ Regulatory Notice")
-                        .font(.headline.weight(.semibold))
-                    Text(
-                        "Under EYFS statutory requirements, parents must be notified of all incidents on the same day. Submitting this report will flag it for manager review and trigger parent notification."
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(Color.textSecondary)
-                }
-                .padding()
-                .background(Color.warningAmber.opacity(0.15))
-                .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
-                if didAttemptSubmit {
-                    ForEach(Array(submitIssues.keys), id: \.self) { key in
-                        if let message = submitIssues[key] {
-                            Text(message)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.alertRed)
-                        }
-                    }
-                }
-                Button {
-                    didAttemptSubmit = true
-                    submitIssues = incidentViewModel.attemptSubmit()
-                    if submitIssues.isEmpty {
-                        dismiss()
-                    }
-                } label: {
-                    Text("Submit for Manager Review")
-                        .font(.headline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.primaryTeal)
-                        .foregroundStyle(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
-                }
-                .accessibilityIdentifier("IncidentSubmitReview")
-                Button {
-                    let saved = incidentViewModel.createReport()
-                    if saved {
-                        dismiss()
-                    }
-                } label: {
-                    Text("Save as Draft")
-                        .font(.headline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.cardBackground)
-                        .foregroundStyle(Color.primaryTeal)
-                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius)
-                                .stroke(Color.primaryTeal, lineWidth: 1)
-                        )
-                }
-            }
-        }
-    }
-
-    private var witnessEditor: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Witnesses")
-                .font(.headline.weight(.semibold))
-            ForEach(incidentViewModel.witnessNames.indices, id: \.self) { index in
-                TextField("Witness name", text: bindingWitness(index))
-                    .textFieldStyle(.roundedBorder)
-            }
-            Button {
-                incidentViewModel.addWitnessRow()
-            } label: {
-                Text("Add Witness")
-            }
+            IncidentWizardStepFourView(
+                childNameLabel: childNameLabel,
+                witnessSummary: witnessSummary,
+                submitIssues: $submitIssues,
+                didAttemptSubmit: $didAttemptSubmit,
+                onSubmit: handleSubmit,
+                onSaveDraft: handleSaveDraft
+            )
         }
     }
 
@@ -261,63 +99,22 @@ struct NewIncidentReportView: View {
         return names.isEmpty ? "None recorded" : names.joined(separator: ", ")
     }
 
-    private func summarySection(title: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.textSecondary)
-            Text(text)
-                .font(.body)
-                .foregroundStyle(Color.textPrimary)
+    /// Submits the report via view model and dismisses when successful.
+    private func handleSubmit() {
+        didAttemptSubmit = true
+        submitIssues = incidentViewModel.attemptSubmit()
+        if submitIssues.isEmpty {
+            dismiss()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .ncCardStyle()
     }
 
-    private func bindingWitness(_ index: Int) -> Binding<String> {
-        Binding(
-            get: {
-                guard incidentViewModel.witnessNames.indices.contains(index) else {
-                    return ""
-                }
-                return incidentViewModel.witnessNames[index]
-            },
-            set: { newValue in
-                guard incidentViewModel.witnessNames.indices.contains(index) else {
-                    return
-                }
-                incidentViewModel.witnessNames[index] = newValue
-            }
-        )
+    /// Saves a draft via view model and dismisses when successful.
+    private func handleSaveDraft() {
+        let saved = incidentViewModel.createReport()
+        if saved {
+            dismiss()
+        }
     }
-
-    private func bindingMarkerNote(_ id: UUID) -> Binding<String> {
-        Binding(
-            get: {
-                incidentViewModel.markerDrafts.first(where: { $0.id == id })?.note ?? ""
-            },
-            set: { newValue in
-                incidentViewModel.updateMarkerNote(id: id, note: newValue)
-            }
-        )
-    }
-
-    private var bindingChild: Binding<UUID?> {
-        Binding(
-            get: { incidentViewModel.selectedChildId },
-            set: { incidentViewModel.selectedChildId = $0 }
-        )
-    }
-
-    private var bindingCategory: Binding<IncidentCategory?> {
-        Binding(
-            get: { incidentViewModel.selectedCategory },
-            set: { incidentViewModel.selectedCategory = $0 }
-        )
-    }
-
-    // Wizard gating and submission orchestration live in `IncidentViewModel`.
 }
 
 #Preview {

@@ -213,6 +213,11 @@ struct AddDiaryEntryDynamicForm: View {
         }
     }
 
+    /// Wraps a labeled field stack used throughout the dynamic form.
+    /// - Parameters:
+    ///   - title: Field label.
+    ///   - content: Field control(s).
+    /// - Returns: A titled field group.
     private func labeledField(title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
@@ -222,10 +227,16 @@ struct AddDiaryEntryDynamicForm: View {
         }
     }
 
+    /// Determines whether a validation message should be shown.
+    /// - Parameter key: Validation key.
+    /// - Returns: True when validation is enabled and the key exists.
     private func shouldShowError(key: String) -> Bool {
         showValidation && validation[key] != nil
     }
 
+    /// Renders a validation message for a field key if present.
+    /// - Parameter key: Validation key.
+    /// - Returns: Error text view when available.
     private func validationText(for key: String) -> some View {
         Group {
             if let message = validation[key] {

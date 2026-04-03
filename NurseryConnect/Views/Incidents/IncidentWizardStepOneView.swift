@@ -1,0 +1,77 @@
+//
+//  IncidentWizardStepOneView.swift
+//  NurseryConnect
+//
+//  Purpose: Wizard step 1 (child, category, location, timestamp).
+//  Author: Thihansi Gunawardena
+//  Date: 2026-04-16
+//
+
+import SwiftUI
+
+// MARK: - IncidentWizardStepOneView
+
+/// Step 1 of the incident wizard: selecting a child, category, and location.
+struct IncidentWizardStepOneView: View {
+    @EnvironmentObject private var incidentViewModel: IncidentViewModel
+    @EnvironmentObject private var childListViewModel: ChildListViewModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Picker("Child", selection: bindingChild) {
+                    Text("Select child").tag(Optional<UUID>.none)
+                    ForEach(childListViewModel.children, id: \.id) { child in
+                        Text(child.preferredName).tag(Optional(child.id))
+                    }
+                }
+                .accessibilityIdentifier("IncidentChildPicker")
+                Picker("Category", selection: bindingCategory) {
+                    Text("Select category").tag(Optional<IncidentCategory>.none)
+                    ForEach(IncidentCategory.allCases, id: \.self) { category in
+                        Text(category.displayTitle).tag(Optional(category))
+                    }
+                }
+                .accessibilityIdentifier("IncidentCategoryPicker")
+                if let category = incidentViewModel.selectedCategory {
+                    Text(category.displayDescription)
+                        .font(.caption)
+                        .foregroundStyle(Color.textSecondary)
+                }
+                TextField("Location (e.g. Garden area)", text: $incidentViewModel.incidentLocation)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("IncidentLocationField")
+                HStack {
+                    Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
+                        .font(.caption)
+                        .foregroundStyle(Color.textSecondary)
+                    TimestampComplianceInfoButton()
+                }
+            }
+        }
+    }
+
+    private var bindingChild: Binding<UUID?> {
+        Binding(
+            get: { incidentViewModel.selectedChildId },
+            set: { incidentViewModel.selectedChildId = $0 }
+        )
+    }
+
+    private var bindingCategory: Binding<IncidentCategory?> {
+        Binding(
+            get: { incidentViewModel.selectedCategory },
+            set: { incidentViewModel.selectedCategory = $0 }
+        )
+    }
+}
+
+#Preview {
+    NavigationStack {
+        IncidentWizardStepOneView()
+    }
+    .environmentObject(IncidentViewModel())
+    .environmentObject(ChildListViewModel())
+    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
+}
+
