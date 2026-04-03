@@ -4,7 +4,7 @@
 //
 //  Purpose: Covers child list loading and today-entry counts.
 //  Author: Thihansi Gunawardena
-//  Date: 2026-04-16
+//  Date: 2026-04-03
 //
 
 import SwiftData
