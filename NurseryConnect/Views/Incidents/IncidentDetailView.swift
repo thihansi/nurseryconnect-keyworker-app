@@ -8,7 +8,6 @@
 //
 
 import SwiftData
-import SwiftData
 import SwiftUI
 
 // MARK: - IncidentDetailView

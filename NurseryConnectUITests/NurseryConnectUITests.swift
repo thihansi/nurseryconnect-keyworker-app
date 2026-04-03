@@ -13,6 +13,9 @@ import XCTest
 
 /// UI automation coverage for the keyworker experience.
 final class NurseryConnectUITests: XCTestCase {
+    /// Launch argument to skip first-launch sample data.
+    private let skipSampleSeedLaunchArgument = "-skipSampleSeed"
+
     /// Shared application instance for each test.
     private var app: XCUIApplication!
 
@@ -92,7 +95,7 @@ final class NurseryConnectUITests: XCTestCase {
 
     /// Ensures empty copy appears when no seed data is injected.
     func testEmptyStatesWithoutSeed() throws {
-        app.launchArguments = [LaunchArguments.skipSampleSeed]
+        app.launchArguments = [skipSampleSeedLaunchArgument]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["No assigned children"].waitForExistence(timeout: 5))
