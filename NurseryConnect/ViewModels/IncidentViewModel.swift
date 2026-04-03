@@ -169,6 +169,43 @@ final class IncidentViewModel: ObservableObject {
         editingReportId = nil
     }
 
+    /// Returns whether the wizard can advance from its current step.
+    /// - Returns: True when required fields for the current step are present.
+    func canAdvanceFromCurrentStep() -> Bool {
+        switch wizardStep {
+        case 0:
+            let location = incidentLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+            return selectedChildId != nil && selectedCategory != nil && !location.isEmpty
+        default:
+            return true
+        }
+    }
+
+    /// Advances the wizard to the next step when allowed.
+    /// - Parameter totalSteps: Total step count for clamping.
+    func advanceStep(totalSteps: Int) {
+        guard canAdvanceFromCurrentStep() else {
+            return
+        }
+        wizardStep = min(wizardStep + 1, max(totalSteps - 1, 0))
+    }
+
+    /// Moves the wizard back one step.
+    func backStep() {
+        wizardStep = max(wizardStep - 1, 0)
+    }
+
+    /// Attempts to submit the wizard for manager review.
+    /// - Returns: Validation issues keyed by field; empty when submission succeeds.
+    func attemptSubmit() -> [String: String] {
+        let issues = validateRequiredFields()
+        if !issues.isEmpty {
+            return issues
+        }
+        let success = submitReport()
+        return success ? [:] : ["submit": "Unable to submit right now. Please try again."]
+    }
+
     /// Hydrates the wizard from an existing draft report.
     /// - Parameter report: Draft row loaded from SwiftData.
     func loadDraftForEditing(_ report: IncidentReport) {

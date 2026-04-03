@@ -176,7 +176,11 @@ struct NewIncidentReportView: View {
                     }
                 }
                 Button {
-                    attemptSubmit()
+                    didAttemptSubmit = true
+                    submitIssues = incidentViewModel.attemptSubmit()
+                    if submitIssues.isEmpty {
+                        dismiss()
+                    }
                 } label: {
                     Text("Submit for Manager Review")
                         .font(.headline.weight(.semibold))
@@ -228,15 +232,15 @@ struct NewIncidentReportView: View {
     private var navigationControls: some View {
         HStack {
             Button("Back") {
-                incidentViewModel.wizardStep = max(incidentViewModel.wizardStep - 1, 0)
+                incidentViewModel.backStep()
             }
             .disabled(incidentViewModel.wizardStep == 0)
             Spacer()
             if incidentViewModel.wizardStep < totalSteps - 1 {
                 Button("Next") {
-                    advanceStep()
+                    incidentViewModel.advanceStep(totalSteps: totalSteps)
                 }
-                .disabled(!canAdvanceFromCurrentStep())
+                .disabled(!incidentViewModel.canAdvanceFromCurrentStep())
                 .accessibilityIdentifier("IncidentWizardNext")
             }
         }
@@ -313,36 +317,7 @@ struct NewIncidentReportView: View {
         )
     }
 
-    private func canAdvanceFromCurrentStep() -> Bool {
-        switch incidentViewModel.wizardStep {
-        case 0:
-            let location = incidentViewModel.incidentLocation.trimmingCharacters(in: .whitespacesAndNewlines)
-            return incidentViewModel.selectedChildId != nil
-                && incidentViewModel.selectedCategory != nil
-                && !location.isEmpty
-        default:
-            return true
-        }
-    }
-
-    private func advanceStep() {
-        guard canAdvanceFromCurrentStep() else {
-            return
-        }
-        incidentViewModel.wizardStep = min(incidentViewModel.wizardStep + 1, totalSteps - 1)
-    }
-
-    private func attemptSubmit() {
-        didAttemptSubmit = true
-        submitIssues = incidentViewModel.validateRequiredFields()
-        if !submitIssues.isEmpty {
-            return
-        }
-        let success = incidentViewModel.submitReport()
-        if success {
-            dismiss()
-        }
-    }
+    // Wizard gating and submission orchestration live in `IncidentViewModel`.
 }
 
 #Preview {

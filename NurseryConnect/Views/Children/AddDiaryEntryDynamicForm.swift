@@ -66,7 +66,7 @@ struct AddDiaryEntryDynamicForm: View {
         VStack(alignment: .leading, spacing: 12) {
             DatePicker("Start", selection: bindingSleepStart, displayedComponents: .hourAndMinute)
             DatePicker("End", selection: bindingSleepEnd, displayedComponents: .hourAndMinute)
-            if let duration = sleepDurationText() {
+            if let duration = draft.ncSleepDurationText() {
                 Text(duration)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.primaryTeal)
@@ -82,7 +82,7 @@ struct AddDiaryEntryDynamicForm: View {
         VStack(alignment: .leading, spacing: 12) {
             if !child.allergies.isEmpty {
                 AllergyWarningBanner(allergies: child.allergies)
-                if mealConflictDetected {
+                if draft.ncMealConflictDetected(allergies: child.allergies) {
                     Text("Check this meal against recorded allergens in the description below.")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.alertRed)
@@ -236,10 +236,6 @@ struct AddDiaryEntryDynamicForm: View {
         }
     }
 
-    private var mealConflictDetected: Bool {
-        draft.details.ncContainsAnyAllergyKeyword(allergies: child.allergies)
-    }
-
     private var bindingEyfs: Binding<EYFSArea?> {
         Binding(
             get: { draft.eyfsArea },
@@ -296,13 +292,5 @@ struct AddDiaryEntryDynamicForm: View {
         )
     }
 
-    private func sleepDurationText() -> String? {
-        guard let start = draft.sleepStart, let end = draft.sleepEnd, end > start else {
-            return nil
-        }
-        let minutes = Int(end.timeIntervalSince(start) / 60)
-        let hours = minutes / 60
-        let remainder = minutes % 60
-        return "Duration: \(hours)h \(remainder)m"
-    }
+    // Sleep duration and meal conflict rules are centralised in `DiaryEntryDraft` helpers.
 }
