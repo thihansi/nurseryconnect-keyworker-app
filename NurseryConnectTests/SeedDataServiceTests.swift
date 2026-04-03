@@ -44,4 +44,36 @@ final class SeedDataServiceTests: XCTestCase {
         XCTAssertEqual(firstCount, secondCount)
         XCTAssertTrue(UserDefaults.standard.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData))
     }
+
+    /// Verifies the assignment seed contract (names and entity counts).
+    func testSeedIfNeededCreatesExpectedSampleRows() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: Child.self,
+            DiaryEntry.self,
+            IncidentReport.self,
+            BodyMapMarker.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        await SeedDataService.seedIfNeeded(modelContext: context)
+
+        let children = try context.fetch(FetchDescriptor<Child>())
+        XCTAssertEqual(children.count, 3)
+
+        let childNames = Set(children.map(\.fullName))
+        XCTAssertTrue(childNames.contains("Amelia Rose Thompson"))
+        XCTAssertTrue(childNames.contains("Oliver James Patel"))
+        XCTAssertTrue(childNames.contains("Isla Mae Browne"))
+
+        let entries = try context.fetch(FetchDescriptor<DiaryEntry>())
+        XCTAssertEqual(entries.count, 2)
+        XCTAssertTrue(entries.allSatisfy { $0.childId == SeedDataService.ameliaChildId })
+
+        let incidents = try context.fetch(FetchDescriptor<IncidentReport>())
+        XCTAssertEqual(incidents.count, 1)
+        XCTAssertEqual(incidents.first?.childName, "Oliver James Patel")
+        XCTAssertEqual(incidents.first?.incidentStatus, .submittedForReview)
+    }
 }

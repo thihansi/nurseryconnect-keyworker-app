@@ -111,4 +111,61 @@ final class IncidentViewModelTests: XCTestCase {
 
         XCTAssertTrue(viewModel.draftExceedsOneHour(now: Date()))
     }
+
+    /// Simulates the detail action which marks parent notification and updates status.
+    func testMarkParentNotifiedTransitionsStatus() throws {
+        let (context, child) = try makeContextWithChild()
+        let viewModel = IncidentViewModel()
+        viewModel.bind(modelContext: context)
+        let report = IncidentReport(
+            id: UUID(),
+            childId: child.id,
+            childName: child.fullName,
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue,
+            incidentLocation: "Room",
+            incidentDescription: "Test",
+            immediateActionTaken: "Test",
+            witnesses: [],
+            statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        context.insert(report)
+        try context.save()
+        viewModel.refresh()
+
+        XCTAssertTrue(viewModel.markParentNotified(report: report))
+        XCTAssertEqual(report.incidentStatus, .parentNotified)
+        XCTAssertNotNil(report.parentNotifiedAt)
+    }
+
+    /// Ensures export output includes essential incident fields.
+    func testExportSummaryIncludesKeyFields() throws {
+        let (context, child) = try makeContextWithChild()
+        let viewModel = IncidentViewModel()
+        viewModel.bind(modelContext: context)
+        let report = IncidentReport(
+            id: UUID(),
+            childId: child.id,
+            childName: child.fullName,
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue,
+            incidentLocation: "Playground",
+            incidentDescription: "Loose item spotted",
+            immediateActionTaken: "Removed hazard",
+            witnesses: ["Witness A"],
+            statusRaw: IncidentStatus.draft.rawValue
+        )
+        context.insert(report)
+        try context.save()
+
+        let summary = viewModel.exportSummary(for: report)
+        XCTAssertTrue(summary.contains("Incident report"))
+        XCTAssertTrue(summary.contains(child.fullName))
+        XCTAssertTrue(summary.contains("Playground"))
+        XCTAssertTrue(summary.contains("Loose item spotted"))
+        XCTAssertTrue(summary.contains("Removed hazard"))
+        XCTAssertTrue(summary.contains("Witness A"))
+    }
 }
