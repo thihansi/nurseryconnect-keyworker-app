@@ -14,6 +14,8 @@ import SwiftUI
 /// Tappable info icon revealing statutory timestamp guidance.
 struct TimestampComplianceInfoButton: View {
     @State private var isPresentingInfo = false
+    /// Optional override for the compliance help copy.
+    var message: String = "Timestamp is automatically recorded and cannot be modified to comply with EYFS statutory requirements."
 
     var body: some View {
         Button {
@@ -26,9 +28,7 @@ struct TimestampComplianceInfoButton: View {
         }
         .accessibilityLabel(Text("Timestamp compliance information"))
         .popover(isPresented: $isPresentingInfo) {
-            Text(
-                "Timestamp is automatically recorded and cannot be modified to comply with EYFS statutory requirements."
-            )
+            Text(message)
             .font(.footnote)
             .padding()
             .frame(minWidth: 260)
