@@ -2,36 +2,43 @@
 //  MyChildrenListView.swift
 //  NurseryConnect
 //
-//  Purpose: Assigned children grid with quick log entry point.
+//  Purpose: Assigned children list — Liquid Glass aesthetic; colours from Assets.xcassets.
 //  Author: Thihansi Gunawardena
-//  Date: 2026-04-02
+//  Date: 2026-04-17
 //
 
 import SwiftData
 import SwiftUI
 
+// MARK: - Layout (screen-specific)
+
+private enum MyChildrenListLayout {
+    /// Space for tab bar and floating action button above home indicator.
+    static let scrollBottomInset: CGFloat = 100
+    static let fabTrailingPadding: CGFloat = 22
+    static let fabBottomPadding: CGFloat = 30
+}
+
 // MARK: - MyChildrenListView
 
-/// Root list of children visible to the keyworker.
+/// Root list of children visible to the keyworker — Liquid Glass redesign.
 struct MyChildrenListView: View {
     @EnvironmentObject private var childListViewModel: ChildListViewModel
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @Environment(\.modelContext) private var modelContext
+
     @State private var searchText = ""
     @State private var selectedFilter: ChildrenFilter = .all
     @State private var isPresentingQuickLogPicker = false
     @State private var selectedQuickLogChild: Child?
-    
-    private var assignedCount: Int {
-        childListViewModel.children.count
-    }
-    
-    private var checkedInCount: Int {
-        childListViewModel.children.filter { childListViewModel.isCheckedIn(for: $0.id) }.count
-    }
-    
-    private var allergyCount: Int {
-        childListViewModel.children.filter { !$0.allergies.isEmpty }.count
+    @State private var headerVisible = false
+
+    // MARK: Computed helpers
+    private var assignedCount: Int   { childListViewModel.children.count }
+    private var checkedInCount: Int  { childListViewModel.children.filter { childListViewModel.isCheckedIn(for: $0.id) }.count }
+    private var allergyCount: Int    { childListViewModel.children.filter { !$0.allergies.isEmpty }.count }
+    private var noEntriesCount: Int {
+        childListViewModel.children.filter { childListViewModel.todayEntryCount(for: $0.id) == 0 }.count
     }
 
     private var filteredChildren: [Child] {
@@ -41,79 +48,45 @@ struct MyChildrenListView: View {
     }
 
     private var contentState: ChildrenContentState {
-        if childListViewModel.isLoading {
-            return .loading
-        }
-        if childListViewModel.didFailToLoad {
-            return .loadError
-        }
-        if childListViewModel.children.isEmpty {
-            return .noAssignedChildren
-        }
-        if filteredChildren.isEmpty {
-            return .noSearchResults
-        }
+        if childListViewModel.isLoading        { return .loading }
+        if childListViewModel.didFailToLoad    { return .loadError }
+        if childListViewModel.children.isEmpty { return .noAssignedChildren }
+        if filteredChildren.isEmpty            { return .noSearchResults }
         return .content
     }
 
+    // MARK: Body
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    Color.softBackground,
-                    Color.primaryTeal.opacity(0.16),
-                    Color.warningAmber.opacity(0.08)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-
-            Circle()
-                .fill(Color.primaryTeal.opacity(0.20))
-                .frame(width: 300, height: 300)
-                .blur(radius: 68)
-                .offset(x: 160, y: -300)
-                .allowsHitTesting(false)
-
-            Circle()
-                .fill(Color.warningAmber.opacity(0.18))
-                .frame(width: 240, height: 240)
-                .blur(radius: 62)
-                .offset(x: -130, y: -190)
-                .allowsHitTesting(false)
-            
-            Circle()
-                .fill(Color.alertRed.opacity(0.16))
-                .frame(width: 260, height: 260)
-                .blur(radius: 74)
-                .offset(x: 0, y: 420)
-                .allowsHitTesting(false)
-
-            ScrollView {
-                VStack(spacing: 18) {
-                    secondaryHeader
-                    searchAndFilterSection
-                    staleIncidentBanner
-                    contentSection
-                    complianceNote
-                }
-                .padding(.horizontal, LayoutConstants.horizontalPadding)
-                .padding(.vertical, 12)
+        // ScrollView must be the structural root (not inside a ZStack) so the
+        // navigation large title tracks scroll position and paints on first layout.
+        ScrollView {
+            VStack(spacing: 16) {
+                heroHeaderCard
+                searchBar
+                filterChips
+                staleIncidentBanner
+                contentSection
+                complianceFooter
             }
-            .accessibilityIdentifier("MyChildrenList")
-            .refreshable {
-                childListViewModel.refresh()
-            }
-            fabButton
+            .padding(.horizontal, LayoutConstants.horizontalPadding)
+            .padding(.top, LayoutConstants.verticalPadding)
+            .padding(.bottom, MyChildrenListLayout.scrollBottomInset)
         }
         .navigationTitle("My Children")
         .navigationBarTitleDisplayMode(.large)
-        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .scrollContentBackground(.hidden)
+        .background { backgroundLayer }
+        .overlay(alignment: .bottomTrailing) { fabButton }
+        .accessibilityIdentifier("MyChildrenList")
+        .refreshable { childListViewModel.refresh() }
+        .toolbarBackground(Color.softBackground, for: .navigationBar)
+        .toolbarBackground(.automatic, for: .navigationBar)
         .onAppear {
             childListViewModel.refresh()
             incidentViewModel.updateStaleDraftBanner()
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.75).delay(0.1)) {
+                headerVisible = true
+            }
         }
         .sheet(isPresented: $isPresentingQuickLogPicker) {
             QuickLogChildPickerView(children: childListViewModel.children) { child in
@@ -129,42 +102,209 @@ struct MyChildrenListView: View {
         }
     }
 
-    private func matchesSelectedFilter(for child: Child) -> Bool {
-        switch selectedFilter {
-        case .all:
-            return true
-        case .checkedIn:
-            return childListViewModel.isCheckedIn(for: child.id)
-        case .allergy:
-            return !child.allergies.isEmpty
-        case .noEntries:
-            return childListViewModel.todayEntryCount(for: child.id) == 0
+    // MARK: - Background Layer
+    @ViewBuilder
+    private var backgroundLayer: some View {
+        // Solid base
+        Color.softBackground.ignoresSafeArea()
+
+        // Blossom orb — top-right
+        Circle()
+            .fill(Color.nurseryBlossom.opacity(0.28))
+            .frame(width: 340, height: 340)
+            .blur(radius: 80)
+            .offset(x: 160, y: -280)
+            .allowsHitTesting(false)
+
+        // Primary brand orb — top-left
+        Circle()
+            .fill(Color.primaryTeal.opacity(0.22))
+            .frame(width: 300, height: 300)
+            .blur(radius: 80)
+            .offset(x: -130, y: -200)
+            .allowsHitTesting(false)
+
+        // Sky orb — bottom
+        Circle()
+            .fill(Color.nurserySky.opacity(0.20))
+            .frame(width: 320, height: 320)
+            .blur(radius: 90)
+            .offset(x: 40, y: 500)
+            .allowsHitTesting(false)
+
+        // Mint accent — mid-right
+        Circle()
+            .fill(Color.successGreen.opacity(0.15))
+            .frame(width: 200, height: 200)
+            .blur(radius: 60)
+            .offset(x: 160, y: 200)
+            .allowsHitTesting(false)
+    }
+
+    // MARK: - Hero Header Card
+    private var heroHeaderCard: some View {
+        HStack(spacing: 14) {
+            // Brand gradient icon
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.nurseryBlossom, Color.primaryTeal, Color.nurserySky],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 46, height: 46)
+                    .shadow(color: Color.nurseryBlossom.opacity(0.4), radius: 10, y: 4)
+                Image(systemName: "person.2.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.white)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("\(Date().ncFormattedFullDayDate()) • \(AppConstants.currentKeyworkerName)")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Color.textPrimary)
+                if let ts = childListViewModel.lastRefreshedAt {
+                    Text("Last updated \(ts.ncFormattedShortTime())")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.textTertiary)
+                }
+            }
+            Spacer(minLength: 0)
+
+            // Live stats pill
+            VStack(spacing: 2) {
+                Text("\(checkedInCount)/\(assignedCount)")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(Color.textPrimary)
+                Text("present")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Color.textTertiary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.primaryTeal.opacity(0.14), in: Capsule())
+            .overlay(Capsule().stroke(Color.primaryTeal.opacity(0.40), lineWidth: 1))
+        }
+            .padding(.horizontal, LayoutConstants.horizontalPadding)
+            .padding(.vertical, 14)
+        .glassCard(radius: 22)
+        .shadow(color: Color.primaryTeal.opacity(0.18), radius: 20, y: 8)
+        .offset(y: headerVisible ? 0 : -12)
+        .opacity(headerVisible ? 1 : 0)
+    }
+
+    // MARK: - Search Bar
+    private var searchBar: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.textTertiary)
+            TextField("Search children", text: $searchText)
+                .textInputAutocapitalization(.words)
+                .disableAutocorrection(true)
+                .foregroundStyle(Color.textPrimary)
+                .font(.subheadline.weight(.medium))
+            if !searchText.isEmpty {
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                        searchText = ""
+                    }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color.textTertiary)
+                        .font(.system(size: 16))
+                }
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .glassCard(radius: 16)
+    }
+
+    // MARK: - Filter Chips
+    private var filterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(ChildrenFilter.allCases, id: \.self) { filter in
+                    FilterChip(
+                        title: filterChipTitle(for: filter),
+                        isSelected: selectedFilter == filter,
+                        accentColor: filter.accentColor
+                    ) {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                            selectedFilter = filter
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 2)
         }
     }
 
+    // MARK: - Stale Incident Banner
+    @ViewBuilder
+    private var staleIncidentBanner: some View {
+        if incidentViewModel.showDraftStaleBanner {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color.alertRed.opacity(0.20))
+                        .frame(width: 34, height: 34)
+                    Text("⚠️").font(.system(size: 16))
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Unsubmitted Incident")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Color.alertRed)
+                    Text("A draft incident report is pending review")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Color.alertRed.opacity(0.75))
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Color.alertRed.opacity(0.6))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color.alertRed.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color.alertRed.opacity(0.38), lineWidth: 1)
+            )
+            .shadow(color: Color.alertRed.opacity(0.15), radius: 12, y: 4)
+        }
+    }
+
+    // MARK: - Content Section
     @ViewBuilder
     private var contentSection: some View {
         switch contentState {
         case .loading:
-            ProgressView("Loading children...")
-                .frame(maxWidth: .infinity, alignment: .leading)
+            GlassLoadingView()
         case .loadError:
-            EmptyStateView(
-                icon: "exclamationmark.triangle",
+            GlassEmptyState(
+                icon: "exclamationmark.triangle.fill",
+                iconColor: Color.alertRed,
                 title: "Could not load children",
                 message: "Pull to refresh or reopen the app to try again."
             )
         case .noAssignedChildren:
-            EmptyStateView(
+            GlassEmptyState(
                 icon: "person.2.slash",
+                iconColor: Color.primaryTeal,
                 title: "No assigned children",
                 message: "When children are assigned to you they will appear here."
             )
         case .noSearchResults:
-            EmptyStateView(
+            GlassEmptyState(
                 icon: "magnifyingglass",
+                iconColor: Color.nurserySky,
                 title: "No children match",
-                message: "Try clearing search or changing filters."
+                message: "Try clearing your search or changing the filter."
             )
         case .content:
             ForEach(filteredChildren, id: \.id) { child in
@@ -179,127 +319,112 @@ struct MyChildrenListView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .bottom).combined(with: .opacity),
+                    removal: .opacity
+                ))
             }
         }
     }
 
-    private var secondaryHeader: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(Date().ncFormattedFullDayDate()) • \(AppConstants.currentKeyworkerName)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textSecondary)
-            if let lastRefreshedAt = childListViewModel.lastRefreshedAt {
-                Text("Last updated \(lastRefreshedAt.ncFormattedShortTime())")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Color.textSecondary)
-            }
+    // MARK: - Compliance Footer
+    private var complianceFooter: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "lock.shield.fill")
+                .font(.caption2)
+                .foregroundStyle(Color.textTertiary)
+            Text("Viewing assigned children only (UK GDPR Data Minimisation)")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(Color.textTertiary)
         }
+        .padding(.top, 6)
     }
 
-    private var searchAndFilterSection: some View {
-        VStack(spacing: 10) {
-            TextField("Search children", text: $searchText)
-                .textInputAutocapitalization(.words)
-                .disableAutocorrection(true)
-                .padding(12)
-                .background(Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.74), lineWidth: 0.8)
-                )
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(ChildrenFilter.allCases, id: \.self) { filter in
-                        Button {
-                            selectedFilter = filter
-                        } label: {
-                            Text(filterChipTitle(for: filter))
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .frame(minHeight: LayoutConstants.minimumTapTarget)
-                                .background(
-                                    selectedFilter == filter ? Color.primaryTeal.opacity(0.22) : Color.white.opacity(0.01),
-                                    in: Capsule()
-                                )
-                                .overlay(
-                                    Capsule()
-                                        .stroke(selectedFilter == filter ? Color.primaryTeal.opacity(0.65) : Color.white.opacity(0.5), lineWidth: 1)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+    // MARK: - FAB
+    private var fabButton: some View {
+        Button {
+            isPresentingQuickLogPicker = true
+        } label: {
+            ZStack {
+                // Outer glow ring
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.nurseryBlossom, Color.primaryTeal],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 60, height: 60)
+                    .shadow(color: Color.nurseryBlossom.opacity(0.50), radius: 20, y: 8)
+                    .shadow(color: Color.primaryTeal.opacity(0.30), radius: 8, y: 3)
+
+                Image(systemName: "plus")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(.white)
             }
         }
+        .accessibilityIdentifier("QuickLogButton")
+        .accessibilityLabel("Quick log entry")
+        .disabled(childListViewModel.children.isEmpty)
+        .scaleEffect(childListViewModel.children.isEmpty ? 0.88 : 1.0)
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: childListViewModel.children.isEmpty)
+        .padding(.trailing, MyChildrenListLayout.fabTrailingPadding)
+        .padding(.bottom, MyChildrenListLayout.fabBottomPadding)
     }
 
-    @ViewBuilder
-    private var staleIncidentBanner: some View {
-        if incidentViewModel.showDraftStaleBanner {
-            HStack(spacing: 8) {
-                Text("⚠️")
-                Text("Unsubmitted Incident Pending")
-                    .font(.caption.weight(.semibold))
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(Color.alertRed)
-            .padding(12)
-            .background(Color.alertRed.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Color.alertRed.opacity(0.45), lineWidth: 1)
-            )
+    // MARK: - Helpers
+    private func matchesSelectedFilter(for child: Child) -> Bool {
+        switch selectedFilter {
+        case .all:       return true
+        case .checkedIn: return childListViewModel.isCheckedIn(for: child.id)
+        case .allergy:   return !child.allergies.isEmpty
+        case .noEntries: return childListViewModel.todayEntryCount(for: child.id) == 0
         }
-    }
-
-    private var complianceNote: some View {
-        Text("Viewing assigned children only (UK GDPR Data Minimisation)")
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(Color.textSecondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
     }
 
     private func filterChipTitle(for filter: ChildrenFilter) -> String {
         switch filter {
-        case .all:
-            return "All (\(assignedCount))"
-        case .checkedIn:
-            return "Checked In (\(checkedInCount))"
-        case .allergy:
-            return "Allergy (\(allergyCount))"
+        case .all:       return "All (\(assignedCount))"
+        case .checkedIn: return "Checked In (\(checkedInCount))"
+        case .allergy:   return "Allergy (\(allergyCount))"
         case .noEntries:
-            let noEntries = childListViewModel.children.filter { childListViewModel.todayEntryCount(for: $0.id) == 0 }.count
-            return "No Entries (\(noEntries))"
+            return "No Entries (\(noEntriesCount))"
         }
     }
+}
 
-    private var fabButton: some View {
-        VStack {
-            Spacer()
-            HStack {
-                Spacer()
-                Button {
-                    isPresentingQuickLogPicker = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(Color.primaryTeal)
-                        .frame(width: 56, height: 56)
-                        .background(.ultraThinMaterial, in: Circle())
-                        .overlay(
-                            Circle()
-                                .stroke(Color.white.opacity(0.75), lineWidth: 1)
-                        )
-                        .shadow(color: Color.primaryTeal.opacity(0.24), radius: 20, y: 10)
+// MARK: - FilterChip
+
+private struct FilterChip: View {
+    let title: String
+    let isSelected: Bool
+    let accentColor: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isSelected ? accentColor : Color.textSecondary)
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+                .padding(.vertical, 9)
+                .frame(minHeight: 40)
+                .background {
+                    if isSelected {
+                        Capsule().fill(accentColor.opacity(0.16))
+                    } else {
+                        Capsule().fill(Color.white.opacity(0.30))
+                    }
                 }
-                .accessibilityIdentifier("QuickLogButton")
-                .disabled(childListViewModel.children.isEmpty)
-            }
-            .padding(.trailing, 20)
-            .padding(.bottom, 28)
+                .overlay(
+                    Capsule().stroke(
+                        isSelected ? accentColor.opacity(0.55) : Color.white.opacity(0.55),
+                        lineWidth: 1
+                    )
+                )
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -310,280 +435,474 @@ private struct ChildSummaryCard: View {
     let todayCount: Int
     let isCheckedIn: Bool
     let latestEntry: DiaryEntry?
-    @State private var shimmerOffset: CGFloat = -1.2
+
+    @State private var shimmerPhase: CGFloat = -1.0
+    @State private var appeared = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.58), Color.white.opacity(0.16)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 66, height: 66)
-                    ChildAvatarView(
-                        name: child.preferredName.isEmpty ? child.fullName : child.preferredName,
-                        colorHex: child.profileColorHex,
-                        size: 58
-                    )
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 14) {
+
+                // Avatar with glow ring
+                avatarStack
+
+                // Name + meta
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(displayName)
+                    Text(child.displayName)
                         .font(.title3.weight(.bold))
                         .foregroundStyle(Color.textPrimary)
                     Text(ageSummary)
-                        .font(.headline.weight(.medium))
-                        .foregroundStyle(Color.textSecondary)
-                    Text(child.roomName)
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.textSecondary)
+                    Label(child.roomName, systemImage: "door.left.hand.open")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.primaryTeal)
                     Text(todayCount == 1 ? "1 entry today" : "\(todayCount) entries today")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.textSecondary)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Color.textTertiary)
                 }
+
                 Spacer(minLength: 0)
+
+                // Status pill (right-aligned)
                 VStack(alignment: .trailing, spacing: 6) {
                     statusPill
-                    if !child.hasPhotographyConsent {
-                        statusCapsule(
-                            Label("No Photography", systemImage: "camera.fill")
-                                .foregroundStyle(Color.alertRed),
-                            stroke: Color.alertRed.opacity(0.7)
-                        )
-                        .background(Color.alertRed.opacity(0.24), in: Capsule())
-                    }
                 }
             }
-            detailCard
+            .padding(16)
+
+            if isCheckedIn {
+                Rectangle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.clear, Color.white.opacity(0.35), Color.clear],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(height: 1)
+                    .padding(.horizontal, LayoutConstants.horizontalPadding)
+
+                activityMiniCard
+                    .padding(16)
+            }
         }
-        .padding(16)
-        .background(glassBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .blur(radius: 0.25)
-        .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.75), cardStroke],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.2
-                )
-        )
-        .overlay(
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.16), Color.clear],
+                        colors: [Color.white.opacity(0.28), Color.clear],
                         startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+                        endPoint: .center
                     )
                 )
-        )
-        .overlay(
+        }
+        .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.clear,
-                            Color.white.opacity(0.25),
-                            Color.clear
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .scaleEffect(x: 1.6, y: 1)
-                .offset(x: shimmerOffset * 220)
-                .blendMode(.screen)
-                .mask(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        )
-        .shadow(color: shadowTint, radius: 16, y: 8)
-        .shadow(color: Color.black.opacity(0.06), radius: 6, y: 2)
+                .stroke(cardBorderGradient, lineWidth: 1.2)
+        }
+        .overlay {
+            shimmerOverlay
+        }
+        .shadow(color: shadowTint, radius: 18, y: 8)
+        .shadow(color: Color.primaryTeal.opacity(0.10), radius: 6, y: 2)
+        .overlay(alignment: .leading) {
+            accentStripe
+        }
+        .scaleEffect(appeared ? 1 : 0.97)
+        .opacity(appeared ? 1 : 0)
         .onAppear {
-            withAnimation(.linear(duration: 2.4).repeatForever(autoreverses: false)) {
-                shimmerOffset = 1.2
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) {
+                appeared = true
+            }
+            withAnimation(.linear(duration: 2.6).repeatForever(autoreverses: false)) {
+                shimmerPhase = 1.2
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            Text("\(displayName), \(ageSummary), \(isCheckedIn ? "checked in" : "absent"), \(todayCount) diary entries today\(child.allergies.isEmpty ? "" : ", allergy alert")")
-        )
+        .accessibilityLabel(Text(accessibilitySummary))
     }
 
-    private var displayName: String {
-        child.displayName
+    private var accessibilitySummary: String {
+        let allergy = child.allergies.isEmpty ? "" : ", allergy alert"
+        return "\(child.displayName), \(ageSummary), \(isCheckedIn ? "checked in" : "absent"), \(todayCount) diary entries today\(allergy)"
     }
 
-    private var ageSummary: String {
-        let components = Calendar.current.dateComponents([.year, .month], from: child.dateOfBirth, to: Date())
-        let years = max(components.year ?? 0, 0)
-        let months = max(components.month ?? 0, 0)
-        return "\(years)y \(months)m"
+    // MARK: Avatar Stack
+    private var avatarStack: some View {
+        ZStack {
+            // Glow ring behind avatar
+            Circle()
+                .fill(avatarGlowColor.opacity(0.22))
+                .frame(width: 72, height: 72)
+                .blur(radius: 8)
+
+            // Glass ring
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.55), Color.white.opacity(0.15)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 68, height: 68)
+                .overlay(
+                    Circle().stroke(Color.white.opacity(0.80), lineWidth: 1.5)
+                )
+
+            ChildAvatarView(
+                name: child.preferredName.isEmpty ? child.fullName : child.preferredName,
+                colorHex: child.profileColorHex,
+                size: 58
+            )
+        }
     }
 
-    private var glassBackground: some ShapeStyle {
-        .ultraThinMaterial
-    }
-
-    private var cardStroke: Color {
-        child.allergies.isEmpty ? Color.white.opacity(0.42) : Color.alertRed.opacity(0.2)
-    }
-
-    private var shadowTint: Color {
-        child.allergies.isEmpty ? Color.primaryTeal.opacity(0.16) : Color.alertRed.opacity(0.15)
-    }
-
+    // MARK: Status Pill
     @ViewBuilder
     private var statusPill: some View {
         if !isCheckedIn {
-            statusCapsule(
-                Text("Absent").foregroundStyle(Color.textSecondary),
-                stroke: Color.white.opacity(0.5)
+            pillView(
+                icon: "moon.fill",
+                label: "Absent",
+                fg: Color.textTertiary,
+                bg: Color.white.opacity(0.25),
+                border: Color.white.opacity(0.45)
             )
         } else if child.allergies.isEmpty {
-            statusCapsule(
-                Label("Checked In", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(Color.primaryTeal),
-                stroke: Color.primaryTeal.opacity(0.34)
+            pillView(
+                icon: "checkmark.circle.fill",
+                label: "Checked In",
+                fg: Color.successGreen,
+                bg: Color.successGreen.opacity(0.15),
+                border: Color.successGreen.opacity(0.45)
             )
         } else {
-            statusCapsule(
-                Label("Allergy", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Color.alertRed),
-                stroke: Color.alertRed.opacity(0.6)
+            pillView(
+                icon: "exclamationmark.triangle.fill",
+                label: "Allergy ⚠",
+                fg: Color.alertRed,
+                bg: Color.alertRed.opacity(0.14),
+                border: Color.alertRed.opacity(0.50)
             )
-            .background(Color.alertRed.opacity(0.22), in: Capsule())
         }
     }
 
+    private func pillView(icon: String, label: String, fg: Color, bg: Color, border: Color) -> some View {
+        Label(label, systemImage: icon)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(fg)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(bg, in: Capsule())
+            .overlay(Capsule().stroke(border, lineWidth: 1))
+    }
+
+    // MARK: Activity Mini-card
     @ViewBuilder
-    private var detailCard: some View {
-        if isCheckedIn {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(child.allergies.isEmpty ? "NEXT SCHEDULED ITEMS" : "CURRENT ACTIVITY")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Color.textSecondary)
-                if let latestEntry {
-                    HStack {
-                        Label("LATEST", systemImage: "clock.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.textSecondary)
-                        Spacer(minLength: 0)
-                        HStack(spacing: 4) {
-                            Text(latestEntry.timestamp.ncFormattedShortTime())
-                                .font(.headline.weight(.semibold))
-                                .foregroundStyle(Color.textPrimary)
-                            TimestampComplianceInfoButton(
-                                message: "Recorded automatically per EYFS 2024 requirements"
-                            )
-                        }
-                    }
-                    HStack(spacing: 8) {
-                        Image(systemName: "text.bubble.fill")
-                            .font(.title3)
-                            .foregroundStyle(Color.textSecondary)
-                            .frame(width: 36, height: 36)
-                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(latestEntry.entryType?.displayTitle ?? "Update")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.textSecondary)
-                            Text(latestEntry.details.isEmpty ? "No notes added" : latestEntry.details)
-                                .font(.headline.weight(.semibold))
-                                .foregroundStyle(Color.textPrimary)
-                                .lineLimit(2)
-                        }
-                    }
+    private var activityMiniCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // Section label
+            HStack(spacing: 6) {
+                if child.allergies.isEmpty {
+                    Image(systemName: "clock.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Color.primaryTeal)
+                    Text("LATEST ACTIVITY")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.textTertiary)
+                        .kerning(0.6)
                 } else {
-                    HStack {
-                        Label("ROOM", systemImage: "door.left.hand.open")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.textSecondary)
-                        Spacer(minLength: 0)
-                        Text(child.roomName)
-                            .font(.headline.weight(.semibold))
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Color.alertRed)
+                    Text("ALLERGY ALERT")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.alertRed)
+                        .kerning(0.6)
+                }
+                Spacer()
+                if let entry = latestEntry {
+                    HStack(spacing: 4) {
+                        Text(entry.timestamp.ncFormattedShortTime())
+                            .font(.headline.weight(.bold))
                             .foregroundStyle(Color.textPrimary)
-                    }
-                    HStack {
-                        Label("TODAY", systemImage: "clock.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.textSecondary)
-                        Spacer(minLength: 0)
-                        Text("\(todayCount) entries")
-                            .font(.headline.weight(.semibold))
-                            .foregroundStyle(Color.textPrimary)
+                        TimestampComplianceInfoButton(
+                            message: "Recorded automatically per EYFS 2024 requirements"
+                        )
                     }
                 }
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.62), Color.white.opacity(0.24)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-            )
+
+            if let entry = latestEntry {
+                HStack(spacing: 10) {
+                    // Entry type icon pill
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(entryTypeColor(entry).opacity(0.18))
+                            .frame(width: 38, height: 38)
+                        Image(systemName: entryTypeIcon(entry))
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(entryTypeColor(entry))
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.entryType?.displayTitle ?? "Update")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.textTertiary)
+                        Text(entry.details.isEmpty ? "No notes added" : entry.details)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.textPrimary)
+                            .lineLimit(2)
+                    }
+                }
+            } else {
+                HStack(spacing: 18) {
+                    miniStat(icon: "door.left.hand.open", label: "Room", value: child.roomName, color: Color.primaryTeal)
+                    miniStat(icon: "note.text", label: "Today", value: "\(todayCount) entries", color: Color.nurserySky)
+                }
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(activity_bgFill)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.60), Color.white.opacity(0.25)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+        )
+    }
+
+    private var activity_bgFill: some ShapeStyle {
+        if child.allergies.isEmpty {
+            return AnyShapeStyle(Color.white.opacity(0.25))
+        } else {
+            return AnyShapeStyle(Color.alertRed.opacity(0.08))
         }
     }
-    
-    private func statusCapsule<Content: View>(_ content: Content, stroke: Color) -> some View {
-        content
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(
-                Capsule()
-                    .stroke(stroke, lineWidth: 1)
+
+    private func miniStat(icon: String, label: String, value: String, color: Color) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(color)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label.uppercased())
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Color.textTertiary)
+                    .kerning(0.4)
+                Text(value)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Color.textPrimary)
+            }
+        }
+    }
+
+    // MARK: Accent Stripe
+    private var accentStripe: some View {
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
+            .fill(stripeColor)
+            .frame(width: 4)
+            .padding(.vertical, 14)
+            .padding(.leading, 4)
+    }
+
+    // MARK: Shimmer Overlay
+    private var shimmerOverlay: some View {
+        RoundedRectangle(cornerRadius: 24, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color.clear, Color.white.opacity(0.22), Color.clear],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
             )
-            .accessibilityElement(children: .combine)
+            .scaleEffect(x: 1.8)
+            .offset(x: shimmerPhase * 240)
+            .blendMode(.screen)
+            .mask(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    // MARK: Computed styling
+    private var ageSummary: String {
+        let comps = Calendar.current.dateComponents([.year, .month], from: child.dateOfBirth, to: Date())
+        let y = max(comps.year ?? 0, 0)
+        let m = max(comps.month ?? 0, 0)
+        return "\(y)y \(m)m"
+    }
+
+    private var avatarGlowColor: Color {
+        child.allergies.isEmpty ? Color.primaryTeal : Color.alertRed
+    }
+
+    private var stripeColor: Color {
+        if !isCheckedIn         { return Color.nurseryCloud }
+        if !child.allergies.isEmpty { return Color.alertRed }
+        return Color.primaryTeal
+    }
+
+    private var cardBorderGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color.white.opacity(0.82),
+                child.allergies.isEmpty ? Color.primaryTeal.opacity(0.18) : Color.alertRed.opacity(0.28)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var shadowTint: Color {
+        child.allergies.isEmpty
+            ? Color.primaryTeal.opacity(0.22)
+            : Color.alertRed.opacity(0.20)
+    }
+
+    private func entryTypeColor(_ entry: DiaryEntry) -> Color {
+        switch entry.entryType {
+        case .meal:      return Color.nurseryPeach
+        case .sleep:     return Color.nurserySky
+        case .activity:  return Color.successGreen
+        case .wellbeing: return Color.warningAmber
+        case .nappy:     return Color.primaryTeal
+        case .milestone: return Color.nurseryBlossom
+        case .arrival, .departure: return Color.nurseryCloud
+        default:         return Color.nurseryCloud
+        }
+    }
+
+    private func entryTypeIcon(_ entry: DiaryEntry) -> String {
+        switch entry.entryType {
+        case .meal:      return "fork.knife"
+        case .sleep:     return "moon.zzz.fill"
+        case .activity:  return "figure.play"
+        case .wellbeing: return "face.smiling.inverse"
+        case .nappy:     return "drop.fill"
+        case .milestone: return "star.fill"
+        case .arrival:   return "arrow.right.circle.fill"
+        case .departure: return "arrow.left.circle.fill"
+        default:         return "text.bubble.fill"
+        }
     }
 }
 
+// MARK: - Glass Loading View
+
+private struct GlassLoadingView: View {
+    @State private var pulse = false
+    var body: some View {
+        VStack(spacing: 16) {
+            ZStack {
+                Circle()
+                    .fill(Color.primaryTeal.opacity(0.15))
+                    .frame(width: 72, height: 72)
+                    .scaleEffect(pulse ? 1.18 : 1.0)
+                    .animation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: pulse)
+                ProgressView()
+                    .tint(Color.primaryTeal)
+                    .scaleEffect(1.3)
+            }
+            Text("Loading children…")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(36)
+        .glassCard(radius: 22)
+        .onAppear { pulse = true }
+    }
+}
+
+// MARK: - Glass Empty State
+
+private struct GlassEmptyState: View {
+    let icon: String
+    let iconColor: Color
+    let title: String
+    let message: String
+
+    var body: some View {
+        VStack(spacing: 16) {
+            ZStack {
+                Circle()
+                    .fill(iconColor.opacity(0.14))
+                    .frame(width: 72, height: 72)
+                Image(systemName: icon)
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(iconColor)
+            }
+            VStack(spacing: 6) {
+                Text(title)
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(Color.textPrimary)
+                    .multilineTextAlignment(.center)
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(36)
+        .glassCard(radius: 22)
+    }
+}
+
+// MARK: - View Modifier: Glass Card
+
+private extension View {
+    func glassCard(radius: CGFloat = 24) -> some View {
+        self
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.26), Color.clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(Color.white.opacity(0.75), lineWidth: 1)
+            }
+    }
+}
+
+// MARK: - Supporting enums
+
 private enum ChildrenContentState {
-    case loading
-    case loadError
-    case noAssignedChildren
-    case noSearchResults
-    case content
+    case loading, loadError, noAssignedChildren, noSearchResults, content
 }
 
 private enum ChildrenFilter: CaseIterable {
-    case all
-    case checkedIn
-    case allergy
-    case noEntries
+    case all, checkedIn, allergy, noEntries
 
-    var title: String {
+    var accentColor: Color {
         switch self {
-        case .all:
-            return "All"
-        case .checkedIn:
-            return "Checked In"
-        case .allergy:
-            return "Allergy"
-        case .noEntries:
-            return "No Entries"
+        case .all:       return Color.primaryTeal
+        case .checkedIn: return Color.successGreen
+        case .allergy:   return Color.alertRed
+        case .noEntries: return Color.warningAmber
         }
     }
 }
 
-private extension Child {
-    var displayName: String {
-        preferredName.isEmpty ? fullName : preferredName
-    }
+// MARK: - Private Extensions
 
+private extension Child {
+    var displayName: String { preferredName.isEmpty ? fullName : preferredName }
     func matchesSearch(_ text: String) -> Bool {
         text.isEmpty
             || preferredName.localizedCaseInsensitiveContains(text)
@@ -593,12 +912,14 @@ private extension Child {
 
 private extension Date {
     func ncFormattedFullDayDate() -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale.current
-        formatter.dateFormat = "EEEE, d MMM yyyy"
-        return formatter.string(from: self)
+        let f = DateFormatter()
+        f.locale = Locale.current
+        f.dateFormat = "EEEE, d MMM yyyy"
+        return f.string(from: self)
     }
 }
+
+// MARK: - QuickLogChildPickerView
 
 private struct QuickLogChildPickerView: View {
     @Environment(\.dismiss) private var dismiss
@@ -617,13 +938,22 @@ private struct QuickLogChildPickerView: View {
                     onSelect(child)
                     dismiss()
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(child.displayName)
-                            .font(.headline)
-                        Text(child.fullName)
-                            .font(.caption)
-                            .foregroundStyle(Color.textSecondary)
+                    HStack(spacing: 12) {
+                        ChildAvatarView(
+                            name: child.preferredName.isEmpty ? child.fullName : child.preferredName,
+                            colorHex: child.profileColorHex,
+                            size: 38
+                        )
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(child.displayName)
+                                .font(.headline.weight(.semibold))
+                                .foregroundStyle(Color.textPrimary)
+                            Text(child.fullName)
+                                .font(.caption)
+                                .foregroundStyle(Color.textSecondary)
+                        }
                     }
+                    .padding(.vertical, 4)
                 }
             }
             .searchable(text: $searchText, prompt: "Search child")
@@ -631,14 +961,14 @@ private struct QuickLogChildPickerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
-                        dismiss()
-                    }
+                    Button("Close") { dismiss() }
                 }
             }
         }
     }
 }
+
+// MARK: - Preview
 
 #Preview {
     NavigationStack {
@@ -646,5 +976,8 @@ private struct QuickLogChildPickerView: View {
     }
     .environmentObject(ChildListViewModel())
     .environmentObject(IncidentViewModel())
-    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
+    .modelContainer(
+        for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self],
+        inMemory: true
+    )
 }
