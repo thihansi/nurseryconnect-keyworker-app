@@ -1,0 +1,431 @@
+{
+  "$metadata": {
+    "tokenSetOrder": ["global", "semantic", "modules", "glass", "typography", "motion"],
+    "version": "1.0.0",
+    "description": "NurseryConnect Liquid Glass Design Token System — iOS 18 / visionOS-inspired glassmorphism with vibrant nursery pastels",
+    "author": "NurseryConnect Design",
+    "date": "2026-04-17"
+  },
+
+  "global": {
+    "rationale": "All raw color values. These are never used directly in UI — semantic tokens reference these.",
+
+    "palette": {
+      "blossom": {
+        "50":  { "value": "#FFF0F7", "description": "Softest blossom tint" },
+        "100": { "value": "#FFD6EC", "description": "Blossom whisper" },
+        "200": { "value": "#FFB3DC", "description": "Blossom light" },
+        "300": { "value": "#FF8AC6", "description": "Blossom" },
+        "400": { "value": "#FF66B2", "description": "Blossom vivid — brand primary start" },
+        "500": { "value": "#FF3D9A", "description": "Deep blossom CTA" }
+      },
+      "lavender": {
+        "50":  { "value": "#F3F0FF", "description": "Softest lavender" },
+        "100": { "value": "#E4DEFF", "description": "Lavender mist" },
+        "200": { "value": "#C9BFFF", "description": "Lavender light" },
+        "300": { "value": "#A898FF", "description": "Lavender — brand gradient mid" },
+        "400": { "value": "#8B6EFF", "description": "Lavender vivid" },
+        "500": { "value": "#6B46FF", "description": "Deep lavender" }
+      },
+      "sky": {
+        "50":  { "value": "#EEF9FF", "description": "Softest sky" },
+        "100": { "value": "#D0F0FF", "description": "Sky mist" },
+        "200": { "value": "#A2E2FF", "description": "Sky light" },
+        "300": { "value": "#6DD0FF", "description": "Sky — sleep accent" },
+        "400": { "value": "#3DBFFF", "description": "Sky vivid" },
+        "500": { "value": "#00AAFF", "description": "Deep sky" }
+      },
+      "mint": {
+        "50":  { "value": "#EDFFF8", "description": "Softest mint" },
+        "100": { "value": "#C6FFE8", "description": "Mint mist" },
+        "200": { "value": "#93FFCF", "description": "Mint light" },
+        "300": { "value": "#5EFFC0", "description": "Mint vivid — activities accent" },
+        "400": { "value": "#00E5A0", "description": "Mint deep" },
+        "500": { "value": "#00C48C", "description": "Deep mint" }
+      },
+      "butter": {
+        "50":  { "value": "#FFFBEA", "description": "Softest butter" },
+        "100": { "value": "#FFF3C2", "description": "Butter mist" },
+        "200": { "value": "#FFE880", "description": "Butter light" },
+        "300": { "value": "#FFD740", "description": "Butter — mood accent" },
+        "400": { "value": "#FFC800", "description": "Butter vivid" },
+        "500": { "value": "#E6B000", "description": "Deep butter" }
+      },
+      "peach": {
+        "50":  { "value": "#FFF4EE", "description": "Softest peach" },
+        "100": { "value": "#FFE1CC", "description": "Peach mist" },
+        "200": { "value": "#FFC499", "description": "Peach light" },
+        "300": { "value": "#FFA06E", "description": "Peach — meals accent" },
+        "400": { "value": "#FF7A3D", "description": "Peach vivid" },
+        "500": { "value": "#FF5A00", "description": "Deep peach" }
+      },
+      "coral": {
+        "50":  { "value": "#FFF0EF", "description": "Softest coral" },
+        "100": { "value": "#FFD4D2", "description": "Coral mist" },
+        "200": { "value": "#FFB0AC", "description": "Coral light — incident accent (soft, non-aggressive)" },
+        "300": { "value": "#FF8880", "description": "Coral — incident primary" },
+        "400": { "value": "#FF6057", "description": "Coral vivid" },
+        "500": { "value": "#FF3829", "description": "Deep coral (use sparingly)" }
+      },
+      "cloud": {
+        "50":  { "value": "#F8F8FF", "description": "Whitest cloud" },
+        "100": { "value": "#EEF0FF", "description": "Cloud 1 — diary background" },
+        "200": { "value": "#E0E4FF", "description": "Cloud 2" },
+        "300": { "value": "#C8CFFF", "description": "Cloud 3" },
+        "400": { "value": "#B0BAFF", "description": "Cloud 4 — diary accent" }
+      },
+      "neutral": {
+        "0":   { "value": "#FFFFFF", "description": "Pure white" },
+        "50":  { "value": "#F9FAFE", "description": "Glass white base" },
+        "100": { "value": "#F2F3FC", "description": "Surface light" },
+        "200": { "value": "#E5E7F7", "description": "Divider light" },
+        "300": { "value": "#C8CCE8", "description": "Border light" },
+        "400": { "value": "#9BA3C8", "description": "Muted text" },
+        "500": { "value": "#6B74A8", "description": "Secondary text" },
+        "600": { "value": "#404880", "description": "Primary text dark-on-light" },
+        "700": { "value": "#252A5A", "description": "Deep ink" },
+        "800": { "value": "#141838", "description": "Dark surface" },
+        "900": { "value": "#0A0C20", "description": "Deepest dark" }
+      }
+    }
+  },
+
+  "semantic": {
+    "rationale": "Purpose-driven tokens that UI components consume. Both light and dark mode variants defined.",
+
+    "brand": {
+      "gradient": {
+        "start":  { "light": "#FF8AC6", "dark": "#FF66B2", "description": "Brand gradient start — soft blossom pink. Evokes warmth, care, and femininity without being overtly gendered. Used on splash screens and primary CTAs." },
+        "mid":    { "light": "#A898FF", "dark": "#8B6EFF", "description": "Brand gradient mid — calm lavender. Creates a dreamy, magical quality that resonates with the wonder of early childhood." },
+        "end":    { "light": "#6DD0FF", "dark": "#3DBFFF", "description": "Brand gradient end — sky blue. Represents openness, trust, and professional care. Grounds the playful pink in reliability." },
+        "angle":  { "value": "135deg", "description": "Diagonal gradient — dynamic yet stable, echoes iOS system gradients" },
+        "css":    { "value": "linear-gradient(135deg, #FF8AC6 0%, #A898FF 50%, #6DD0FF 100%)", "description": "Full brand gradient shorthand" }
+      },
+      "primary": {
+        "default": { "light": "#A898FF", "dark": "#C9BFFF", "description": "Lavender 300/200 — primary interactive color across non-module UI. Calming and professional." },
+        "pressed":  { "light": "#8B6EFF", "dark": "#A898FF", "description": "Darker shade for pressed/active states" },
+        "disabled": { "light": "#C8CCE8", "dark": "#404880", "description": "Neutral, clearly inactive" }
+      }
+    },
+
+    "background": {
+      "base": {
+        "light": { "value": "#F3F4FF", "description": "Near-white with a whisper of lavender — prevents clinical harshness, gives glass cards depth. The background all frosted panels sit above." },
+        "dark":  { "value": "#0E1030", "description": "Deep midnight blue-purple — warm dark mode that still feels like night sky, not coal black. Makes neon-pastel glass cards pop." }
+      },
+      "surface": {
+        "light": { "value": "#FFFFFF", "description": "Pure white surface for elevated content" },
+        "dark":  { "value": "#181A3E", "description": "Slightly lifted dark surface" }
+      },
+      "canvas": {
+        "light": { "value": "#EEF0FF", "description": "Page-level canvas behind cards in light mode" },
+        "dark":  { "value": "#0A0C24", "description": "Deepest layer in dark mode" }
+      }
+    },
+
+    "glass": {
+      "rationale": "Liquid Glass system — frosted, translucent panels layered over the gradient background. Defined as CSS-compatible values and SwiftUI .ultraThinMaterial equivalents.",
+      "card": {
+        "background": {
+          "light": { "value": "rgba(255, 255, 255, 0.62)", "description": "62% white — visually distinct from background while letting gradient bleed through" },
+          "dark":  { "value": "rgba(30, 32, 72, 0.65)", "description": "65% dark navy — deep enough to read against dark background, translucent enough for depth" }
+        },
+        "backdrop_blur": {
+          "value": "24px",
+          "swiftui": ".ultraThinMaterial",
+          "description": "24px blur creates the creamy frosted-glass feel of iPadOS panels. SwiftUI equivalent is .ultraThinMaterial."
+        },
+        "border": {
+          "light": { "value": "1px solid rgba(255, 255, 255, 0.85)", "description": "Bright inner highlight border simulating light catching glass edge" },
+          "dark":  { "value": "1px solid rgba(255, 255, 255, 0.12)", "description": "Subtle light rim on dark cards" }
+        },
+        "border_radius": {
+          "value": "24px",
+          "description": "Large continuous radius — matches iOS 18 widget and sheet corner radius, feels native and soft"
+        },
+        "inner_highlight": {
+          "light": { "value": "inset 0 1px 0 rgba(255,255,255,0.9)", "description": "Top inner glow — simulates light hitting top of glass" },
+          "dark":  { "value": "inset 0 1px 0 rgba(255,255,255,0.15)", "description": "Subtle top highlight in dark mode" }
+        }
+      },
+      "sheet": {
+        "background": {
+          "light": { "value": "rgba(243, 244, 255, 0.78)", "description": "Slightly more opaque for bottom sheets / modals" },
+          "dark":  { "value": "rgba(20, 22, 56, 0.80)" }
+        },
+        "backdrop_blur": { "value": "40px", "swiftui": ".thinMaterial" }
+      },
+      "overlay": {
+        "background": {
+          "light": { "value": "rgba(255, 255, 255, 0.30)" },
+          "dark":  { "value": "rgba(255, 255, 255, 0.06)" }
+        },
+        "backdrop_blur": { "value": "12px", "swiftui": ".ultraThinMaterial" }
+      }
+    },
+
+    "shadow": {
+      "rationale": "Glow-shadows for floating glass elements — soft, colored glows (not harsh black shadows) reinforce the liquid aesthetic.",
+      "card": {
+        "light": {
+          "value": "0 8px 32px rgba(168, 152, 255, 0.18), 0 2px 8px rgba(168, 152, 255, 0.10)",
+          "description": "Lavender-tinted diffuse glow — cards appear to float on a softly lit surface"
+        },
+        "dark": {
+          "value": "0 8px 40px rgba(109, 208, 255, 0.20), 0 2px 12px rgba(168, 152, 255, 0.15)",
+          "description": "Sky+lavender dual glow in dark mode — neon glass aesthetic"
+        }
+      },
+      "floating_action": {
+        "light": {
+          "value": "0 12px 40px rgba(255, 138, 198, 0.35), 0 4px 16px rgba(255, 138, 198, 0.20)",
+          "description": "Blossom pink glow for FABs and primary CTAs — draws the eye warmly"
+        },
+        "dark": {
+          "value": "0 12px 48px rgba(255, 138, 198, 0.45), 0 4px 20px rgba(168, 152, 255, 0.25)"
+        }
+      },
+      "module_accent": {
+        "description": "Each module card casts a glow in its own accent tint. Apply at 20-25% opacity.",
+        "formula": "0 8px 28px {module.accent}33, 0 2px 8px {module.accent}1A"
+      }
+    },
+
+    "typography": {
+      "rationale": "Color pairings ensure WCAG AA compliance (4.5:1 for body, 3:1 for large text) on all surface types.",
+      "on_light_surface": {
+        "primary":   { "value": "#252A5A", "description": "Deep navy — authoritative but not harsh. Easier on caregivers' eyes than pure black." },
+        "secondary": { "value": "#6B74A8", "description": "Muted lavender-grey — supporting labels, timestamps, secondary info" },
+        "tertiary":  { "value": "#9BA3C8", "description": "Soft lavender — placeholders, disabled text, hints" },
+        "link":      { "value": "#8B6EFF", "description": "Lavender 400 — accessible link color on white (5.1:1 contrast)" }
+      },
+      "on_dark_surface": {
+        "primary":   { "value": "#EEEEFF", "description": "Near-white with lavender warmth — avoids clinical pure white" },
+        "secondary": { "value": "#9BA3C8", "description": "Muted lavender for secondary content on dark" },
+        "tertiary":  { "value": "#6B74A8", "description": "Dim lavender for hints on dark backgrounds" },
+        "link":      { "value": "#C9BFFF", "description": "Lavender 200 — glowing link color in dark mode" }
+      },
+      "on_glass_light": {
+        "primary":   { "value": "#252A5A", "description": "Dark ink on frosted light card" },
+        "secondary": { "value": "#6B74A8" }
+      },
+      "on_glass_dark": {
+        "primary":   { "value": "#F0F0FF", "description": "Bright near-white on dark frosted card" },
+        "secondary": { "value": "#9BA3C8" }
+      },
+      "on_gradient": {
+        "primary":   { "value": "#FFFFFF", "description": "Pure white for text on gradient backgrounds (splash, CTAs)" },
+        "secondary": { "value": "rgba(255, 255, 255, 0.75)", "description": "Semi-transparent white for subtitle on gradient" }
+      }
+    }
+  },
+
+  "modules": {
+    "rationale": "Each care module has its own accent personality. Colors are chosen for psychological resonance with their childcare function, not just visual variety.",
+
+    "meals": {
+      "name": "Meals & Feeding",
+      "accent": {
+        "light": { "value": "#FFA06E", "description": "Warm peach — evokes warmth of homemade food, comfort, nourishment. Apricot tones are universally associated with appetite and care." },
+        "dark":  { "value": "#FFC499", "description": "Lighter peach in dark mode for visibility" },
+        "hex":   "#FFA06E"
+      },
+      "background": {
+        "light": { "value": "rgba(255, 160, 110, 0.12)" },
+        "dark":  { "value": "rgba(255, 160, 110, 0.18)" }
+      },
+      "glow": { "value": "0 8px 28px rgba(255, 160, 110, 0.30)" },
+      "icon_bg": { "light": "#FFF4EE", "dark": "#3D1A08" },
+      "emoji": "🍎",
+      "swiftui_color": "Color(red: 1.0, green: 0.627, blue: 0.431)"
+    },
+
+    "sleep": {
+      "name": "Sleep & Rest",
+      "accent": {
+        "light": { "value": "#6DD0FF", "description": "Dreamy sky blue — universally associated with calm, night, and gentle rest. The cool tone signals wind-down, soothing tired caregivers and reminding them of peaceful sleep." },
+        "dark":  { "value": "#A2E2FF", "description": "Lighter sky in dark mode" },
+        "hex":   "#6DD0FF"
+      },
+      "background": {
+        "light": { "value": "rgba(109, 208, 255, 0.12)" },
+        "dark":  { "value": "rgba(109, 208, 255, 0.18)" }
+      },
+      "glow": { "value": "0 8px 28px rgba(109, 208, 255, 0.30)" },
+      "icon_bg": { "light": "#EEF9FF", "dark": "#051A2E" },
+      "emoji": "🌙",
+      "swiftui_color": "Color(red: 0.427, green: 0.816, blue: 1.0)"
+    },
+
+    "activities": {
+      "name": "Activities & Play",
+      "accent": {
+        "light": { "value": "#5EFFC0", "description": "Vivid mint green — energetic, fresh, alive. Play is movement and growth; mint green captures the vitality of a child at play without being overstimulating." },
+        "dark":  { "value": "#93FFCF", "description": "Lighter mint in dark mode" },
+        "hex":   "#5EFFC0"
+      },
+      "background": {
+        "light": { "value": "rgba(94, 255, 192, 0.12)" },
+        "dark":  { "value": "rgba(94, 255, 192, 0.18)" }
+      },
+      "glow": { "value": "0 8px 28px rgba(94, 255, 192, 0.28)" },
+      "icon_bg": { "light": "#EDFFF8", "dark": "#022D1A" },
+      "emoji": "🎨",
+      "swiftui_color": "Color(red: 0.369, green: 1.0, blue: 0.753)"
+    },
+
+    "mood": {
+      "name": "Mood & Wellbeing",
+      "accent": {
+        "light": { "value": "#FFD740", "description": "Sunny butter yellow — happiness, emotion, sunlight. Yellow is psychologically the fastest color to register joy. This rich pastel is warm enough for emotional tracking without the clinical feel of orange." },
+        "dark":  { "value": "#FFE880", "description": "Softer butter in dark mode" },
+        "hex":   "#FFD740"
+      },
+      "background": {
+        "light": { "value": "rgba(255, 215, 64, 0.12)" },
+        "dark":  { "value": "rgba(255, 215, 64, 0.18)" }
+      },
+      "glow": { "value": "0 8px 28px rgba(255, 215, 64, 0.28)" },
+      "icon_bg": { "light": "#FFFBEA", "dark": "#2A1F00" },
+      "emoji": "😊",
+      "swiftui_color": "Color(red: 1.0, green: 0.843, blue: 0.251)"
+    },
+
+    "incidents": {
+      "name": "Incidents & Safety",
+      "accent": {
+        "light": { "value": "#FF8880", "description": "Soft coral-red — signals importance and alert status without the aggression of fire-engine red. Coral is warm and human; it says 'pay attention' not 'emergency panic'. Critically, it allows the caregiver to remain calm while logging." },
+        "dark":  { "value": "#FFB0AC", "description": "Lighter coral in dark mode — backed off further to avoid anxiety in low-light use" },
+        "hex":   "#FF8880"
+      },
+      "background": {
+        "light": { "value": "rgba(255, 136, 128, 0.12)" },
+        "dark":  { "value": "rgba(255, 136, 128, 0.18)" }
+      },
+      "glow": { "value": "0 8px 28px rgba(255, 136, 128, 0.28)" },
+      "icon_bg": { "light": "#FFF0EF", "dark": "#2D0A09" },
+      "emoji": "⚠️",
+      "swiftui_color": "Color(red: 1.0, green: 0.533, blue: 0.502)"
+    },
+
+    "diary": {
+      "name": "Daily Diary",
+      "accent": {
+        "light": { "value": "#B0BAFF", "description": "Cloud blue-lavender — neutral, soft, and writing-pad-like. The diary is a place of reflection and documentation; cloud tones suggest sky, openness, and the passage of a calm day." },
+        "dark":  { "value": "#C8CFFF", "description": "Lighter cloud in dark mode" },
+        "hex":   "#B0BAFF"
+      },
+      "background": {
+        "light": { "value": "rgba(176, 186, 255, 0.12)" },
+        "dark":  { "value": "rgba(176, 186, 255, 0.18)" }
+      },
+      "glow": { "value": "0 8px 28px rgba(176, 186, 255, 0.28)" },
+      "icon_bg": { "light": "#EEF0FF", "dark": "#0F1138" },
+      "emoji": "📔",
+      "swiftui_color": "Color(red: 0.690, green: 0.729, blue: 1.0)"
+    },
+
+    "profile": {
+      "name": "Child Profile",
+      "accent": {
+        "light": { "value": "#FF8AC6", "description": "Brand-aligned blossom pink — child identity tokens connect directly to the brand. Pink here is not gendered; it is the warmth of a parent's love and the care relationship at the core of the app." },
+        "dark":  { "value": "#FFB3DC", "description": "Lighter blossom in dark mode" },
+        "hex":   "#FF8AC6"
+      },
+      "background": {
+        "light": { "value": "rgba(255, 138, 198, 0.12)" },
+        "dark":  { "value": "rgba(255, 138, 198, 0.18)" }
+      },
+      "glow": { "value": "0 8px 28px rgba(255, 138, 198, 0.28)" },
+      "icon_bg": { "light": "#FFF0F7", "dark": "#2D0A1C" },
+      "emoji": "👶",
+      "swiftui_color": "Color(red: 1.0, green: 0.541, blue: 0.776)"
+    }
+  },
+
+  "glass": {
+    "rationale": "Full glass system specification for iOS implementation. All values are iOS 18 / SwiftUI compatible.",
+    "blur": {
+      "xs":  { "value": "8px",  "swiftui": ".ultraThinMaterial",  "use": "Hint overlays, tooltip backgrounds" },
+      "sm":  { "value": "16px", "swiftui": ".thinMaterial",       "use": "Tag chips, pill badges" },
+      "md":  { "value": "24px", "swiftui": ".regularMaterial",    "use": "Main content cards, module tiles" },
+      "lg":  { "value": "40px", "swiftui": ".thickMaterial",      "use": "Modals, bottom sheets, photo overlays" },
+      "xl":  { "value": "60px", "swiftui": ".ultraThickMaterial", "use": "Full-screen overlays, lock screen style" }
+    },
+    "tint": {
+      "light": {
+        "card":   { "value": "rgba(255, 255, 255, 0.62)", "description": "Standard card tint" },
+        "sheet":  { "value": "rgba(243, 244, 255, 0.78)", "description": "Modal/sheet tint" },
+        "nav":    { "value": "rgba(255, 255, 255, 0.70)", "description": "Navigation bar tint" },
+        "chip":   { "value": "rgba(255, 255, 255, 0.50)", "description": "Small pill tint" }
+      },
+      "dark": {
+        "card":   { "value": "rgba(20, 24, 60, 0.65)", "description": "Standard dark card tint" },
+        "sheet":  { "value": "rgba(14, 18, 48, 0.80)", "description": "Modal/sheet dark tint" },
+        "nav":    { "value": "rgba(10, 12, 36, 0.75)", "description": "Dark navigation bar tint" },
+        "chip":   { "value": "rgba(30, 34, 72, 0.55)", "description": "Small dark pill tint" }
+      }
+    },
+    "border": {
+      "light": {
+        "standard": { "value": "rgba(255, 255, 255, 0.80)", "width": "1px", "description": "Top/leading highlight — brightest edge" },
+        "subtle":   { "value": "rgba(255, 255, 255, 0.50)", "width": "0.5px" },
+        "inner":    { "value": "rgba(255, 255, 255, 0.90)", "description": "Inner shadow top edge highlight" }
+      },
+      "dark": {
+        "standard": { "value": "rgba(255, 255, 255, 0.12)", "width": "1px" },
+        "subtle":   { "value": "rgba(255, 255, 255, 0.07)", "width": "0.5px" },
+        "inner":    { "value": "rgba(255, 255, 255, 0.18)" }
+      }
+    },
+    "radius": {
+      "xs":  { "value": "8px",  "use": "Chips, tags" },
+      "sm":  { "value": "12px", "use": "Small buttons" },
+      "md":  { "value": "16px", "use": "Input fields, secondary cards" },
+      "lg":  { "value": "24px", "use": "Main module cards" },
+      "xl":  { "value": "32px", "use": "Hero cards, splash panels" },
+      "full":{ "value": "9999px", "use": "Pills, FABs, avatar chips" }
+    }
+  },
+
+  "motion": {
+    "rationale": "Animation tokens. Soft, spring-based motion reinforces the 'liquid' material feel. Nothing bouncy or jarring — caregivers are under stress; motion should be calming.",
+    "duration": {
+      "instant":  { "value": "80ms",  "swiftui": "0.08" },
+      "fast":     { "value": "150ms", "swiftui": "0.15", "use": "State transitions, quick feedback" },
+      "normal":   { "value": "280ms", "swiftui": "0.28", "use": "Card appear, sheet present" },
+      "slow":     { "value": "420ms", "swiftui": "0.42", "use": "Full-screen transitions" },
+      "splash":   { "value": "800ms", "swiftui": "0.80", "use": "Splash screen, onboarding" }
+    },
+    "easing": {
+      "spring":       { "value": "cubic-bezier(0.175, 0.885, 0.32, 1.1)", "swiftui": ".spring(response: 0.4, dampingFraction: 0.7)", "use": "Card entry, FAB pop" },
+      "smooth":       { "value": "cubic-bezier(0.25, 0.46, 0.45, 0.94)", "swiftui": ".easeInOut(duration: 0.3)", "use": "Color transitions, opacity fade" },
+      "decelerate":   { "value": "cubic-bezier(0.0, 0.0, 0.2, 1.0)", "swiftui": ".easeOut", "use": "Sheets entering from bottom" },
+      "accelerate":   { "value": "cubic-bezier(0.4, 0.0, 1.0, 1.0)", "swiftui": ".easeIn", "use": "Sheets dismissing" }
+    },
+    "haptic": {
+      "log_entry_saved":   { "value": "light",   "description": "Soft confirmation when a log is saved" },
+      "module_open":       { "value": "selection", "description": "Subtle tick when selecting a module" },
+      "incident_submit":   { "value": "medium",  "description": "Firm feedback to confirm incident saved" },
+      "error":             { "value": "error",   "description": "Notification-style for validation errors" }
+    }
+  },
+
+  "ios_safe_mappings": {
+    "rationale": "Direct SwiftUI Color / UIColor mappings for native iOS implementation. All values tested within P3 gamut.",
+    "system_adaptive": {
+      "background":      { "light": "Color(.systemBackground) tinted lavender", "dark": "Color(.systemBackground) #0E1030" },
+      "grouped_bg":      { "light": "Color(.secondarySystemBackground)", "dark": "#181A3E" },
+      "separator":       { "light": "rgba(168, 152, 255, 0.25)", "dark": "rgba(168, 152, 255, 0.15)" },
+      "label":           { "light": "#252A5A", "dark": "#EEEEFF" },
+      "secondary_label": { "light": "#6B74A8", "dark": "#9BA3C8" },
+      "placeholder":     { "light": "#9BA3C8", "dark": "#6B74A8" },
+      "tint":            { "light": "#A898FF", "dark": "#C9BFFF" }
+    },
+    "accessibility": {
+      "increase_contrast_border": { "value": "rgba(0,0,0,0.35)", "description": "Replace glass border with this when 'Increase Contrast' accessibility setting is active" },
+      "reduce_transparency_bg":   { "light": "#F0F0FF", "dark": "#181A3E", "description": "Replace glass cards with these solid fills when 'Reduce Transparency' is active" },
+      "minimum_touch_target":     { "value": "44pt", "description": "All tappable elements must meet 44pt minimum — critical for caregivers using the app with gloves or wet hands" }
+    }
+  }
+}

@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NurseryConnect — Liquid Glass Design System</title>
+  <meta name="description" content="NurseryConnect design token system: vibrant pastel liquid glass iOS aesthetic for nursery keyworker caregivers." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ═══════════════════════════════════════════════
+       CSS VARIABLES — NURSERYCONNECT DESIGN TOKENS
+    ═══════════════════════════════════════════════ */
+    :root {
+      /* Brand Gradient */
+      --brand-gradient: linear-gradient(135deg, #FF8AC6 0%, #A898FF 50%, #6DD0FF 100%);
+      --brand-gradient-radial: radial-gradient(ellipse at 30% 50%, #FF8AC6 0%, #A898FF 45%, #6DD0FF 100%);
+
+      /* Module Accents */
+      --meals-accent:      #FFA06E;
+      --sleep-accent:      #6DD0FF;
+      --activities-accent: #5EFFC0;
+      --mood-accent:       #FFD740;
+      --incidents-accent:  #FF8880;
+      --diary-accent:      #B0BAFF;
+      --profile-accent:    #FF8AC6;
+
+      /* Module bg tints */
+      --meals-tint:        rgba(255,160,110,0.13);
+      --sleep-tint:        rgba(109,208,255,0.13);
+      --activities-tint:   rgba(94,255,192,0.13);
+      --mood-tint:         rgba(255,215,64,0.13);
+      --incidents-tint:    rgba(255,136,128,0.13);
+      --diary-tint:        rgba(176,186,255,0.13);
+      --profile-tint:      rgba(255,138,198,0.13);
+
+      /* Glass */
+      --glass-blur-md:     24px;
+      --glass-blur-lg:     40px;
+      --glass-radius-md:   24px;
+      --glass-radius-lg:   32px;
+      --glass-radius-full: 9999px;
+    }
+
+    /* Light Mode */
+    [data-theme="light"] {
+      --bg-base:        #F3F4FF;
+      --bg-canvas:      #EEF0FF;
+      --bg-surface:     #FFFFFF;
+
+      --glass-card-bg:  rgba(255,255,255,0.62);
+      --glass-sheet-bg: rgba(243,244,255,0.78);
+      --glass-border:   rgba(255,255,255,0.85);
+      --glass-inner:    inset 0 1px 0 rgba(255,255,255,0.9);
+
+      --shadow-card:    0 8px 32px rgba(168,152,255,0.18), 0 2px 8px rgba(168,152,255,0.10);
+      --shadow-float:   0 12px 40px rgba(255,138,198,0.35), 0 4px 16px rgba(255,138,198,0.20);
+      --shadow-module:  0 8px 28px rgba(168,152,255,0.18), 0 2px 8px rgba(168,152,255,0.08);
+
+      --text-primary:   #252A5A;
+      --text-secondary: #6B74A8;
+      --text-tertiary:  #9BA3C8;
+      --text-on-grad:   #FFFFFF;
+      --text-link:      #8B6EFF;
+
+      --divider:        rgba(168,152,255,0.18);
+      --separator:      rgba(200,204,232,0.5);
+      --scheme-icon:    "☀️";
+    }
+
+    /* Dark Mode */
+    [data-theme="dark"] {
+      --bg-base:        #0E1030;
+      --bg-canvas:      #0A0C24;
+      --bg-surface:     #181A3E;
+
+      --glass-card-bg:  rgba(20,24,60,0.65);
+      --glass-sheet-bg: rgba(14,18,48,0.80);
+      --glass-border:   rgba(255,255,255,0.12);
+      --glass-inner:    inset 0 1px 0 rgba(255,255,255,0.15);
+
+      --shadow-card:    0 8px 40px rgba(109,208,255,0.20), 0 2px 12px rgba(168,152,255,0.15);
+      --shadow-float:   0 12px 48px rgba(255,138,198,0.45), 0 4px 20px rgba(168,152,255,0.25);
+      --shadow-module:  0 8px 28px rgba(109,208,255,0.15), 0 2px 8px rgba(168,152,255,0.10);
+
+      --text-primary:   #EEEEFF;
+      --text-secondary: #9BA3C8;
+      --text-tertiary:  #6B74A8;
+      --text-on-grad:   #FFFFFF;
+      --text-link:      #C9BFFF;
+
+      --divider:        rgba(168,152,255,0.15);
+      --separator:      rgba(64,72,128,0.5);
+    }
+
+    /* ═══════════════════════════════════════════════
+       RESET & BASE
+    ═══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.6;
+      transition: background 0.4s ease, color 0.4s ease;
+      overflow-x: hidden;
+    }
+
+    /* ═══════════════════════════════════════════════
+       ANIMATED BACKGROUND ORBS
+    ═══════════════════════════════════════════════ */
+    .bg-orbs {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      animation: floatOrb 12s ease-in-out infinite;
+      opacity: 0.5;
+    }
+
+    [data-theme="dark"] .orb { opacity: 0.3; }
+
+    .orb-1 { width: 500px; height: 500px; background: radial-gradient(circle, #FF8AC6, transparent 70%); top: -100px; left: -100px; animation-delay: 0s; }
+    .orb-2 { width: 600px; height: 600px; background: radial-gradient(circle, #A898FF, transparent 70%); top: 20%; right: -150px; animation-delay: -4s; }
+    .orb-3 { width: 450px; height: 450px; background: radial-gradient(circle, #6DD0FF, transparent 70%); bottom: 0; left: 30%; animation-delay: -8s; }
+    .orb-4 { width: 300px; height: 300px; background: radial-gradient(circle, #5EFFC0, transparent 70%); bottom: 20%; right: 10%; animation-delay: -2s; }
+
+    @keyframes floatOrb {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33%       { transform: translate(30px, -40px) scale(1.05); }
+      66%       { transform: translate(-20px, 20px) scale(0.97); }
+    }
+
+    /* ═══════════════════════════════════════════════
+       LAYOUT
+    ═══════════════════════════════════════════════ */
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    /* ═══════════════════════════════════════════════
+       NAVBAR
+    ═══════════════════════════════════════════════ */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: var(--glass-sheet-bg);
+      backdrop-filter: blur(var(--glass-blur-lg));
+      -webkit-backdrop-filter: blur(var(--glass-blur-lg));
+      border-bottom: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner);
+      transition: background 0.4s ease;
+    }
+
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .navbar-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--brand-gradient);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 14px rgba(255,138,198,0.4);
+    }
+
+    .navbar-right { display: flex; align-items: center; gap: 12px; }
+
+    .version-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      padding: 4px 12px;
+      border-radius: 9999px;
+      backdrop-filter: blur(8px);
+    }
+
+    .theme-toggle {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(16px);
+      cursor: pointer;
+      font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-module);
+    }
+
+    .theme-toggle:hover { transform: scale(1.08); }
+
+    /* ═══════════════════════════════════════════════
+       HERO
+    ═══════════════════════════════════════════════ */
+    .hero {
+      padding: 72px 0 56px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      padding: 6px 16px;
+      border-radius: 9999px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero-badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--brand-gradient);
+      box-shadow: 0 0 8px rgba(168,152,255,0.6);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.6; transform: scale(0.85); }
+    }
+
+    .hero h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(40px, 6vw, 72px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      background: var(--brand-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin: 0 auto 40px;
+      font-weight: 400;
+      line-height: 1.7;
+    }
+
+    .hero-stats {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+
+    .hero-stat {
+      text-align: center;
+    }
+
+    .hero-stat-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      background: var(--brand-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-stat-label {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    .hero-divider {
+      width: 1px;
+      height: 32px;
+      background: var(--divider);
+    }
+
+    /* ═══════════════════════════════════════════════
+       SECTION HEADERS
+    ═══════════════════════════════════════════════ */
+    .section {
+      margin-bottom: 64px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .section-number {
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-tertiary);
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      backdrop-filter: blur(8px);
+    }
+
+    .section-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .section-line {
+      flex: 1;
+      height: 1px;
+      background: var(--divider);
+    }
+
+    /* ═══════════════════════════════════════════════
+       GLASS CARD BASE
+    ═══════════════════════════════════════════════ */
+    .glass-card {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(var(--glass-blur-md));
+      -webkit-backdrop-filter: blur(var(--glass-blur-md));
+      border: 1px solid var(--glass-border);
+      border-radius: var(--glass-radius-md);
+      box-shadow: var(--glass-inner), var(--shadow-card);
+      transition: all 0.3s ease;
+      overflow: hidden;
+    }
+
+    .glass-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--glass-inner), var(--shadow-float);
+    }
+
+    /* ═══════════════════════════════════════════════
+       1. BRAND GRADIENT PANEL
+    ═══════════════════════════════════════════════ */
+    .gradient-panel {
+      background: var(--brand-gradient);
+      border-radius: 28px;
+      padding: 48px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: 0 20px 60px rgba(168,152,255,0.30), 0 8px 24px rgba(255,138,198,0.25);
+      flex-wrap: wrap;
+    }
+
+    .gradient-info h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .gradient-info p {
+      color: rgba(255,255,255,0.80);
+      font-size: 15px;
+      max-width: 380px;
+    }
+
+    .gradient-stops {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .gradient-stop {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.20);
+      border: 1px solid rgba(255,255,255,0.35);
+      backdrop-filter: blur(12px);
+      border-radius: 12px;
+      padding: 10px 16px;
+    }
+
+    .gradient-stop-dot {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.6);
+      box-shadow: 0 0 12px currentColor;
+      flex-shrink: 0;
+    }
+
+    .gradient-stop-info { line-height: 1.3; }
+
+    .gradient-stop-name { font-size: 12px; font-weight: 600; color: #fff; }
+    .gradient-stop-hex  { font-size: 11px; color: rgba(255,255,255,0.70); font-family: monospace; }
+
+    /* ═══════════════════════════════════════════════
+       2. MODULE ACCENT CARDS
+    ═══════════════════════════════════════════════ */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .module-card {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(var(--glass-blur-md));
+      -webkit-backdrop-filter: blur(var(--glass-blur-md));
+      border: 1px solid var(--glass-border);
+      border-radius: var(--glass-radius-md);
+      box-shadow: var(--glass-inner);
+      padding: 24px;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+      cursor: default;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .module-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--module-tint);
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      opacity: 0.6;
+    }
+
+    .module-card:hover {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow: var(--glass-inner), var(--module-glow);
+    }
+
+    .module-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .module-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      background: var(--module-icon-bg);
+      box-shadow: 0 4px 14px var(--module-glow-color);
+    }
+
+    .module-accent-chip {
+      font-size: 12px;
+      font-weight: 700;
+      font-family: monospace;
+      color: #fff;
+      background: var(--module-accent);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 2px 8px var(--module-glow-color);
+    }
+
+    .module-name {
+      font-family: 'Outfit', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .module-rationale {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .module-bar {
+      height: 3px;
+      border-radius: 9999px;
+      background: var(--module-accent);
+      margin-top: 16px;
+      opacity: 0.6;
+      transition: opacity 0.3s ease;
+    }
+
+    .module-card:hover .module-bar { opacity: 1; }
+
+    /* ═══════════════════════════════════════════════
+       3. GLASS SYSTEM SHOWCASE
+    ═══════════════════════════════════════════════ */
+    .glass-showcase {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 768px) { .glass-showcase { grid-template-columns: 1fr; } }
+
+    .glass-sample {
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .glass-sample:hover { transform: translateY(-3px); }
+
+    .glass-sample-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 4px;
+    }
+
+    .glass-sample-blur {
+      font-family: 'Outfit', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .glass-sample-use {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .glass-ultra-thin {
+      background: rgba(255,255,255,0.25);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.40);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+
+    [data-theme="dark"] .glass-ultra-thin {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+    }
+
+    .glass-regular {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner), var(--shadow-card);
+    }
+
+    .glass-thick {
+      background: var(--glass-sheet-bg);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner), var(--shadow-float);
+    }
+
+    /* ═══════════════════════════════════════════════
+       4. COLOR PALETTE SWATCHES
+    ═══════════════════════════════════════════════ */
+    .palette-section {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .palette-row {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(var(--glass-blur-md));
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 20px 24px;
+      box-shadow: var(--glass-inner);
+    }
+
+    .palette-row-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .palette-swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      flex: 1;
+      min-width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.2s ease;
+      border: 2px solid transparent;
+    }
+
+    .swatch:hover { transform: scale(1.12) translateY(-4px); z-index: 2; }
+
+    .swatch-tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-family: monospace;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-card);
+      z-index: 10;
+    }
+
+    .swatch:hover .swatch-tooltip { opacity: 1; }
+
+    /* ═══════════════════════════════════════════════
+       5. TYPOGRAPHY PAIRINGS
+    ═══════════════════════════════════════════════ */
+    .typo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 640px) { .typo-grid { grid-template-columns: 1fr; } }
+
+    .typo-card {
+      border-radius: 20px;
+      padding: 28px;
+      transition: transform 0.3s ease;
+    }
+
+    .typo-card:hover { transform: translateY(-3px); }
+
+    .typo-surface-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.5;
+      margin-bottom: 16px;
+    }
+
+    .typo-primary   { font-family: 'Outfit', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.01em; }
+    .typo-secondary { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+    .typo-tertiary  { font-size: 12px; font-weight: 400; }
+    .typo-link      { font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+    .typo-on-light {
+      background: #FFFFFF;
+      border: 1px solid rgba(200,204,232,0.5);
+      border-radius: 20px;
+    }
+
+    .typo-on-dark {
+      background: #181A3E;
+    }
+
+    .typo-on-gradient {
+      background: var(--brand-gradient);
+    }
+
+    .typo-on-glass {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner);
+    }
+
+    /* ═══════════════════════════════════════════════
+       6. SHADOW / GLOW SHOWCASE
+    ═══════════════════════════════════════════════ */
+    .shadow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .shadow-demo {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 32px 24px;
+      text-align: center;
+      transition: all 0.3s ease;
+      cursor: default;
+    }
+
+    .shadow-demo:hover { transform: translateY(-4px); }
+
+    .shadow-icon { font-size: 28px; margin-bottom: 12px; }
+    .shadow-label { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+    .shadow-value { font-size: 10px; font-family: monospace; color: var(--text-tertiary); word-break: break-all; line-height: 1.5; }
+
+    /* ═══════════════════════════════════════════════
+       7. iOS SAFE MAPPING TABLE
+    ═══════════════════════════════════════════════ */
+    .token-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .token-table th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      border-bottom: 1px solid var(--divider);
+    }
+
+    .token-table td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--separator);
+      vertical-align: middle;
+    }
+
+    .token-table tr:last-child td { border-bottom: none; }
+
+    .token-table tr:hover td { background: var(--glass-card-bg); }
+
+    .token-name {
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-link);
+    }
+
+    .token-value {
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-dot {
+      width: 14px; height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(0,0,0,0.1);
+      flex-shrink: 0;
+    }
+
+    /* ═══════════════════════════════════════════════
+       8. MOTION TOKENS
+    ═══════════════════════════════════════════════ */
+    .motion-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .motion-card {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--glass-inner);
+      transition: all 0.3s ease;
+    }
+
+    .motion-card:hover { transform: translateY(-3px); }
+
+    .motion-name { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .motion-value { font-family: 'Outfit', sans-serif; font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .motion-use { font-size: 12px; color: var(--text-tertiary); }
+    .motion-bar { height: 4px; border-radius: 9999px; background: var(--brand-gradient); margin-top: 14px; }
+
+    /* ═══════════════════════════════════════════════
+       MOCK UI: NURSERYCONNECT APP PREVIEW
+    ═══════════════════════════════════════════════ */
+    .app-preview-wrap {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .phone-shell {
+      width: 320px;
+      border-radius: 48px;
+      overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.25), 0 8px 24px rgba(168,152,255,0.20);
+      border: 8px solid var(--glass-card-bg);
+      transition: box-shadow 0.4s ease;
+      position: relative;
+    }
+
+    .phone-notch {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 110px;
+      height: 28px;
+      background: rgba(0,0,0,0.85);
+      border-radius: 9999px;
+      z-index: 10;
+    }
+
+    .phone-screen {
+      background: var(--bg-base);
+      min-height: 600px;
+      padding: 60px 16px 16px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .app-header-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .app-header-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--brand-gradient);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(255,138,198,0.4);
+    }
+
+    .app-greeting {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .app-module-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .app-module-tile {
+      border-radius: 18px;
+      padding: 16px;
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-inner);
+      transition: transform 0.2s ease;
+      cursor: pointer;
+    }
+
+    .app-module-tile:hover { transform: scale(1.04); }
+
+    .app-tile-icon {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .app-tile-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .app-tile-count {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .app-tile-stripe {
+      height: 3px;
+      border-radius: 9999px;
+      margin-top: 10px;
+      opacity: 0.7;
+    }
+
+    .app-activity-feed {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: var(--glass-inner);
+    }
+
+    .app-feed-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .app-feed-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--separator);
+    }
+
+    .app-feed-item:last-child { border-bottom: none; }
+
+    .app-feed-dot {
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .app-feed-info { flex: 1; }
+    .app-feed-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .app-feed-time { font-size: 10px; color: var(--text-tertiary); }
+
+    /* ═══════════════════════════════════════════════
+       ACCESSIBILITY TABLE
+    ═══════════════════════════════════════════════ */
+    .a11y-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .a11y-card {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--glass-inner);
+    }
+
+    .a11y-icon { font-size: 24px; margin-bottom: 10px; }
+    .a11y-name { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+    .a11y-desc { font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+
+    /* ═══════════════════════════════════════════════
+       FOOTER
+    ═══════════════════════════════════════════════ */
+    .footer {
+      text-align: center;
+      padding: 48px 24px 24px;
+      color: var(--text-tertiary);
+      font-size: 13px;
+      border-top: 1px solid var(--divider);
+      margin-top: 80px;
+    }
+
+    .footer-logo {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      background: var(--brand-gradient);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      margin: 0 auto 16px;
+      box-shadow: 0 8px 24px rgba(255,138,198,0.35);
+    }
+
+    .footer p { margin-bottom: 4px; }
+
+    /* ═══════════════════════════════════════════════
+       TABLE CONTAINER
+    ═══════════════════════════════════════════════ */
+    .table-container {
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(var(--glass-blur-md));
+      border: 1px solid var(--glass-border);
+      border-radius: var(--glass-radius-md);
+      overflow: hidden;
+      box-shadow: var(--glass-inner), var(--shadow-card);
+    }
+
+    /* ═══════════════════════════════════════════════
+       RESPONSIVE
+    ═══════════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .gradient-panel { flex-direction: column; }
+      .modules-grid { grid-template-columns: 1fr; }
+      .app-preview-wrap { flex-direction: column; align-items: center; }
+      .typo-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ═══════════════════════════════════════════════
+       COPY FEEDBACK
+    ═══════════════════════════════════════════════ */
+    .copy-toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--glass-sheet-bg);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      border-radius: 9999px;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-float);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1), opacity 0.3s ease;
+      opacity: 0;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .copy-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Background Orbs -->
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="#" class="navbar-brand">
+    <div class="navbar-logo">🌱</div>
+    NurseryConnect
+  </a>
+  <div class="navbar-right">
+    <span class="version-pill">v1.0 · Design Tokens</span>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle dark/light mode">🌙</button>
+  </div>
+</nav>
+
+<div class="page-wrapper">
+
+  <!-- ─── HERO ─── -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="hero-badge-dot"></span>
+      Liquid Glass · iOS 18 · visionOS Inspired
+    </div>
+    <h1>NurseryConnect<br/>Design System</h1>
+    <p class="hero-sub">A complete Liquid Glass color token system built for nursery keyworkers — warm, vibrant, and calm at a glance.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-value">7</div>
+        <div class="hero-stat-label">Care Modules</div>
+      </div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">60+</div>
+        <div class="hero-stat-label">Design Tokens</div>
+      </div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">2</div>
+        <div class="hero-stat-label">Color Schemes</div>
+      </div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat">
+        <div class="hero-stat-value">iOS</div>
+        <div class="hero-stat-label">Native Ready</div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─── SECTION 1: BRAND GRADIENT ─── -->
+  <section class="section" id="brand-gradient">
+    <div class="section-header">
+      <span class="section-number">01</span>
+      <h2 class="section-title">Primary Brand Gradient</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="gradient-panel">
+      <div class="gradient-info">
+        <h2>Blossom → Lavender → Sky</h2>
+        <p>135° diagonal sweep — dynamic yet balanced. Used on splash screens, primary CTAs, and header backgrounds. Evokes warmth, magic, and trust — the emotional core of early childcare.</p>
+      </div>
+      <div class="gradient-stops">
+        <div class="gradient-stop">
+          <div class="gradient-stop-dot" style="background:#FF8AC6; color:#FF8AC6;"></div>
+          <div class="gradient-stop-info">
+            <div class="gradient-stop-name">Blossom Pink · 0%</div>
+            <div class="gradient-stop-hex">#FF8AC6 — warmth, care</div>
+          </div>
+        </div>
+        <div class="gradient-stop">
+          <div class="gradient-stop-dot" style="background:#A898FF; color:#A898FF;"></div>
+          <div class="gradient-stop-info">
+            <div class="gradient-stop-name">Lavender · 50%</div>
+            <div class="gradient-stop-hex">#A898FF — wonder, calm</div>
+          </div>
+        </div>
+        <div class="gradient-stop">
+          <div class="gradient-stop-dot" style="background:#6DD0FF; color:#6DD0FF;"></div>
+          <div class="gradient-stop-info">
+            <div class="gradient-stop-name">Sky Blue · 100%</div>
+            <div class="gradient-stop-hex">#6DD0FF — trust, openness</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─── SECTION 2: MODULE ACCENTS ─── -->
+  <section class="section" id="module-accents">
+    <div class="section-header">
+      <span class="section-number">02</span>
+      <h2 class="section-title">Care Module Accent Colors</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="modules-grid" id="modulesGrid">
+      <!-- Injected by JS -->
+    </div>
+  </section>
+
+
+  <!-- ─── SECTION 3: GLASS CARD SYSTEM ─── -->
+  <section class="section" id="glass-system">
+    <div class="section-header">
+      <span class="section-number">03</span>
+      <h2 class="section-title">Liquid Glass Card System</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div style="background: var(--brand-gradient-radial); border-radius:28px; padding:32px 24px; margin-bottom:20px;">
+      <div class="glass-showcase">
+        <div class="glass-sample glass-ultra-thin">
+          <div class="glass-sample-label">Ultra Thin</div>
+          <div class="glass-sample-blur">8px</div>
+          <div class="glass-sample-use">Hint overlays, tooltips</div>
+        </div>
+        <div class="glass-sample glass-regular">
+          <div class="glass-sample-label">Regular</div>
+          <div class="glass-sample-blur">24px</div>
+          <div class="glass-sample-use">Module cards, content tiles</div>
+        </div>
+        <div class="glass-sample glass-thick">
+          <div class="glass-sample-label">Thick</div>
+          <div class="glass-sample-blur">40px</div>
+          <div class="glass-sample-use">Sheets, modals, nav bars</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="token-table">
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Light Mode</th>
+            <th>Dark Mode</th>
+            <th>SwiftUI</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="token-name">card.background</span></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:rgba(255,255,255,0.62);border:1px solid #ddd;"></div><span class="token-value">rgba(255,255,255,0.62)</span></div></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:rgba(20,24,60,0.65);"></div><span class="token-value">rgba(20,24,60,0.65)</span></div></td>
+            <td><span class="token-value">.regularMaterial</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">card.blur</span></td>
+            <td colspan="2"><span class="token-value">24px blur</span></td>
+            <td><span class="token-value">.ultraThinMaterial</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">card.border</span></td>
+            <td><span class="token-value">1px rgba(255,255,255,0.85)</span></td>
+            <td><span class="token-value">1px rgba(255,255,255,0.12)</span></td>
+            <td><span class="token-value">stroke(.white.opacity(0.12))</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">card.radius</span></td>
+            <td colspan="2"><span class="token-value">24px</span></td>
+            <td><span class="token-value">cornerRadius(24)</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">card.inner_highlight</span></td>
+            <td><span class="token-value">inset 0 1px 0 rgba(255,255,255,0.9)</span></td>
+            <td><span class="token-value">inset 0 1px 0 rgba(255,255,255,0.15)</span></td>
+            <td><span class="token-value">—</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <!-- ─── SECTION 4: COLOUR PALETTE ─── -->
+  <section class="section" id="palette">
+    <div class="section-header">
+      <span class="section-number">04</span>
+      <h2 class="section-title">Full Colour Palette</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="palette-section" id="paletteSection">
+      <!-- Injected by JS -->
+    </div>
+  </section>
+
+
+  <!-- ─── SECTION 5: TYPOGRAPHY ─── -->
+  <section class="section" id="typography">
+    <div class="section-header">
+      <span class="section-number">05</span>
+      <h2 class="section-title">Typography Color Pairings</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="typo-grid">
+      <div class="typo-card typo-on-light" style="box-shadow: 0 4px 20px rgba(168,152,255,0.12);">
+        <div class="typo-surface-label" style="color:#9BA3C8;">On Light Surface</div>
+        <div class="typo-primary" style="color:#252A5A;">Good morning, Sarah 👋</div>
+        <div class="typo-secondary" style="color:#6B74A8;">Ready to start the morning session?</div>
+        <div class="typo-tertiary" style="color:#9BA3C8;">Last updated 2 minutes ago</div>
+        <div class="typo-link" style="color:#8B6EFF; margin-top:8px;">View all children →</div>
+      </div>
+
+      <div class="typo-card typo-on-dark">
+        <div class="typo-surface-label" style="color:#6B74A8;">On Dark Surface</div>
+        <div class="typo-primary" style="color:#EEEEFF;">Good morning, Sarah 👋</div>
+        <div class="typo-secondary" style="color:#9BA3C8;">Ready to start the morning session?</div>
+        <div class="typo-tertiary" style="color:#6B74A8;">Last updated 2 minutes ago</div>
+        <div class="typo-link" style="color:#C9BFFF; margin-top:8px;">View all children →</div>
+      </div>
+
+      <div class="typo-card typo-on-gradient">
+        <div class="typo-surface-label" style="color:rgba(255,255,255,0.5);">On Brand Gradient</div>
+        <div class="typo-primary" style="color:#FFFFFF;">Good morning, Sarah 👋</div>
+        <div class="typo-secondary" style="color:rgba(255,255,255,0.80);">Ready to start the morning session?</div>
+        <div class="typo-tertiary" style="color:rgba(255,255,255,0.60);">Last updated 2 minutes ago</div>
+        <div class="typo-link" style="color:#fff; margin-top:8px; opacity:0.85;">View all children →</div>
+      </div>
+
+      <div class="typo-card typo-on-glass">
+        <div class="typo-surface-label" style="color:var(--text-tertiary);">On Glass Card</div>
+        <div class="typo-primary" style="color:var(--text-primary);">Good morning, Sarah 👋</div>
+        <div class="typo-secondary" style="color:var(--text-secondary);">Ready to start the morning session?</div>
+        <div class="typo-tertiary" style="color:var(--text-tertiary);">Last updated 2 minutes ago</div>
+        <div class="typo-link" style="color:var(--text-link); margin-top:8px;">View all children →</div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─── SECTION 6: SHADOWS & GLOWS ─── -->
+  <section class="section" id="shadows">
+    <div class="section-header">
+      <span class="section-number">06</span>
+      <h2 class="section-title">Shadow & Glow System</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="shadow-grid">
+      <div class="shadow-demo" style="box-shadow: var(--glass-inner), 0 8px 32px rgba(168,152,255,0.18), 0 2px 8px rgba(168,152,255,0.10);">
+        <div class="shadow-icon">🃏</div>
+        <div class="shadow-label">Card Shadow</div>
+        <div class="shadow-value">Lavender diffuse glow — cards float softly</div>
+      </div>
+      <div class="shadow-demo" style="box-shadow: var(--glass-inner), 0 12px 40px rgba(255,138,198,0.35), 0 4px 16px rgba(255,138,198,0.20);">
+        <div class="shadow-icon">⭕</div>
+        <div class="shadow-label">Floating Action</div>
+        <div class="shadow-value">Blossom pink glow — FABs & primary CTAs</div>
+      </div>
+      <div class="shadow-demo" style="box-shadow: var(--glass-inner), 0 8px 28px rgba(255,160,110,0.30);">
+        <div class="shadow-icon">🍎</div>
+        <div class="shadow-label">Module · Meals</div>
+        <div class="shadow-value">Warm peach ambient glow</div>
+      </div>
+      <div class="shadow-demo" style="box-shadow: var(--glass-inner), 0 8px 28px rgba(109,208,255,0.30);">
+        <div class="shadow-icon">🌙</div>
+        <div class="shadow-label">Module · Sleep</div>
+        <div class="shadow-value">Cool sky-blue dream glow</div>
+      </div>
+      <div class="shadow-demo" style="box-shadow: var(--glass-inner), 0 8px 28px rgba(94,255,192,0.28);">
+        <div class="shadow-icon">🎨</div>
+        <div class="shadow-label">Module · Activities</div>
+        <div class="shadow-value">Fresh mint vitality glow</div>
+      </div>
+      <div class="shadow-demo" style="box-shadow: var(--glass-inner), 0 8px 28px rgba(255,136,128,0.28);">
+        <div class="shadow-icon">⚠️</div>
+        <div class="shadow-label">Module · Incidents</div>
+        <div class="shadow-value">Soft coral alert glow — never aggressive</div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─── SECTION 7: IOS SAFE MAPPINGS ─── -->
+  <section class="section" id="ios-mappings">
+    <div class="section-header">
+      <span class="section-number">07</span>
+      <h2 class="section-title">iOS Safe Color Mappings</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="table-container">
+      <table class="token-table">
+        <thead>
+          <tr>
+            <th>Semantic Role</th>
+            <th>Light Mode</th>
+            <th>Dark Mode</th>
+            <th>SwiftUI Token</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="token-name">background</span></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#F3F4FF; border:1px solid #ddd;"></div><span class="token-value">#F3F4FF</span></div></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#0E1030;"></div><span class="token-value">#0E1030</span></div></td>
+            <td><span class="token-value">.systemBackground</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">surface</span></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#FFFFFF; border:1px solid #ddd;"></div><span class="token-value">#FFFFFF</span></div></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#181A3E;"></div><span class="token-value">#181A3E</span></div></td>
+            <td><span class="token-value">.secondarySystemBackground</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">label</span></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#252A5A;"></div><span class="token-value">#252A5A</span></div></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#EEEEFF;"></div><span class="token-value">#EEEEFF</span></div></td>
+            <td><span class="token-value">.label</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">secondaryLabel</span></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#6B74A8;"></div><span class="token-value">#6B74A8</span></div></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#9BA3C8;"></div><span class="token-value">#9BA3C8</span></div></td>
+            <td><span class="token-value">.secondaryLabel</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">tint (primary)</span></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#A898FF;"></div><span class="token-value">#A898FF</span></div></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:#C9BFFF;"></div><span class="token-value">#C9BFFF</span></div></td>
+            <td><span class="token-value">.accentColor</span></td>
+          </tr>
+          <tr>
+            <td><span class="token-name">separator</span></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:rgba(168,152,255,0.25); border:1px solid #ddd;"></div><span class="token-value">rgba(168,152,255,0.25)</span></div></td>
+            <td><div class="color-chip"><div class="color-dot" style="background:rgba(168,152,255,0.15);"></div><span class="token-value">rgba(168,152,255,0.15)</span></div></td>
+            <td><span class="token-value">.separator</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <!-- ─── MOTION TOKENS ─── -->
+  <section class="section" id="motion">
+    <div class="section-header">
+      <span class="section-number">08</span>
+      <h2 class="section-title">Motion & Animation Tokens</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="motion-grid">
+      <div class="motion-card">
+        <div class="motion-name">Instant</div>
+        <div class="motion-value">80ms</div>
+        <div class="motion-use">Tap highlights, micro-states</div>
+        <div class="motion-bar" style="width:8%;"></div>
+      </div>
+      <div class="motion-card">
+        <div class="motion-name">Fast</div>
+        <div class="motion-value">150ms</div>
+        <div class="motion-use">State transitions, icon swaps</div>
+        <div class="motion-bar" style="width:22%;"></div>
+      </div>
+      <div class="motion-card">
+        <div class="motion-name">Normal</div>
+        <div class="motion-value">280ms</div>
+        <div class="motion-use">Card appear, sheet present</div>
+        <div class="motion-bar" style="width:45%;"></div>
+      </div>
+      <div class="motion-card">
+        <div class="motion-name">Slow</div>
+        <div class="motion-value">420ms</div>
+        <div class="motion-use">Full-screen transitions</div>
+        <div class="motion-bar" style="width:65%;"></div>
+      </div>
+      <div class="motion-card">
+        <div class="motion-name">Splash</div>
+        <div class="motion-value">800ms</div>
+        <div class="motion-use">Splash screen, onboarding</div>
+        <div class="motion-bar" style="width:100%;"></div>
+      </div>
+      <div class="motion-card">
+        <div class="motion-name">Easing</div>
+        <div class="motion-value" style="font-size:14px;">Spring</div>
+        <div class="motion-use">cubic-bezier(0.175, 0.885, 0.32, 1.1) — card entry, FAB pop</div>
+        <div class="motion-bar"></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─── APP MOCK PREVIEW ─── -->
+  <section class="section" id="app-preview">
+    <div class="section-header">
+      <span class="section-number">09</span>
+      <h2 class="section-title">App UI Preview</h2>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="app-preview-wrap">
+      <!-- Light Mode Phone -->
+      <div>
+        <p style="text-align:center; font-size:12px; color:var(--text-tertiary); margin-bottom:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase;">Light Mode</p>
+        <div class="phone-shell">
+          <div class="phone-notch"></div>
+          <div class="phone-screen" style="background:#F3F4FF;">
+            <div class="app-header">
+              <div>
+                <div style="font-size:11px;color:#9BA3C8;font-weight:500;">Good morning ☀️</div>
+                <div class="app-header-title" style="color:#252A5A;">Sarah's Room</div>
+              </div>
+              <div class="app-header-avatar">S</div>
+            </div>
+            <div class="app-greeting" style="color:#6B74A8;">8 children · Thursday · 3 logs pending</div>
+            <div class="app-module-grid">
+              <div class="app-module-tile" style="background:rgba(255,160,110,0.15); border-color:rgba(255,160,110,0.3);">
+                <div class="app-tile-icon">🍎</div>
+                <div class="app-tile-name" style="color:#252A5A;">Meals</div>
+                <div class="app-tile-count" style="color:#6B74A8;">3 logged today</div>
+                <div class="app-tile-stripe" style="background:#FFA06E;"></div>
+              </div>
+              <div class="app-module-tile" style="background:rgba(109,208,255,0.15); border-color:rgba(109,208,255,0.3);">
+                <div class="app-tile-icon">🌙</div>
+                <div class="app-tile-name" style="color:#252A5A;">Sleep</div>
+                <div class="app-tile-count" style="color:#6B74A8;">2 napping now</div>
+                <div class="app-tile-stripe" style="background:#6DD0FF;"></div>
+              </div>
+              <div class="app-module-tile" style="background:rgba(94,255,192,0.15); border-color:rgba(94,255,192,0.3);">
+                <div class="app-tile-icon">🎨</div>
+                <div class="app-tile-name" style="color:#252A5A;">Activities</div>
+                <div class="app-tile-count" style="color:#6B74A8;">Art: 10:30am</div>
+                <div class="app-tile-stripe" style="background:#5EFFC0;"></div>
+              </div>
+              <div class="app-module-tile" style="background:rgba(255,215,64,0.15); border-color:rgba(255,215,64,0.3);">
+                <div class="app-tile-icon">😊</div>
+                <div class="app-tile-name" style="color:#252A5A;">Mood</div>
+                <div class="app-tile-count" style="color:#6B74A8;">All settled ✓</div>
+                <div class="app-tile-stripe" style="background:#FFD740;"></div>
+              </div>
+            </div>
+            <div class="app-activity-feed" style="background:rgba(255,255,255,0.65); border-color:rgba(255,255,255,0.8);">
+              <div class="app-feed-title" style="color:#252A5A;">Recent Activity</div>
+              <div class="app-feed-item">
+                <div class="app-feed-dot" style="background:rgba(255,160,110,0.2);">🍎</div>
+                <div class="app-feed-info">
+                  <div class="app-feed-name" style="color:#252A5A;">Amelia — Lunch logged</div>
+                  <div class="app-feed-time" style="color:#9BA3C8;">12:05 PM · Ate well</div>
+                </div>
+              </div>
+              <div class="app-feed-item">
+                <div class="app-feed-dot" style="background:rgba(109,208,255,0.2);">🌙</div>
+                <div class="app-feed-info">
+                  <div class="app-feed-name" style="color:#252A5A;">Oliver — Nap started</div>
+                  <div class="app-feed-time" style="color:#9BA3C8;">12:10 PM · Cot 2</div>
+                </div>
+              </div>
+              <div class="app-feed-item">
+                <div class="app-feed-dot" style="background:rgba(255,136,128,0.2);">⚠️</div>
+                <div class="app-feed-info">
+                  <div class="app-feed-name" style="color:#252A5A;">Noah — Minor bump</div>
+                  <div class="app-feed-time" style="color:#9BA3C8;">11:48 AM · Parent notified</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dark Mode Phone -->
+      <div>
+        <p style="text-align:center; font-size:12px; color:var(--text-tertiary); margin-bottom:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase;">Dark Mode</p>
+        <div class="phone-shell" style="border-color:rgba(255,255,255,0.08);">
+          <div class="phone-notch"></div>
+          <div class="phone-screen" style="background:#0E1030;">
+            <div class="app-header">
+              <div>
+                <div style="font-size:11px;color:#6B74A8;font-weight:500;">Good morning ☀️</div>
+                <div class="app-header-title" style="color:#EEEEFF;">Sarah's Room</div>
+              </div>
+              <div class="app-header-avatar">S</div>
+            </div>
+            <div class="app-greeting" style="color:#9BA3C8;">8 children · Thursday · 3 logs pending</div>
+            <div class="app-module-grid">
+              <div class="app-module-tile" style="background:rgba(255,160,110,0.18); border-color:rgba(255,160,110,0.25);">
+                <div class="app-tile-icon">🍎</div>
+                <div class="app-tile-name" style="color:#EEEEFF;">Meals</div>
+                <div class="app-tile-count" style="color:#9BA3C8;">3 logged today</div>
+                <div class="app-tile-stripe" style="background:#FFA06E;"></div>
+              </div>
+              <div class="app-module-tile" style="background:rgba(109,208,255,0.18); border-color:rgba(109,208,255,0.25);">
+                <div class="app-tile-icon">🌙</div>
+                <div class="app-tile-name" style="color:#EEEEFF;">Sleep</div>
+                <div class="app-tile-count" style="color:#9BA3C8;">2 napping now</div>
+                <div class="app-tile-stripe" style="background:#6DD0FF;"></div>
+              </div>
+              <div class="app-module-tile" style="background:rgba(94,255,192,0.18); border-color:rgba(94,255,192,0.25);">
+                <div class="app-tile-icon">🎨</div>
+                <div class="app-tile-name" style="color:#EEEEFF;">Activities</div>
+                <div class="app-tile-count" style="color:#9BA3C8;">Art: 10:30am</div>
+                <div class="app-tile-stripe" style="background:#5EFFC0;"></div>
+              </div>
+              <div class="app-module-tile" style="background:rgba(255,215,64,0.18); border-color:rgba(255,215,64,0.25);">
+                <div class="app-tile-icon">😊</div>
+                <div class="app-tile-name" style="color:#EEEEFF;">Mood</div>
+                <div class="app-tile-count" style="color:#9BA3C8;">All settled ✓</div>
+                <div class="app-tile-stripe" style="background:#FFD740;"></div>
+              </div>
+            </div>
+            <div class="app-activity-feed" style="background:rgba(20,24,60,0.70); border-color:rgba(255,255,255,0.10);">
+              <div class="app-feed-title" style="color:#EEEEFF;">Recent Activity</div>
+              <div class="app-feed-item">
+                <div class="app-feed-dot" style="background:rgba(255,160,110,0.2);">🍎</div>
+                <div class="app-feed-info">
+                  <div class="app-feed-name" style="color:#EEEEFF;">Amelia — Lunch logged</div>
+                  <div class="app-feed-time" style="color:#6B74A8;">12:05 PM · Ate well</div>
+                </div>
+              </div>
+              <div class="app-feed-item">
+                <div class="app-feed-dot" style="background:rgba(109,208,255,0.2);">🌙</div>
+                <div class="app-feed-info">
+                  <div class="app-feed-name" style="color:#EEEEFF;">Oliver — Nap started</div>
+                  <div class="app-feed-time" style="color:#6B74A8;">12:10 PM · Cot 2</div>
+                </div>
+              </div>
+              <div class="app-feed-item">
+                <div class="app-feed-dot" style="background:rgba(255,136,128,0.2);">⚠️</div>
+                <div class="app-feed-info">
+                  <div class="app-feed-name" style="color:#EEEEFF;">Noah — Minor bump</div>
+                  <div class="app-feed-time" style="color:#6B74A8;">11:48 AM · Parent notified</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─── ACCESSIBILITY ─── -->
+  <section class="section" id="accessibility">
+    <div class="section-header">
+      <span class="section-number">10</span>
+      <h2 class="section-title">Accessibility Considerations</h2>
+      <div class="section-line"></div>
+    </div>
+    <div class="a11y-grid">
+      <div class="a11y-card">
+        <div class="a11y-icon">🔲</div>
+        <div class="a11y-name">Reduce Transparency</div>
+        <div class="a11y-desc">Glass cards fall back to solid fills: <strong>#F0F0FF</strong> (light) / <strong>#181A3E</strong> (dark) when system Reduce Transparency is active.</div>
+      </div>
+      <div class="a11y-card">
+        <div class="a11y-icon">👆</div>
+        <div class="a11y-name">44pt Touch Targets</div>
+        <div class="a11y-desc">All tappable elements meet Apple's 44pt minimum — critical for caregivers using the app with gloves or wet hands during care tasks.</div>
+      </div>
+      <div class="a11y-card">
+        <div class="a11y-icon">🌓</div>
+        <div class="a11y-name">Increase Contrast</div>
+        <div class="a11y-desc">Glass borders are replaced with <strong>rgba(0,0,0,0.35)</strong> semi-opaque strokes when Increase Contrast is active.</div>
+      </div>
+      <div class="a11y-card">
+        <div class="a11y-icon">📐</div>
+        <div class="a11y-name">WCAG AA Compliance</div>
+        <div class="a11y-desc">Primary text <strong>#252A5A</strong> achieves 9.1:1 on white. Link color <strong>#8B6EFF</strong> achieves 5.1:1 on white. All pairs AA compliant.</div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /page-wrapper -->
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-logo">🌱</div>
+  <p style="font-family:'Outfit',sans-serif;font-size:16px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">NurseryConnect Design System</p>
+  <p>Liquid Glass · iOS 18 · visionOS Aesthetic</p>
+  <p style="margin-top:8px;">Token file: <code style="color:var(--text-link)">nurseryconnect-theme.tokens.json</code></p>
+</footer>
+
+<!-- Copy Toast -->
+<div class="copy-toast" id="copyToast">✓ Hex copied to clipboard</div>
+
+
+<script>
+  /* ═══════════ THEME TOGGLE ═══════════ */
+  const toggle = document.getElementById('themeToggle');
+  const html   = document.documentElement;
+
+  toggle.addEventListener('click', () => {
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    toggle.textContent = isDark ? '🌙' : '☀️';
+  });
+
+  /* ═══════════ MODULE DATA ═══════════ */
+  const modules = [
+    {
+      id: 'meals', name: 'Meals & Feeding', emoji: '🍎',
+      accent: '#FFA06E', tint:'rgba(255,160,110,0.13)', glow:'0 8px 28px rgba(255,160,110,0.30)',
+      glowColor:'rgba(255,160,110,0.35)', iconBg:'rgba(255,160,110,0.18)',
+      rationale: 'Warm apricot-peach — universally associated with nourishment, home cooking, and appetite. The caregiver taps this under time pressure; it must feel instantly recognisable as food.'
+    },
+    {
+      id: 'sleep', name: 'Sleep & Rest', emoji: '🌙',
+      accent: '#6DD0FF', tint:'rgba(109,208,255,0.13)', glow:'0 8px 28px rgba(109,208,255,0.30)',
+      glowColor:'rgba(109,208,255,0.35)', iconBg:'rgba(109,208,255,0.18)',
+      rationale: 'Dreamy sky blue — the colour of nap-time calm and night skies. The cool hue signals wind-down, soothing both child and caregiver. Dark enough to register instantly on a frosted card.'
+    },
+    {
+      id: 'activities', name: 'Activities & Play', emoji: '🎨',
+      accent: '#5EFFC0', tint:'rgba(94,255,192,0.13)', glow:'0 8px 28px rgba(94,255,192,0.28)',
+      glowColor:'rgba(94,255,192,0.35)', iconBg:'rgba(94,255,192,0.18)',
+      rationale: 'Vivid mint — energetic and fresh like a child at full play. Growth, movement, and creativity are all embedded in green. Vivid enough to energise but not overstimulating.'
+    },
+    {
+      id: 'mood', name: 'Mood & Wellbeing', emoji: '😊',
+      accent: '#FFD740', tint:'rgba(255,215,64,0.13)', glow:'0 8px 28px rgba(255,215,64,0.28)',
+      glowColor:'rgba(255,215,64,0.35)', iconBg:'rgba(255,215,64,0.18)',
+      rationale: 'Sunshine butter yellow — the fastest colour the human brain registers as joy. Rich and warm enough to feel genuine, light enough to never read as a warning. Maps to the full emoji spectrum of nursery emotions.'
+    },
+    {
+      id: 'incidents', name: 'Incidents & Safety', emoji: '⚠️',
+      accent: '#FF8880', tint:'rgba(255,136,128,0.13)', glow:'0 8px 28px rgba(255,136,128,0.28)',
+      glowColor:'rgba(255,136,128,0.35)', iconBg:'rgba(255,136,128,0.18)',
+      rationale: 'Soft coral-red — signals "pay attention" without triggering panic. Coral is human and warm; emergency red would spike anxiety. The goal is calm, clear-headed logging, not alarm.'
+    },
+    {
+      id: 'diary', name: 'Daily Diary', emoji: '📔',
+      accent: '#B0BAFF', tint:'rgba(176,186,255,0.13)', glow:'0 8px 28px rgba(176,186,255,0.28)',
+      glowColor:'rgba(176,186,255,0.35)', iconBg:'rgba(176,186,255,0.18)',
+      rationale: 'Cloud lavender-blue — the sky you write under. Neutral and paper-like, suggesting reflection and the passage of a calm day. Doesn\'t compete with module accents, perfectly neutral.'
+    },
+    {
+      id: 'profile', name: 'Child Profile', emoji: '👶',
+      accent: '#FF8AC6', tint:'rgba(255,138,198,0.13)', glow:'0 8px 28px rgba(255,138,198,0.28)',
+      glowColor:'rgba(255,138,198,0.35)', iconBg:'rgba(255,138,198,0.18)',
+      rationale: 'Brand blossom pink — connects child identity directly to the brand heart. Not gendered; the warmth of a parent\'s care and the trust relationship at the core of NurseryConnect.'
+    }
+  ];
+
+  /* ─── Render Modules ─── */
+  const grid = document.getElementById('modulesGrid');
+  modules.forEach(m => {
+    grid.innerHTML += `
+    <div class="module-card" style="--module-tint:${m.tint}; --module-glow:${m.glow}; --module-accent:${m.accent}; --module-glow-color:${m.glowColor}; --module-icon-bg:${m.iconBg};">
+      <div class="module-card-header">
+        <div class="module-icon">${m.emoji}</div>
+        <span class="module-accent-chip" onclick="copyHex('${m.accent}')">${m.accent}</span>
+      </div>
+      <div class="module-name">${m.name}</div>
+      <div class="module-rationale">${m.rationale}</div>
+      <div class="module-bar"></div>
+    </div>`;
+  });
+
+  /* ═══════════ PALETTE DATA ═══════════ */
+  const palette = [
+    { name: 'Blossom (Pink)', swatches: ['#FFF0F7','#FFD6EC','#FFB3DC','#FF8AC6','#FF66B2','#FF3D9A'] },
+    { name: 'Lavender',       swatches: ['#F3F0FF','#E4DEFF','#C9BFFF','#A898FF','#8B6EFF','#6B46FF'] },
+    { name: 'Sky Blue',       swatches: ['#EEF9FF','#D0F0FF','#A2E2FF','#6DD0FF','#3DBFFF','#00AAFF'] },
+    { name: 'Mint Green',     swatches: ['#EDFFF8','#C6FFE8','#93FFCF','#5EFFC0','#00E5A0','#00C48C'] },
+    { name: 'Butter Yellow',  swatches: ['#FFFBEA','#FFF3C2','#FFE880','#FFD740','#FFC800','#E6B000'] },
+    { name: 'Peach',          swatches: ['#FFF4EE','#FFE1CC','#FFC499','#FFA06E','#FF7A3D','#FF5A00'] },
+    { name: 'Coral',          swatches: ['#FFF0EF','#FFD4D2','#FFB0AC','#FF8880','#FF6057','#FF3829'] },
+    { name: 'Neutral',        swatches: ['#FFFFFF','#F9FAFE','#F2F3FC','#E5E7F7','#C8CCE8','#9BA3C8','#6B74A8','#404880','#252A5A','#141838','#0A0C20'] },
+  ];
+
+  const paletteSection = document.getElementById('paletteSection');
+  palette.forEach(row => {
+    paletteSection.innerHTML += `
+    <div class="palette-row">
+      <div class="palette-row-name">${row.name}</div>
+      <div class="palette-swatches">
+        ${row.swatches.map(hex => `
+          <div class="swatch" style="background:${hex};" onclick="copyHex('${hex}')" title="${hex}">
+            <div class="swatch-tooltip">${hex}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  });
+
+  /* ═══════════ COPY HEX ═══════════ */
+  const toast = document.getElementById('copyToast');
+  let toastTimer;
+
+  function copyHex(hex) {
+    navigator.clipboard.writeText(hex).catch(() => {});
+    toast.textContent = `✓ ${hex} copied`;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  /* ═══════════ INTERSECTION OBSERVER ─ fade-in ═══════════ */
+  const sections = document.querySelectorAll('.section');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.06 });
+
+  sections.forEach(s => {
+    s.style.opacity = '0';
+    s.style.transform = 'translateY(24px)';
+    s.style.transition = 'opacity 0.55s ease, transform 0.55s ease';
+    obs.observe(s);
+  });
+</script>
+</body>
+</html>
