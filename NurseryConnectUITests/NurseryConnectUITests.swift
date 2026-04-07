@@ -29,11 +29,11 @@ final class NurseryConnectUITests: XCTestCase {
     func testNavigateChildDiaryAddEntry() throws {
         app.launch()
 
-        let list = app.tables["MyChildrenList"]
+        let list = app.scrollViews["MyChildrenList"]
         XCTAssertTrue(list.waitForExistence(timeout: 5))
-        let firstCell = list.cells.element(boundBy: 0)
-        XCTAssertTrue(firstCell.waitForExistence(timeout: 5))
-        firstCell.tap()
+        let firstCard = list.buttons.element(boundBy: 0)
+        XCTAssertTrue(firstCard.waitForExistence(timeout: 5))
+        firstCard.tap()
 
         let addButton = app.buttons["DiaryAddEntryButton"]
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
@@ -102,5 +102,11 @@ final class NurseryConnectUITests: XCTestCase {
 
         app.tabBars.buttons["Incidents"].tap()
         XCTAssertTrue(app.staticTexts["No incidents match this filter"].waitForExistence(timeout: 5))
+    }
+
+    /// Confirms the Profile tab is visible in root navigation.
+    func testProfileTabExists() throws {
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
     }
 }

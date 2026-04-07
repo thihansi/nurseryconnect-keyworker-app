@@ -113,5 +113,93 @@ final class ChildListViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.todayEntryCount(for: child.id, on: todayStart, calendar: calendar), 1)
     }
+
+    /// Ensures checked-in state follows latest arrival/departure event.
+    func testIsCheckedInUsesLatestAttendanceEvent() throws {
+        let context = try makeContext()
+        let child = Child(
+            id: UUID(),
+            fullName: "Attendance Child",
+            preferredName: "Attendance",
+            dateOfBirth: Date(),
+            roomName: "Room",
+            profileColorHex: "#2A7F7F",
+            allergies: [],
+            dietaryNotes: "",
+            hasPhotographyConsent: true
+        )
+        context.insert(child)
+        let now = Date()
+        context.insert(
+            DiaryEntry(
+                id: UUID(),
+                childId: child.id,
+                timestamp: now.addingTimeInterval(-900),
+                entryTypeRaw: DiaryEntryType.arrival.rawValue,
+                details: "Arrived at setting",
+                eyfsAreaRaw: nil
+            )
+        )
+        context.insert(
+            DiaryEntry(
+                id: UUID(),
+                childId: child.id,
+                timestamp: now.addingTimeInterval(-300),
+                entryTypeRaw: DiaryEntryType.departure.rawValue,
+                details: "Collected by parent",
+                eyfsAreaRaw: nil
+            )
+        )
+        try context.save()
+
+        let viewModel = ChildListViewModel()
+        viewModel.bind(modelContext: context)
+
+        XCTAssertFalse(viewModel.isCheckedIn(for: child.id))
+    }
+
+    /// Confirms latest entry in summary is exposed for card content.
+    func testLatestEntryReturnsMostRecentDiaryRow() throws {
+        let context = try makeContext()
+        let child = Child(
+            id: UUID(),
+            fullName: "Latest Child",
+            preferredName: "Latest",
+            dateOfBirth: Date(),
+            roomName: "Room",
+            profileColorHex: "#2A7F7F",
+            allergies: [],
+            dietaryNotes: "",
+            hasPhotographyConsent: true
+        )
+        context.insert(child)
+        let now = Date()
+        context.insert(
+            DiaryEntry(
+                id: UUID(),
+                childId: child.id,
+                timestamp: now.addingTimeInterval(-1200),
+                entryTypeRaw: DiaryEntryType.activity.rawValue,
+                details: "Morning play",
+                eyfsAreaRaw: nil
+            )
+        )
+        context.insert(
+            DiaryEntry(
+                id: UUID(),
+                childId: child.id,
+                timestamp: now.addingTimeInterval(-60),
+                entryTypeRaw: DiaryEntryType.meal.rawValue,
+                details: "Ate lunch",
+                eyfsAreaRaw: nil
+            )
+        )
+        try context.save()
+
+        let viewModel = ChildListViewModel()
+        viewModel.bind(modelContext: context)
+
+        XCTAssertEqual(viewModel.latestEntry(for: child.id)?.details, "Ate lunch")
+    }
 }
 
