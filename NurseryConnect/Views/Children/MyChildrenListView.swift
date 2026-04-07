@@ -20,42 +20,85 @@ struct MyChildrenListView: View {
     @State private var quickLogChild: Child?
     @State private var quickLogType: DiaryEntryType?
     @State private var isPresentingAddEntry = false
+    
+    private var assignedCount: Int {
+        childListViewModel.children.count
+    }
+    
+    private var checkedInCount: Int {
+        childListViewModel.children.reduce(into: 0) { count, child in
+            if childListViewModel.todayEntryCount(for: child.id) > 0 {
+                count += 1
+            }
+        }
+    }
+    
+    private var allergyCount: Int {
+        childListViewModel.children.filter { !$0.allergies.isEmpty }.count
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                header
-                if childListViewModel.children.isEmpty {
-                    EmptyStateView(
-                        icon: "person.2.slash",
-                        title: "No assigned children",
-                        message: "When children are assigned to you they will appear here."
-                    )
-                } else {
-                    ForEach(childListViewModel.children, id: \.id) { child in
-                        NavigationLink {
-                            ChildDiaryView(child: child)
-                        } label: {
-                            ChildSummaryCard(
-                                child: child,
-                                todayCount: childListViewModel.todayEntryCount(for: child.id)
-                            )
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color.softBackground,
+                    Color.primaryTeal.opacity(0.12),
+                    Color.softBackground
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+
+            Circle()
+                .fill(Color.white.opacity(0.22))
+                .frame(width: 260, height: 260)
+                .blur(radius: 44)
+                .offset(x: 140, y: -280)
+                .allowsHitTesting(false)
+
+            Circle()
+                .fill(Color.primaryTeal.opacity(0.18))
+                .frame(width: 220, height: 220)
+                .blur(radius: 54)
+                .offset(x: -140, y: -160)
+                .allowsHitTesting(false)
+
+            ScrollView {
+                VStack(spacing: 18) {
+                    header
+                    quickInsightRow
+                    if childListViewModel.children.isEmpty {
+                        EmptyStateView(
+                            icon: "person.2.slash",
+                            title: "No assigned children",
+                            message: "When children are assigned to you they will appear here."
+                        )
+                    } else {
+                        ForEach(childListViewModel.children, id: \.id) { child in
+                            NavigationLink {
+                                ChildDiaryView(child: child)
+                            } label: {
+                                ChildSummaryCard(
+                                    child: child,
+                                    todayCount: childListViewModel.todayEntryCount(for: child.id)
+                                )
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
+                    Text(
+                        "You are viewing only the children assigned to you in compliance with UK GDPR data minimisation principles."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(Color.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 2)
                 }
-                Text(
-                    "You are viewing only the children assigned to you in compliance with UK GDPR data minimisation principles."
-                )
-                .font(.caption)
-                .foregroundStyle(Color.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 2)
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+                .padding(.vertical, 12)
             }
-            .padding(.horizontal, LayoutConstants.horizontalPadding)
-            .padding(.vertical, 12)
         }
-        .background(Color.softBackground)
         .accessibilityIdentifier("MyChildrenList")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -72,9 +115,12 @@ struct MyChildrenListView: View {
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(Color.primaryTeal)
                         .frame(width: 40, height: 40)
-                        .background(Color.cardBackground)
-                        .clipShape(Circle())
-                        .shadow(color: Color.black.opacity(0.06), radius: 3, y: 1)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(
+                            Circle()
+                                .stroke(Color.white.opacity(0.45), lineWidth: 1)
+                        )
+                        .shadow(color: Color.primaryTeal.opacity(0.16), radius: 10, y: 4)
                 }
                 .accessibilityLabel(Text("Quick log diary entry"))
                 .accessibilityIdentifier("QuickLogButton")
@@ -125,7 +171,37 @@ struct MyChildrenListView: View {
             }
             Spacer(minLength: 0)
         }
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.38), lineWidth: 1)
+        )
+        .shadow(color: Color.primaryTeal.opacity(0.08), radius: 12, y: 4)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    private var quickInsightRow: some View {
+        HStack(spacing: 10) {
+            InsightChip(
+                title: "Assigned",
+                value: "\(assignedCount)",
+                icon: "person.2.fill",
+                tint: Color.primaryTeal
+            )
+            InsightChip(
+                title: "Checked In",
+                value: "\(checkedInCount)",
+                icon: "checkmark.circle.fill",
+                tint: Color.green
+            )
+            InsightChip(
+                title: "Allergies",
+                value: "\(allergyCount)",
+                icon: "allergens.fill",
+                tint: Color.alertRed
+            )
+        }
     }
 }
 
@@ -138,11 +214,22 @@ private struct ChildSummaryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
-                ChildAvatarView(
-                    name: child.preferredName.isEmpty ? child.fullName : child.preferredName,
-                    colorHex: child.profileColorHex,
-                    size: 58
-                )
+                ZStack {
+                    Circle()
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.58), Color.white.opacity(0.16)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 66, height: 66)
+                    ChildAvatarView(
+                        name: child.preferredName.isEmpty ? child.fullName : child.preferredName,
+                        colorHex: child.profileColorHex,
+                        size: 58
+                    )
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(displayName)
                         .font(.title3.weight(.bold))
@@ -157,8 +244,22 @@ private struct ChildSummaryCard: View {
             detailCard
         }
         .padding(16)
-        .background(backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(glassBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(cardStroke, lineWidth: 1.2)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.16), Color.clear],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .shadow(color: shadowTint, radius: 16, y: 8)
     }
 
     private var displayName: String {
@@ -176,11 +277,16 @@ private struct ChildSummaryCard: View {
         return "\(years)y \(months)m"
     }
 
-    private var backgroundColor: Color {
-        if !isCheckedIn {
-            return Color.cardBackground
-        }
-        return child.allergies.isEmpty ? Color.primaryTeal.opacity(0.12) : Color.primaryTeal.opacity(0.08)
+    private var glassBackground: some ShapeStyle {
+        .ultraThinMaterial
+    }
+
+    private var cardStroke: Color {
+        child.allergies.isEmpty ? Color.white.opacity(0.42) : Color.alertRed.opacity(0.2)
+    }
+
+    private var shadowTint: Color {
+        child.allergies.isEmpty ? Color.primaryTeal.opacity(0.12) : Color.alertRed.opacity(0.1)
     }
 
     @ViewBuilder
@@ -191,32 +297,33 @@ private struct ChildSummaryCard: View {
                 .foregroundStyle(Color.textSecondary)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(Color.cardBackground)
+                .background(.ultraThinMaterial, in: Capsule())
                 .overlay(
                     Capsule()
-                        .stroke(Color.gray.opacity(0.15), lineWidth: 1)
+                        .stroke(Color.white.opacity(0.4), lineWidth: 1)
                 )
-                .clipShape(Capsule())
         } else if child.allergies.isEmpty {
             Label("Checked In", systemImage: "checkmark.circle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.primaryTeal)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Color.cardBackground)
-                .clipShape(Capsule())
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .stroke(Color.white.opacity(0.46), lineWidth: 1)
+                )
         } else {
             Label("Allergy", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.alertRed)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Color.cardBackground)
+                .background(.ultraThinMaterial, in: Capsule())
                 .overlay(
                     Capsule()
-                        .stroke(Color.alertRed.opacity(0.35), lineWidth: 1)
+                        .stroke(Color.alertRed.opacity(0.4), lineWidth: 1)
                 )
-                .clipShape(Capsule())
         }
     }
 
@@ -254,8 +361,7 @@ private struct ChildSummaryCard: View {
                             .font(.title3)
                             .foregroundStyle(Color.textSecondary)
                             .frame(width: 36, height: 36)
-                            .background(Color.cardBackground)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Room Activity")
                                 .font(.caption.weight(.semibold))
@@ -269,9 +375,40 @@ private struct ChildSummaryCard: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.cardBackground.opacity(0.7))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color.white.opacity(0.36), lineWidth: 1)
+            )
         }
+    }
+}
+
+private struct InsightChip: View {
+    let title: String
+    let value: String
+    let icon: String
+    let tint: Color
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Color.textSecondary)
+                .lineLimit(1)
+            Text(value)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(tint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.white.opacity(0.4), lineWidth: 1)
+        )
+        .shadow(color: tint.opacity(0.1), radius: 8, y: 4)
     }
 }
 

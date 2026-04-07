@@ -40,6 +40,8 @@ struct RootTabView: View {
                 }
                 .badge(draftBadgeValue)
             }
+            .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
         }
         .tint(Color.primaryTeal)
         .environmentObject(childListViewModel)
