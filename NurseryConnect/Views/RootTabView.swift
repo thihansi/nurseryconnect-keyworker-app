@@ -12,7 +12,7 @@ import SwiftUI
 
 // MARK: - RootTabView
 
-/// Application root containing the two primary feature tabs.
+/// Application root containing the primary feature tabs.
 struct RootTabView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -39,6 +39,13 @@ struct RootTabView: View {
                     Label("Incidents", systemImage: "exclamationmark.triangle.fill")
                 }
                 .badge(draftBadgeValue)
+
+                NavigationStack {
+                    ProfileView()
+                }
+                .tabItem {
+                    Label("Profile", systemImage: "person.crop.circle")
+                }
             }
             .toolbarBackground(.ultraThinMaterial, for: .tabBar)
             .toolbarBackground(.visible, for: .tabBar)
@@ -86,4 +93,49 @@ struct RootTabView: View {
 #Preview {
     RootTabView()
         .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
+}
+
+// MARK: - ProfileView
+
+/// Lightweight profile screen for navigation completeness.
+private struct ProfileView: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color.softBackground,
+                    Color.primaryTeal.opacity(0.12)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Profile")
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(Color.primaryTeal)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Label(AppConstants.currentKeyworkerName, systemImage: "person.crop.circle.fill")
+                    Label("Keyworker", systemImage: "briefcase.fill")
+                    Label("Assigned children access only", systemImage: "lock.shield.fill")
+                }
+                .font(.headline)
+                .foregroundStyle(Color.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(Color.white.opacity(0.55), lineWidth: 1)
+                )
+
+                Spacer()
+            }
+            .padding(LayoutConstants.horizontalPadding)
+            .padding(.top, 20)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+    }
 }
