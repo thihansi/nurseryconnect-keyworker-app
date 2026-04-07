@@ -16,25 +16,43 @@ import SwiftUI
 struct MyChildrenListView: View {
     @EnvironmentObject private var childListViewModel: ChildListViewModel
     @Environment(\.modelContext) private var modelContext
-    @State private var isPresentingQuickLog = false
-    @State private var quickLogChild: Child?
-    @State private var quickLogType: DiaryEntryType?
-    @State private var isPresentingAddEntry = false
+    @State private var searchText = ""
+    @State private var selectedFilter: ChildrenFilter = .all
+    @State private var isPresentingQuickLogPicker = false
+    @State private var selectedQuickLogChild: Child?
     
     private var assignedCount: Int {
-        childListViewModel.children.count
+        filteredChildren.count
     }
     
     private var checkedInCount: Int {
-        childListViewModel.children.reduce(into: 0) { count, child in
-            if childListViewModel.todayEntryCount(for: child.id) > 0 {
-                count += 1
-            }
-        }
+        filteredChildren.filter { childListViewModel.isCheckedIn(for: $0.id) }.count
     }
     
     private var allergyCount: Int {
-        childListViewModel.children.filter { !$0.allergies.isEmpty }.count
+        filteredChildren.filter { !$0.allergies.isEmpty }.count
+    }
+
+    private var filteredChildren: [Child] {
+        childListViewModel.children.filter { child in
+            child.matchesSearch(searchText) && matchesSelectedFilter(for: child)
+        }
+    }
+
+    private var contentState: ChildrenContentState {
+        if childListViewModel.isLoading {
+            return .loading
+        }
+        if childListViewModel.didFailToLoad {
+            return .loadError
+        }
+        if childListViewModel.children.isEmpty {
+            return .noAssignedChildren
+        }
+        if filteredChildren.isEmpty {
+            return .noSearchResults
+        }
+        return .content
     }
 
     var body: some View {
@@ -42,8 +60,8 @@ struct MyChildrenListView: View {
             LinearGradient(
                 colors: [
                     Color.softBackground,
-                    Color.primaryTeal.opacity(0.12),
-                    Color.softBackground
+                    Color.primaryTeal.opacity(0.16),
+                    Color.warningAmber.opacity(0.08)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -51,116 +69,159 @@ struct MyChildrenListView: View {
             .ignoresSafeArea()
 
             Circle()
-                .fill(Color.white.opacity(0.22))
-                .frame(width: 260, height: 260)
-                .blur(radius: 44)
-                .offset(x: 140, y: -280)
+                .fill(Color.primaryTeal.opacity(0.20))
+                .frame(width: 300, height: 300)
+                .blur(radius: 68)
+                .offset(x: 160, y: -300)
                 .allowsHitTesting(false)
 
             Circle()
-                .fill(Color.primaryTeal.opacity(0.18))
-                .frame(width: 220, height: 220)
-                .blur(radius: 54)
-                .offset(x: -140, y: -160)
+                .fill(Color.warningAmber.opacity(0.18))
+                .frame(width: 240, height: 240)
+                .blur(radius: 62)
+                .offset(x: -130, y: -190)
+                .allowsHitTesting(false)
+            
+            Circle()
+                .fill(Color.alertRed.opacity(0.16))
+                .frame(width: 260, height: 260)
+                .blur(radius: 74)
+                .offset(x: 0, y: 420)
                 .allowsHitTesting(false)
 
             ScrollView {
                 VStack(spacing: 18) {
+                    titleBlock
                     header
+                    searchAndFilterSection
                     quickInsightRow
-                    if childListViewModel.children.isEmpty {
-                        EmptyStateView(
-                            icon: "person.2.slash",
-                            title: "No assigned children",
-                            message: "When children are assigned to you they will appear here."
-                        )
-                    } else {
-                        ForEach(childListViewModel.children, id: \.id) { child in
-                            NavigationLink {
-                                ChildDiaryView(child: child)
-                            } label: {
-                                ChildSummaryCard(
-                                    child: child,
-                                    todayCount: childListViewModel.todayEntryCount(for: child.id)
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    Text(
-                        "You are viewing only the children assigned to you in compliance with UK GDPR data minimisation principles."
-                    )
-                    .font(.caption)
-                    .foregroundStyle(Color.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 2)
+                    contentSection
+                    complianceNote
                 }
                 .padding(.horizontal, LayoutConstants.horizontalPadding)
                 .padding(.vertical, 12)
             }
+            .accessibilityIdentifier("MyChildrenList")
+            .refreshable {
+                childListViewModel.refresh()
+            }
         }
-        .accessibilityIdentifier("MyChildrenList")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Text("Children")
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(Color.primaryTeal)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isPresentingQuickLog = true
-                } label: {
-                    Image(systemName: "person.badge.plus")
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(Color.primaryTeal)
-                        .frame(width: 40, height: 40)
-                        .background(.ultraThinMaterial, in: Circle())
-                        .overlay(
-                            Circle()
-                                .stroke(Color.white.opacity(0.45), lineWidth: 1)
-                        )
-                        .shadow(color: Color.primaryTeal.opacity(0.16), radius: 10, y: 4)
-                }
-                .accessibilityLabel(Text("Quick log diary entry"))
-                .accessibilityIdentifier("QuickLogButton")
-            }
-        }
+        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .onAppear {
             childListViewModel.refresh()
         }
-        .confirmationDialog("Quick Log", isPresented: $isPresentingQuickLog, titleVisibility: .visible) {
-            ForEach(childListViewModel.children, id: \.id) { child in
-                Button(child.preferredName) {
-                    quickLogChild = child
-                    quickLogType = nil
-                    isPresentingQuickLog = false
-                    isPresentingAddEntry = true
-                }
+        .sheet(isPresented: $isPresentingQuickLogPicker) {
+            QuickLogChildPickerView(children: childListViewModel.children) { child in
+                selectedQuickLogChild = child
             }
-            Button("Cancel", role: .cancel) {}
         }
-        .sheet(isPresented: $isPresentingAddEntry, onDismiss: {
-            quickLogChild = nil
-            quickLogType = nil
-        }) {
-            if let child = quickLogChild {
-                AddDiaryEntryView(
-                    modelContext: modelContext,
-                    child: child,
-                    initialType: quickLogType ?? .activity
-                )
+        .sheet(item: $selectedQuickLogChild) { child in
+            AddDiaryEntryView(
+                modelContext: modelContext,
+                child: child,
+                initialType: .activity
+            )
+        }
+    }
+
+    private func matchesSelectedFilter(for child: Child) -> Bool {
+        switch selectedFilter {
+        case .all:
+            return true
+        case .checkedIn:
+            return childListViewModel.isCheckedIn(for: child.id)
+        case .allergy:
+            return !child.allergies.isEmpty
+        case .noEntries:
+            return childListViewModel.todayEntryCount(for: child.id) == 0
+        }
+    }
+
+    @ViewBuilder
+    private var contentSection: some View {
+        switch contentState {
+        case .loading:
+            ProgressView("Loading children...")
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case .loadError:
+            EmptyStateView(
+                icon: "exclamationmark.triangle",
+                title: "Could not load children",
+                message: "Pull to refresh or reopen the app to try again."
+            )
+        case .noAssignedChildren:
+            EmptyStateView(
+                icon: "person.2.slash",
+                title: "No assigned children",
+                message: "When children are assigned to you they will appear here."
+            )
+        case .noSearchResults:
+            EmptyStateView(
+                icon: "magnifyingglass",
+                title: "No children match",
+                message: "Try clearing search or changing filters."
+            )
+        case .content:
+            ForEach(filteredChildren, id: \.id) { child in
+                NavigationLink {
+                    ChildDiaryView(child: child)
+                } label: {
+                    ChildSummaryCard(
+                        child: child,
+                        todayCount: childListViewModel.todayEntryCount(for: child.id),
+                        isCheckedIn: childListViewModel.isCheckedIn(for: child.id),
+                        latestEntry: childListViewModel.latestEntry(for: child.id)
+                    )
+                }
+                .buttonStyle(.plain)
             }
+        }
+    }
+
+    private var titleBlock: some View {
+        HStack(spacing: 8) {
+            Text("My Children")
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(Color.primaryTeal)
+            Spacer(minLength: 0)
+            Button("Quick Log") {
+                isPresentingQuickLogPicker = true
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: LayoutConstants.minimumTapTarget)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(
+                Capsule()
+                    .stroke(Color.white.opacity(0.55), lineWidth: 1)
+            )
+            .disabled(childListViewModel.children.isEmpty)
+            .accessibilityIdentifier("QuickLogButton")
         }
     }
 
     private var header: some View {
         HStack(spacing: 10) {
-            ChildAvatarView(
-                name: "Children",
-                colorHex: "#2A7F7F",
-                size: 44
-            )
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color.primaryTeal.opacity(0.85),
+                                Color.warningAmber.opacity(0.75)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 44, height: 44)
+                Image(systemName: "person.2.fill")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(Color.white.opacity(0.95))
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(Date().ncFormattedMediumDate())
                     .font(.subheadline.weight(.semibold))
@@ -168,16 +229,28 @@ struct MyChildrenListView: View {
                 Text("Keyworker: \(AppConstants.currentKeyworkerName)")
                     .font(.caption)
                     .foregroundStyle(Color.textSecondary)
+                if let lastRefreshedAt = childListViewModel.lastRefreshedAt {
+                    Text("Last updated \(lastRefreshedAt.ncFormattedShortTime())")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.textSecondary)
+                }
             }
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.38), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.72), Color.white.opacity(0.24)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
         )
-        .shadow(color: Color.primaryTeal.opacity(0.08), radius: 12, y: 4)
+        .shadow(color: Color.primaryTeal.opacity(0.12), radius: 16, y: 8)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     
@@ -193,7 +266,7 @@ struct MyChildrenListView: View {
                 title: "Checked In",
                 value: "\(checkedInCount)",
                 icon: "checkmark.circle.fill",
-                tint: Color.green
+                tint: Color.successGreen
             )
             InsightChip(
                 title: "Allergies",
@@ -203,6 +276,64 @@ struct MyChildrenListView: View {
             )
         }
     }
+
+    private var searchAndFilterSection: some View {
+        VStack(spacing: 10) {
+            TextField("Search children", text: $searchText)
+                .textInputAutocapitalization(.words)
+                .disableAutocorrection(true)
+                .padding(12)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(Color.white.opacity(0.62), lineWidth: 1)
+                )
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(ChildrenFilter.allCases, id: \.self) { filter in
+                        Button {
+                            selectedFilter = filter
+                        } label: {
+                            Text(filter.title)
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .frame(minHeight: LayoutConstants.minimumTapTarget)
+                                .background(
+                                    selectedFilter == filter ? Color.primaryTeal.opacity(0.22) : Color.white.opacity(0.01),
+                                    in: Capsule()
+                                )
+                                .overlay(
+                                    Capsule()
+                                        .stroke(selectedFilter == filter ? Color.primaryTeal.opacity(0.65) : Color.white.opacity(0.5), lineWidth: 1)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    private var complianceNote: some View {
+        DisclosureGroup("Data access notice") {
+            Text(
+                "You are viewing only the children assigned to you in compliance with UK GDPR data minimisation principles."
+            )
+            .font(.caption)
+            .foregroundStyle(Color.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Color.textSecondary)
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.white.opacity(0.55), lineWidth: 1)
+        )
+    }
 }
 
 // MARK: - ChildSummaryCard
@@ -210,6 +341,8 @@ struct MyChildrenListView: View {
 private struct ChildSummaryCard: View {
     let child: Child
     let todayCount: Int
+    let isCheckedIn: Bool
+    let latestEntry: DiaryEntry?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -237,6 +370,9 @@ private struct ChildSummaryCard: View {
                     Text(ageSummary)
                         .font(.headline.weight(.medium))
                         .foregroundStyle(Color.textSecondary)
+                    Text(todayCount == 1 ? "1 entry today" : "\(todayCount) entries today")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.textSecondary)
                 }
                 Spacer(minLength: 0)
                 statusPill
@@ -247,7 +383,14 @@ private struct ChildSummaryCard: View {
         .background(glassBackground, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(cardStroke, lineWidth: 1.2)
+                .stroke(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.75), cardStroke],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.2
+                )
         )
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -260,14 +403,15 @@ private struct ChildSummaryCard: View {
                 )
         )
         .shadow(color: shadowTint, radius: 16, y: 8)
+        .shadow(color: Color.black.opacity(0.06), radius: 6, y: 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            Text("\(displayName), \(ageSummary), \(isCheckedIn ? "checked in" : "absent"), \(todayCount) diary entries today\(child.allergies.isEmpty ? "" : ", allergy alert")")
+        )
     }
 
     private var displayName: String {
-        child.preferredName.isEmpty ? child.fullName : child.preferredName
-    }
-
-    private var isCheckedIn: Bool {
-        todayCount > 0
+        child.displayName
     }
 
     private var ageSummary: String {
@@ -286,57 +430,66 @@ private struct ChildSummaryCard: View {
     }
 
     private var shadowTint: Color {
-        child.allergies.isEmpty ? Color.primaryTeal.opacity(0.12) : Color.alertRed.opacity(0.1)
+        child.allergies.isEmpty ? Color.primaryTeal.opacity(0.16) : Color.alertRed.opacity(0.15)
     }
 
     @ViewBuilder
     private var statusPill: some View {
         if !isCheckedIn {
-            Text("Absent")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textSecondary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(
-                    Capsule()
-                        .stroke(Color.white.opacity(0.4), lineWidth: 1)
-                )
+            statusCapsule(
+                Text("Absent").foregroundStyle(Color.textSecondary),
+                stroke: Color.white.opacity(0.5)
+            )
         } else if child.allergies.isEmpty {
-            Label("Checked In", systemImage: "checkmark.circle.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.primaryTeal)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(
-                    Capsule()
-                        .stroke(Color.white.opacity(0.46), lineWidth: 1)
-                )
+            statusCapsule(
+                Label("Checked In", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(Color.primaryTeal),
+                stroke: Color.primaryTeal.opacity(0.34)
+            )
         } else {
-            Label("Allergy", systemImage: "exclamationmark.triangle.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.alertRed)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(
-                    Capsule()
-                        .stroke(Color.alertRed.opacity(0.4), lineWidth: 1)
-                )
+            statusCapsule(
+                Label("Allergy", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Color.alertRed),
+                stroke: Color.alertRed.opacity(0.6)
+            )
+            .background(Color.alertRed.opacity(0.22), in: Capsule())
         }
     }
 
     @ViewBuilder
     private var detailCard: some View {
-        if !isCheckedIn {
-            EmptyView()
-        } else {
+        if isCheckedIn {
             VStack(alignment: .leading, spacing: 8) {
                 Text(child.allergies.isEmpty ? "NEXT SCHEDULED ITEMS" : "CURRENT ACTIVITY")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Color.textSecondary)
-                if child.allergies.isEmpty {
+                if let latestEntry {
+                    HStack {
+                        Label("LATEST", systemImage: "clock.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.textSecondary)
+                        Spacer(minLength: 0)
+                        Text(latestEntry.timestamp.ncFormattedShortTime())
+                            .font(.headline.weight(.semibold))
+                            .foregroundStyle(Color.textPrimary)
+                    }
+                    HStack(spacing: 8) {
+                        Image(systemName: "text.bubble.fill")
+                            .font(.title3)
+                            .foregroundStyle(Color.textSecondary)
+                            .frame(width: 36, height: 36)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(latestEntry.entryType?.displayTitle ?? "Update")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color.textSecondary)
+                            Text(latestEntry.details.isEmpty ? "No notes added" : latestEntry.details)
+                                .font(.headline.weight(.semibold))
+                                .foregroundStyle(Color.textPrimary)
+                                .lineLimit(2)
+                        }
+                    }
+                } else if child.allergies.isEmpty {
                     HStack {
                         Label("ROOM", systemImage: "door.left.hand.open")
                             .font(.caption.weight(.semibold))
@@ -378,9 +531,29 @@ private struct ChildSummaryCard: View {
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Color.white.opacity(0.36), lineWidth: 1)
+                    .stroke(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.62), Color.white.opacity(0.24)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
             )
         }
+    }
+    
+    private func statusCapsule<Content: View>(_ content: Content, stroke: Color) -> some View {
+        content
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(
+                Capsule()
+                    .stroke(stroke, lineWidth: 1)
+            )
+            .accessibilityElement(children: .combine)
     }
 }
 
@@ -406,9 +579,96 @@ private struct InsightChip: View {
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.white.opacity(0.4), lineWidth: 1)
+                .stroke(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.68), Color.white.opacity(0.2)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
         )
-        .shadow(color: tint.opacity(0.1), radius: 8, y: 4)
+        .shadow(color: tint.opacity(0.18), radius: 10, y: 5)
+    }
+}
+
+private enum ChildrenContentState {
+    case loading
+    case loadError
+    case noAssignedChildren
+    case noSearchResults
+    case content
+}
+
+private enum ChildrenFilter: CaseIterable {
+    case all
+    case checkedIn
+    case allergy
+    case noEntries
+
+    var title: String {
+        switch self {
+        case .all:
+            return "All"
+        case .checkedIn:
+            return "Checked In"
+        case .allergy:
+            return "Allergy"
+        case .noEntries:
+            return "No Entries"
+        }
+    }
+}
+
+private extension Child {
+    var displayName: String {
+        preferredName.isEmpty ? fullName : preferredName
+    }
+
+    func matchesSearch(_ text: String) -> Bool {
+        text.isEmpty
+            || preferredName.localizedCaseInsensitiveContains(text)
+            || fullName.localizedCaseInsensitiveContains(text)
+    }
+}
+
+private struct QuickLogChildPickerView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var searchText = ""
+    let children: [Child]
+    let onSelect: (Child) -> Void
+
+    private var filteredChildren: [Child] {
+        children.filter { $0.matchesSearch(searchText) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(filteredChildren, id: \.id) { child in
+                Button {
+                    onSelect(child)
+                    dismiss()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(child.displayName)
+                            .font(.headline)
+                        Text(child.fullName)
+                            .font(.caption)
+                            .foregroundStyle(Color.textSecondary)
+                    }
+                }
+            }
+            .searchable(text: $searchText, prompt: "Search child")
+            .navigationTitle("Quick Log")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") {
+                        dismiss()
+                    }
+                }
+            }
+        }
     }
 }
 
