@@ -17,6 +17,8 @@ import SwiftUI
 struct NurseryConnectApp: App {
     /// Shared SwiftData container for all persisted entities.
     private let modelContainer: ModelContainer
+    /// Indicates disk-backed persistence failed and fallback is active.
+    private let isUsingInMemoryFallback: Bool
 
     /// Creates the app, building an in-memory or on-disk container.
     init() {
@@ -26,11 +28,20 @@ struct NurseryConnectApp: App {
             IncidentReport.self,
             BodyMapMarker.self
         ])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        let diskConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
-            modelContainer = try ModelContainer(for: schema, configurations: [configuration])
+            modelContainer = try ModelContainer(for: schema, configurations: [diskConfiguration])
+            isUsingInMemoryFallback = false
         } catch {
-            fatalError("Failed to create ModelContainer: \(error.localizedDescription)")
+            // Avoid crashing into a debugger pause when the local SwiftData store is invalid.
+            // The app still launches so users can continue while data issues are investigated.
+            let memoryConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            do {
+                modelContainer = try ModelContainer(for: schema, configurations: [memoryConfiguration])
+                isUsingInMemoryFallback = true
+            } catch {
+                fatalError("Failed to create fallback ModelContainer: \(error.localizedDescription)")
+            }
         }
     }
 
@@ -39,6 +50,9 @@ struct NurseryConnectApp: App {
             RootTabView()
                 .modelContainer(modelContainer)
                 .task {
+                    guard !isUsingInMemoryFallback else {
+                        return
+                    }
                     let context = ModelContext(modelContainer)
                     await SeedDataService.seedIfNeeded(modelContext: context)
                 }
