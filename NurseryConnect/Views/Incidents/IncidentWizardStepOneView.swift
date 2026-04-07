@@ -7,6 +7,7 @@
 //  Date: 2026-04-16
 //
 
+import SwiftData
 import SwiftUI
 
 // MARK: - IncidentWizardStepOneView

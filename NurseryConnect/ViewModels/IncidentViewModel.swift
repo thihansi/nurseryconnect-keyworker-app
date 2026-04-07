@@ -48,7 +48,7 @@ final class IncidentViewModel: ObservableObject {
     /// When non-nil, wizard updates an existing incident.
     @Published var editingReportId: UUID?
 
-    private var modelContext: ModelContext?
+    private(set) var modelContext: ModelContext?
 
     /// Creates a view model awaiting context binding.
     init() {}
