@@ -12,7 +12,7 @@ import SwiftUI
 // MARK: - Hex parsing
 
 extension Color {
-    /// Parses `#RRGGBB` or `RRGGBB` into a `Color`, falling back to teal.
+    /// Parses `#RRGGBB` or `RRGGBB` into a `Color`, falling back to brand lavender.
     /// - Parameter hex: Optional hex string from persistence.
     /// - Returns: A displayable colour.
     static func ncFromProfileHex(_ hex: String?) -> Color {

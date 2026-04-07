@@ -53,7 +53,7 @@ enum SeedDataService {
             preferredName: "Amelia",
             dateOfBirth: ameliaDOB,
             roomName: "Sunshine Room",
-            profileColorHex: "#5C6BC0",
+            profileColorHex: "#FF8AC6",
             allergies: ["Peanuts", "Tree Nuts"],
             dietaryNotes: "Nut-free diet strictly enforced. EpiPen in manager's office.",
             hasPhotographyConsent: true
@@ -64,7 +64,7 @@ enum SeedDataService {
             preferredName: "Oliver",
             dateOfBirth: oliverDOB,
             roomName: "Rainbow Room",
-            profileColorHex: "#2A7F7F",
+            profileColorHex: "#6DD0FF",
             allergies: [],
             dietaryNotes: "Vegetarian",
             hasPhotographyConsent: true
@@ -75,7 +75,7 @@ enum SeedDataService {
             preferredName: "Isla",
             dateOfBirth: islaDOB,
             roomName: "Sunshine Room",
-            profileColorHex: "#EC407A",
+            profileColorHex: "#5EFFC0",
             allergies: ["Dairy"],
             dietaryNotes: "Dairy-free. Full-fat oat milk provided by parent.",
             hasPhotographyConsent: false

@@ -25,7 +25,7 @@ final class Child {
     var dateOfBirth: Date
     /// Nursery room label.
     var roomName: String
-    /// Hex colour for avatar backgrounds (e.g. "#2A7F7F").
+    /// Hex colour for avatar backgrounds (e.g. "#FF8AC6").
     var profileColorHex: String
     /// Known allergens; empty when none recorded.
     var allergies: [String]
