@@ -68,7 +68,7 @@ struct ChildProfileSectionView: View {
             preferredName: "Amelia",
             dateOfBirth: Date(),
             roomName: "Sunshine Room",
-            profileColorHex: "#5C6BC0",
+            profileColorHex: "#FF8AC6",
             allergies: ["Peanuts"],
             dietaryNotes: "Nut free",
             hasPhotographyConsent: true
