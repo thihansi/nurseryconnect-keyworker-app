@@ -82,6 +82,7 @@ struct RootTabView: View {
             )
             .font(.caption.weight(.semibold))
             .foregroundStyle(Color.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, LayoutConstants.horizontalPadding)
@@ -111,30 +112,32 @@ private struct ProfileView: View {
             )
             .ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Profile")
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(Color.primaryTeal)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Profile")
+                        .font(.largeTitle.weight(.bold))
+                        .foregroundStyle(Color.primaryTeal)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(AppConstants.currentKeyworkerName, systemImage: "person.crop.circle.fill")
-                    Label("Keyworker", systemImage: "briefcase.fill")
-                    Label("Assigned children access only", systemImage: "lock.shield.fill")
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(AppConstants.currentKeyworkerName, systemImage: "person.crop.circle.fill")
+                        Label("Keyworker", systemImage: "briefcase.fill")
+                        Label("Assigned children access only", systemImage: "lock.shield.fill")
+                    }
+                    .font(.headline)
+                    .foregroundStyle(Color.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(Color.white.opacity(0.55), lineWidth: 1)
+                    )
                 }
-                .font(.headline)
-                .foregroundStyle(Color.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(Color.white.opacity(0.55), lineWidth: 1)
-                )
-
-                Spacer()
+                .padding(LayoutConstants.horizontalPadding)
+                .padding(.top, 20)
+                .padding(.bottom, 24)
             }
-            .padding(LayoutConstants.horizontalPadding)
-            .padding(.top, 20)
         }
         .navigationBarTitleDisplayMode(.inline)
     }
