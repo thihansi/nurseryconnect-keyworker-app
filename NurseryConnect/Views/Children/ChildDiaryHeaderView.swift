@@ -38,12 +38,15 @@ struct ChildDiaryHeaderView: View {
                     Text(child.fullName)
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(Color.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text("DOB \(child.dateOfBirth.ncFormattedMediumDate())")
                         .font(.subheadline)
                         .foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(child.roomName)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.primaryTeal)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }

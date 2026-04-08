@@ -27,23 +27,26 @@ struct ChildDiaryView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ChildDiaryHeaderView(child: child)
-            Picker("Section", selection: $selectedSegment) {
-                Text("Today’s Diary").tag(0)
-                Text("Child Profile").tag(1)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, LayoutConstants.horizontalPadding)
-            .padding(.vertical, LayoutConstants.verticalPadding)
-
-            if selectedSegment == 0 {
-                ChildTodayDiarySectionView(entries: entries) {
-                    isPresentingAddEntry = true
+        ScrollView {
+            VStack(spacing: 0) {
+                ChildDiaryHeaderView(child: child)
+                Picker("Section", selection: $selectedSegment) {
+                    Text("Today’s Diary").tag(0)
+                    Text("Child Profile").tag(1)
                 }
-            } else {
-                ChildProfileSectionView(child: child)
+                .pickerStyle(.segmented)
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+                .padding(.vertical, LayoutConstants.verticalPadding)
+
+                if selectedSegment == 0 {
+                    ChildTodayDiarySectionView(entries: entries) {
+                        isPresentingAddEntry = true
+                    }
+                } else {
+                    ChildProfileSectionView(child: child)
+                }
             }
+            .padding(.bottom, 12)
         }
         .background(Color.softBackground)
         .navigationTitle(child.preferredName)
