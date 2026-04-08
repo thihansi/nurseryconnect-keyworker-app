@@ -18,6 +18,8 @@ private enum MyChildrenListLayout {
     static let fabTrailingPadding: CGFloat = 22
     static let fabBottomPadding: CGFloat = 28
     static let heroTopOverlap: CGFloat = -4
+    /// Hero card uses a slightly larger radius than standard glass tiles (design brief: ~32pt heroes).
+    static let heroCardCornerRadius: CGFloat = 28
     static let sectionSpacing: CGFloat = 18
 }
 
@@ -57,6 +59,17 @@ struct MyChildrenListView: View {
     private var filteredChildren: [Child] {
         childListViewModel.children.filter { child in
             child.matchesSearch(searchText) && matchesSelectedFilter(for: child)
+        }
+    }
+
+    /// Time-of-day greeting for the roster hero (UK-style day boundaries).
+    private var heroShiftGreeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        switch hour {
+        case 5 ..< 12: return Strings.ChildList.heroGreetingMorning
+        case 12 ..< 17: return Strings.ChildList.heroGreetingAfternoon
+        case 17 ..< 22: return Strings.ChildList.heroGreetingEvening
+        default: return Strings.ChildList.heroGreetingNight
         }
     }
 
@@ -110,8 +123,7 @@ struct MyChildrenListView: View {
                 childListViewModel.refresh(fromPullToRefresh: true)
             }
         }
-        .toolbarBackground(Color.softBackground, for: .navigationBar)
-        .toolbarBackground(.automatic, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear {
             incidentViewModel.updateStaleDraftBanner()
             withAnimation(.spring(response: 0.7, dampingFraction: 0.75).delay(0.1)) {
@@ -177,10 +189,12 @@ struct MyChildrenListView: View {
             heroHeaderWide
             heroHeaderStacked
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 16)
-        .ncGlassCard(radius: 24)
-        .shadow(color: Color.primaryTeal.opacity(0.16), radius: 24, y: 10)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 18)
+        .ncGlassCard(radius: MyChildrenListLayout.heroCardCornerRadius)
+        .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
+        .shadow(color: Color.primaryTeal.opacity(0.14), radius: 28, x: 0, y: 14)
+        .shadow(color: Color.nurseryBlossom.opacity(0.08), radius: 20, x: 0, y: 10)
         .offset(y: headerVisible ? 0 : -14)
         .opacity(headerVisible ? 1 : 0)
         .padding(.top, MyChildrenListLayout.heroTopOverlap)
@@ -196,8 +210,8 @@ struct MyChildrenListView: View {
                         endPoint: .bottomTrailing
                     )
                 )
-                .frame(width: 52, height: 52)
-                .blur(radius: 10)
+                .frame(width: 58, height: 58)
+                .blur(radius: 12)
             Circle()
                 .fill(
                     LinearGradient(
@@ -206,30 +220,43 @@ struct MyChildrenListView: View {
                         endPoint: .bottomTrailing
                     )
                 )
-                .frame(width: 48, height: 48)
+                .frame(width: 54, height: 54)
                 .overlay(
                     Circle()
-                        .stroke(Color.white.opacity(0.55), lineWidth: 1.5)
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.75), Color.white.opacity(0.2)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.5,
+                        )
                 )
-                .shadow(color: Color.nurseryBlossom.opacity(0.5), radius: 12, y: 4)
+                .shadow(color: Color.nurseryBlossom.opacity(0.45), radius: 14, y: 5)
             Image(systemName: "person.2.fill")
-                .font(.title3.weight(.semibold))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(.white)
+                .shadow(color: Color.black.opacity(0.18), radius: 2, y: 1)
         }
         .accessibilityHidden(true)
     }
 
     private var heroTitleBlock: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(Strings.ChildList.heroRosterEyebrow)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color.textTertiary)
+                .tracking(1.1)
+                .textCase(.uppercase)
             Text(AppConstants.currentKeyworkerName)
-                .font(.headline.weight(.bold))
+                .font(.system(.title3, design: .rounded).weight(.bold))
                 .foregroundStyle(Color.textPrimary)
                 .lineLimit(2)
                 .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
-            Text(Date().ncFormattedFullDayDate())
-                .font(.caption.weight(.semibold))
+            Text("\(heroShiftGreeting) · \(Date().ncFormattedFullDayDate())")
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Group {
@@ -247,6 +274,7 @@ struct MyChildrenListView: View {
                         .transition(.opacity)
                 }
             }
+            .padding(.top, 2)
             .animation(.easeInOut(duration: 0.35), value: childListViewModel.showUpdatedJustNow)
             .animation(.easeInOut(duration: 0.25), value: childListViewModel.lastRefreshedAt)
         }
@@ -268,15 +296,30 @@ struct MyChildrenListView: View {
                 .kerning(0.4)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(Color.primaryTeal.opacity(0.13), in: Capsule())
-        .overlay(Capsule().stroke(Color.primaryTeal.opacity(0.38), lineWidth: 1))
+        .padding(.vertical, 11)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay {
+            Capsule()
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            Color.primaryTeal.opacity(0.55),
+                            Color.nurseryBlossom.opacity(0.35),
+                            Color.nurserySky.opacity(0.35),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing,
+                    ),
+                    lineWidth: 1,
+                )
+        }
+        .shadow(color: Color.primaryTeal.opacity(0.12), radius: 8, y: 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(checkedInCount) of \(assignedCount) children present today")
     }
 
     private var heroHeaderWide: some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack(alignment: .center, spacing: 14) {
             heroBrandIcon
             heroTitleBlock
                 .layoutPriority(1)
@@ -286,8 +329,8 @@ struct MyChildrenListView: View {
     }
 
     private var heroHeaderStacked: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 14) {
                 heroBrandIcon
                 Spacer(minLength: 8)
                 attendancePill
