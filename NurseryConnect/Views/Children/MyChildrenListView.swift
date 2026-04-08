@@ -44,6 +44,7 @@ struct MyChildrenListView: View {
     @State private var selectedFilter: ChildrenFilter = .all
     @State private var isPresentingQuickLogPicker = false
     @State private var selectedQuickLogChild: Child?
+    @State private var scrollRestoreChildID: UUID?
     @State private var headerVisible = false
     @ScaledMetric(relativeTo: .body) private var fabPulseSize: CGFloat = 72
     @ScaledMetric(relativeTo: .body) private var fabMainSize: CGFloat = 58
@@ -85,60 +86,78 @@ struct MyChildrenListView: View {
     var body: some View {
         // ScrollView must be the structural root (not inside a ZStack) so the
         // navigation large title tracks scroll position and paints on first layout.
-        ScrollView {
-            VStack(spacing: MyChildrenListLayout.sectionSpacing) {
-                heroHeaderCard
-                searchBar
-                filterChips
-                staleIncidentBanner
-                contentSection
-                complianceFooter
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: MyChildrenListLayout.sectionSpacing) {
+                    heroHeaderCard
+                    searchBar
+                    filterChips
+                    staleIncidentBanner
+                    contentSection
+                    complianceFooter
+                }
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+                .padding(.bottom, MyChildrenListLayout.scrollBottomInset)
             }
-            .padding(.horizontal, LayoutConstants.horizontalPadding)
-            .padding(.bottom, MyChildrenListLayout.scrollBottomInset)
-        }
-        .navigationTitle(Strings.ChildList.navigationTitle)
-        .navigationBarTitleDisplayMode(.large)
-        .scrollContentBackground(.hidden)
-        .background { backgroundLayer }
-        .overlay(alignment: .bottomTrailing) { fabButton }
-        .accessibilityIdentifier("MyChildrenList")
-        .navigationDestination(for: DiaryRoute.self) { route in
-            if let child = childListViewModel.children.first(where: { $0.id == route.childId }) {
-                ChildDiaryView(child: child, initialSegment: route.initialSegment)
-            } else {
-                EmptyStateView(
-                    icon: "person.crop.circle.badge.questionmark",
-                    iconColor: Color.textTertiary,
-                    title: Strings.ChildList.noAssignedTitle,
-                    message: Strings.ChildList.loadErrorMessage
+            .navigationTitle(Strings.ChildList.navigationTitle)
+            .navigationBarTitleDisplayMode(.large)
+            .scrollContentBackground(.hidden)
+            .background { backgroundLayer }
+            .overlay(alignment: .bottomTrailing) { fabButton }
+            .accessibilityIdentifier("MyChildrenList")
+            .navigationDestination(for: DiaryRoute.self) { route in
+                if let child = childListViewModel.children.first(where: { $0.id == route.childId }) {
+                    ChildDiaryView(child: child, initialSegment: route.initialSegment)
+                } else {
+                    EmptyStateView(
+                        icon: "person.crop.circle.badge.questionmark",
+                        iconColor: Color.textTertiary,
+                        title: Strings.ChildList.noAssignedTitle,
+                        message: Strings.ChildList.loadErrorMessage
+                    )
+                }
+            }
+            .refreshable {
+                guard !childListViewModel.isLoading else { return }
+                await Task { @MainActor in
+                    childListViewModel.refresh(fromPullToRefresh: true)
+                }.value
+            }
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .onAppear {
+                incidentViewModel.updateStaleDraftBanner()
+                headerVisible = true
+            }
+            .onChange(of: navigationPath.count) { oldCount, newCount in
+                if newCount < oldCount {
+                    childListViewModel.recomputeAggregatesFromStore()
+                    if newCount == 0, let id = scrollRestoreChildID {
+                        let scrollID = id
+                        scrollRestoreChildID = nil
+                        Task { @MainActor in
+                            await Task.yield()
+                            proxy.scrollTo(scrollID, anchor: UnitPoint(x: 0.5, y: 0.15))
+                        }
+                    }
+                }
+            }
+            .onChange(of: selectedQuickLogChild) { _, new in
+                if new == nil {
+                    childListViewModel.recomputeAggregatesFromStore()
+                }
+            }
+            .sheet(isPresented: $isPresentingQuickLogPicker) {
+                QuickLogChildPickerView(children: childListViewModel.children) { child in
+                    selectedQuickLogChild = child
+                }
+            }
+            .sheet(item: $selectedQuickLogChild) { child in
+                AddDiaryEntryView(
+                    modelContext: modelContext,
+                    child: child,
+                    initialType: .activity
                 )
             }
-        }
-        .refreshable {
-            await MainActor.run {
-                guard !childListViewModel.isLoading else {
-                    return
-                }
-                childListViewModel.refresh(fromPullToRefresh: true)
-            }
-        }
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .onAppear {
-            incidentViewModel.updateStaleDraftBanner()
-            headerVisible = true
-        }
-        .sheet(isPresented: $isPresentingQuickLogPicker) {
-            QuickLogChildPickerView(children: childListViewModel.children) { child in
-                selectedQuickLogChild = child
-            }
-        }
-        .sheet(item: $selectedQuickLogChild) { child in
-            AddDiaryEntryView(
-                modelContext: modelContext,
-                child: child,
-                initialType: .activity
-            )
         }
     }
 
@@ -447,7 +466,9 @@ struct MyChildrenListView: View {
                 icon: "exclamationmark.triangle.fill",
                 iconColor: Color.alertRed,
                 title: Strings.ChildList.loadErrorTitle,
-                message: Strings.ChildList.loadErrorMessage
+                message: Strings.ChildList.loadErrorMessage,
+                retryTitle: Strings.ChildList.loadErrorRetry,
+                onRetry: { childListViewModel.refresh() }
             )
         case .noAssignedChildren:
             EmptyStateView(
@@ -465,7 +486,10 @@ struct MyChildrenListView: View {
             )
         case .content:
             ForEach(filteredChildren, id: \.id) { child in
-                NavigationLink(value: DiaryRoute(childId: child.id, initialSegment: 0)) {
+                Button {
+                    scrollRestoreChildID = child.id
+                    navigationPath.append(DiaryRoute(childId: child.id, initialSegment: 0))
+                } label: {
                     ChildSummaryCard(
                         child: child,
                         todayCount: childListViewModel.todayEntryCount(for: child.id),
@@ -474,6 +498,7 @@ struct MyChildrenListView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .id(child.id)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button {
                         selectedQuickLogChild = child
@@ -483,6 +508,7 @@ struct MyChildrenListView: View {
                     .tint(Color.primaryTeal)
 
                     Button {
+                        scrollRestoreChildID = child.id
                         navigationPath.append(DiaryRoute(childId: child.id, initialSegment: 1))
                     } label: {
                         Label(Strings.QuickLog.swipeViewProfile, systemImage: "person.crop.circle")
