@@ -86,6 +86,27 @@ final class ChildListViewModel: ObservableObject {
         }
     }
 
+    /// Reloads roster rows and recomputes today’s per-child aggregates without clearing the UI to the loading state.
+    /// Call after local SwiftData writes (diary save, attendance) so list cards stay accurate without pull-to-refresh.
+    func recomputeAggregatesFromStore() {
+        guard let modelContext else {
+            return
+        }
+        guard !isLoading else {
+            return
+        }
+        let descriptor = FetchDescriptor<Child>(
+            sortBy: [SortDescriptor(\Child.preferredName, order: .forward)]
+        )
+        do {
+            children = try modelContext.fetch(descriptor)
+            dailySummaries = makeDailySummaries(modelContext: modelContext, for: Date(), calendar: .current)
+            didFailToLoad = false
+        } catch {
+            didFailToLoad = true
+        }
+    }
+
     /// Shows the hero “updated” hint for two seconds.
     private func presentUpdatedJustNowConfirmation() {
         showUpdatedJustNow = true

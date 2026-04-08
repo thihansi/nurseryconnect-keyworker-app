@@ -201,5 +201,47 @@ final class ChildListViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.latestEntry(for: child.id)?.details, "Ate lunch")
     }
+
+    /// Ensures diary rows written after the initial load are reflected after a silent store recompute.
+    func testRecomputeAggregatesUpdatesCountsAfterDiaryInsert() throws {
+        let context = try makeContext()
+        let child = Child(
+            id: UUID(),
+            fullName: "Sync Child",
+            preferredName: "Sync",
+            dateOfBirth: Date(),
+            roomName: "Room",
+            profileColorHex: "#2A7F7F",
+            allergies: [],
+            dietaryNotes: "",
+            hasPhotographyConsent: true
+        )
+        context.insert(child)
+        try context.save()
+
+        let viewModel = ChildListViewModel()
+        viewModel.bind(modelContext: context)
+
+        XCTAssertEqual(viewModel.todayEntryCount(for: child.id), 0)
+
+        context.insert(
+            DiaryEntry(
+                id: UUID(),
+                childId: child.id,
+                timestamp: Date(),
+                entryTypeRaw: DiaryEntryType.activity.rawValue,
+                details: "Afternoon play",
+                eyfsAreaRaw: nil
+            )
+        )
+        try context.save()
+
+        XCTAssertEqual(viewModel.todayEntryCount(for: child.id), 0)
+
+        viewModel.recomputeAggregatesFromStore()
+
+        XCTAssertEqual(viewModel.todayEntryCount(for: child.id), 1)
+        XCTAssertEqual(viewModel.latestEntry(for: child.id)?.details, "Afternoon play")
+    }
 }
 

@@ -21,20 +21,41 @@ struct EmptyStateView: View {
     let title: String
     /// Supporting copy.
     let message: String
+    /// Optional retry control (e.g. after a load failure).
+    let retryTitle: String?
+    /// Invoked when the retry button is tapped.
+    let onRetry: (() -> Void)?
 
-    init(icon: String, iconColor: Color, title: String, message: String) {
+    init(
+        icon: String,
+        iconColor: Color,
+        title: String,
+        message: String,
+        retryTitle: String? = nil,
+        onRetry: (() -> Void)? = nil
+    ) {
         self.icon = icon
         self.iconColor = iconColor
         self.title = title
         self.message = message
+        self.retryTitle = retryTitle
+        self.onRetry = onRetry
     }
 
     /// Convenience initializer defaulting the icon tint to primary teal (legacy call sites).
-    init(icon: String, title: String, message: String) {
+    init(
+        icon: String,
+        title: String,
+        message: String,
+        retryTitle: String? = nil,
+        onRetry: (() -> Void)? = nil
+    ) {
         self.icon = icon
         self.iconColor = Color.primaryTeal
         self.title = title
         self.message = message
+        self.retryTitle = retryTitle
+        self.onRetry = onRetry
     }
 
     var body: some View {
@@ -59,6 +80,21 @@ struct EmptyStateView: View {
                     .foregroundStyle(Color.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let onRetry {
+                Button {
+                    onRetry()
+                } label: {
+                    Text(retryTitle ?? "Try again")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color.primaryTeal, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 6)
             }
         }
         .frame(maxWidth: .infinity)
