@@ -23,17 +23,20 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: icon)
-                .font(.system(size: 48, weight: .light))
+                .font(.largeTitle.weight(.light))
+                .imageScale(.large)
                 .foregroundStyle(Color.primaryTeal.opacity(0.6))
                 .accessibilityHidden(true)
             Text(title)
                 .font(.headline.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
             Text(message)
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(LayoutConstants.horizontalPadding)
         .frame(maxWidth: .infinity)
