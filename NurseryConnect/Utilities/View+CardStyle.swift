@@ -25,3 +25,29 @@ extension View {
             )
     }
 }
+
+// MARK: - Liquid Glass
+
+extension View {
+    /// Liquid Glass panel: ultra-thin material, soft highlight, and bright rim (matches child list cards).
+    /// - Parameter radius: Corner radius for the rounded rectangle.
+    /// - Returns: Modified view.
+    func ncGlassCard(radius: CGFloat = 24) -> some View {
+        self
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.26), Color.clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(Color.white.opacity(0.75), lineWidth: 1)
+            }
+    }
+}

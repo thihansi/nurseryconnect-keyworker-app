@@ -30,6 +30,10 @@ final class ChildListViewModel: ObservableObject {
     @Published private(set) var children: [Child] = []
     /// Whether a refresh call is currently in-flight.
     @Published private(set) var isLoading = false
+    /// True while `refresh()` is executing (after the loading guard passes).
+    @Published private(set) var isRefreshing = false
+    /// Brief confirmation after a successful pull-to-refresh (fades after ~2s).
+    @Published private(set) var showUpdatedJustNow = false
     /// Indicates the last refresh failed.
     @Published private(set) var didFailToLoad = false
     /// Last successful refresh timestamp.
@@ -52,11 +56,16 @@ final class ChildListViewModel: ObservableObject {
     }
 
     /// Reloads children and sorts by preferred name.
-    func refresh() {
+    /// - Parameter fromPullToRefresh: When true, shows a short “updated” confirmation on success.
+    func refresh(fromPullToRefresh: Bool = false) {
         guard let modelContext else {
             return
         }
+        guard !isLoading else {
+            return
+        }
         isLoading = true
+        isRefreshing = true
         didFailToLoad = false
         let descriptor = FetchDescriptor<Child>(
             sortBy: [SortDescriptor(\Child.preferredName, order: .forward)]
@@ -71,6 +80,19 @@ final class ChildListViewModel: ObservableObject {
             didFailToLoad = true
         }
         isLoading = false
+        isRefreshing = false
+        if fromPullToRefresh, !didFailToLoad {
+            presentUpdatedJustNowConfirmation()
+        }
+    }
+
+    /// Shows the hero “updated” hint for two seconds.
+    private func presentUpdatedJustNowConfirmation() {
+        showUpdatedJustNow = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            showUpdatedJustNow = false
+        }
     }
 
     /// Counts diary entries for a child on the given calendar day.
@@ -150,7 +172,7 @@ final class ChildListViewModel: ObservableObject {
                 }
                 if let type = entry.entryType, type == .arrival || type == .departure {
                     let previousTimestamp = latestAttendanceTimestamp[entry.childId]
-                    if previousTimestamp == nil || entry.timestamp > previousTimestamp! {
+                    if previousTimestamp.map({ entry.timestamp > $0 }) ?? true {
                         latestAttendanceTimestamp[entry.childId] = entry.timestamp
                         attendanceState[entry.childId] = type == .arrival
                     }

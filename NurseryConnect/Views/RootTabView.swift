@@ -18,19 +18,25 @@ struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var childListViewModel = ChildListViewModel()
     @StateObject private var incidentViewModel = IncidentViewModel()
+    @State private var selectedTab = 0
+    @State private var myChildrenNavigationPath = NavigationPath()
 
     var body: some View {
         VStack(spacing: 0) {
             if incidentViewModel.showDraftStaleBanner {
                 draftBanner
             }
-            TabView {
-                NavigationStack {
-                    MyChildrenListView()
+            TabView(selection: $selectedTab) {
+                NavigationStack(path: $myChildrenNavigationPath) {
+                    MyChildrenListView(
+                        navigationPath: $myChildrenNavigationPath,
+                        selectedRootTab: $selectedTab
+                    )
                 }
                 .tabItem {
                     Label("My Children", systemImage: "person.2.fill")
                 }
+                .tag(0)
 
                 NavigationStack {
                     IncidentListView()
@@ -39,6 +45,7 @@ struct RootTabView: View {
                     Label("Incidents", systemImage: "exclamationmark.triangle.fill")
                 }
                 .badge(draftBadgeValue)
+                .tag(1)
 
                 NavigationStack {
                     ProfileView()
@@ -46,6 +53,7 @@ struct RootTabView: View {
                 .tabItem {
                     Label("Profile", systemImage: "person.crop.circle")
                 }
+                .tag(2)
             }
             .toolbarBackground(.ultraThinMaterial, for: .tabBar)
             .toolbarBackground(.visible, for: .tabBar)
