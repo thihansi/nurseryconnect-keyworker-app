@@ -20,7 +20,7 @@ struct DiaryEntryTypeIcon: View {
         Image(systemName: symbolName)
             .font(.headline)
             .foregroundStyle(Color.primaryTeal)
-            .frame(width: LayoutConstants.minimumTapTarget - 4, height: LayoutConstants.minimumTapTarget - 4)
+            .padding(10)
             .background(Color.primaryTeal.opacity(0.12))
             .clipShape(Circle())
             .accessibilityHidden(true)
