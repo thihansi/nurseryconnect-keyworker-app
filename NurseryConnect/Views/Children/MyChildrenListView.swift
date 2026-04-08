@@ -4,7 +4,7 @@
 //
 //  Purpose: Assigned children list — Liquid Glass aesthetic; colours from Assets.xcassets.
 //  Author: Thihansi Gunawardena
-//  Date: 2026-04-17
+//  Date: 2026-04-19
 //
 
 import SwiftData
@@ -21,10 +21,19 @@ private enum MyChildrenListLayout {
     static let sectionSpacing: CGFloat = 18
 }
 
+// MARK: - DiaryRoute (navigation)
+
+private struct DiaryRoute: Hashable {
+    let childId: UUID
+    let initialSegment: Int
+}
+
 // MARK: - MyChildrenListView
 
 /// Root list of children visible to the keyworker — Liquid Glass redesign.
 struct MyChildrenListView: View {
+    @Binding var navigationPath: NavigationPath
+    @Binding var selectedRootTab: Int
     @EnvironmentObject private var childListViewModel: ChildListViewModel
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @Environment(\.modelContext) private var modelContext
@@ -75,13 +84,32 @@ struct MyChildrenListView: View {
             .padding(.horizontal, LayoutConstants.horizontalPadding)
             .padding(.bottom, MyChildrenListLayout.scrollBottomInset)
         }
-        .navigationTitle("My Children")
+        .navigationTitle(Strings.ChildList.navigationTitle)
         .navigationBarTitleDisplayMode(.large)
         .scrollContentBackground(.hidden)
         .background { backgroundLayer }
         .overlay(alignment: .bottomTrailing) { fabButton }
         .accessibilityIdentifier("MyChildrenList")
-        .refreshable { childListViewModel.refresh() }
+        .navigationDestination(for: DiaryRoute.self) { route in
+            if let child = childListViewModel.children.first(where: { $0.id == route.childId }) {
+                ChildDiaryView(child: child, initialSegment: route.initialSegment)
+            } else {
+                EmptyStateView(
+                    icon: "person.crop.circle.badge.questionmark",
+                    iconColor: Color.textTertiary,
+                    title: Strings.ChildList.noAssignedTitle,
+                    message: Strings.ChildList.loadErrorMessage
+                )
+            }
+        }
+        .refreshable {
+            await MainActor.run {
+                guard !childListViewModel.isLoading else {
+                    return
+                }
+                childListViewModel.refresh(fromPullToRefresh: true)
+            }
+        }
         .toolbarBackground(Color.softBackground, for: .navigationBar)
         .toolbarBackground(.automatic, for: .navigationBar)
         .onAppear {
@@ -151,7 +179,7 @@ struct MyChildrenListView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 16)
-        .glassCard(radius: 24)
+        .ncGlassCard(radius: 24)
         .shadow(color: Color.primaryTeal.opacity(0.16), radius: 24, y: 10)
         .offset(y: headerVisible ? 0 : -14)
         .opacity(headerVisible ? 1 : 0)
@@ -196,18 +224,31 @@ struct MyChildrenListView: View {
             Text(AppConstants.currentKeyworkerName)
                 .font(.headline.weight(.bold))
                 .foregroundStyle(Color.textPrimary)
+                .lineLimit(2)
+                .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
             Text(Date().ncFormattedFullDayDate())
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let ts = childListViewModel.lastRefreshedAt {
-                Text("Last updated \(ts.ncFormattedShortTime())")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Color.textTertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if childListViewModel.showUpdatedJustNow {
+                    Text(Strings.ChildList.updatedJustNow)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.successGreen)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                } else if let ts = childListViewModel.lastRefreshedAt {
+                    Text("\(Strings.ChildList.lastUpdatedPrefix) \(ts.ncFormattedShortTime())")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Color.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity)
+                }
             }
+            .animation(.easeInOut(duration: 0.35), value: childListViewModel.showUpdatedJustNow)
+            .animation(.easeInOut(duration: 0.25), value: childListViewModel.lastRefreshedAt)
         }
     }
 
@@ -217,10 +258,10 @@ struct MyChildrenListView: View {
                 .font(.title3.weight(.heavy))
                 .foregroundStyle(Color.textPrimary)
                 .monospacedDigit()
-                .lineLimit(nil)
+                .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .multilineTextAlignment(.center)
-            Text("present")
+            Text(Strings.ChildList.presentLabel)
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(Color.textTertiary)
                 .textCase(.uppercase)
@@ -262,7 +303,7 @@ struct MyChildrenListView: View {
             Image(systemName: "magnifyingglass")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.textTertiary)
-            TextField("Search children…", text: $searchText)
+            TextField(Strings.ChildList.searchPlaceholder, text: $searchText)
                 .textInputAutocapitalization(.words)
                 .disableAutocorrection(true)
                 .foregroundStyle(Color.textPrimary)
@@ -282,7 +323,7 @@ struct MyChildrenListView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
-        .glassCard(radius: 18)
+        .ncGlassCard(radius: 18)
     }
 
     // MARK: - Filter Chips
@@ -309,38 +350,44 @@ struct MyChildrenListView: View {
     @ViewBuilder
     private var staleIncidentBanner: some View {
         if incidentViewModel.showDraftStaleBanner {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(Color.alertRed.opacity(0.20))
-                        .frame(minWidth: 34, minHeight: 34)
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.alertRed)
+            Button {
+                selectedRootTab = 1
+            } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(Color.alertRed.opacity(0.20))
+                            .frame(minWidth: 34, minHeight: 34)
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.alertRed)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(Strings.ChildList.unsubmittedIncidentTitle)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Color.alertRed)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(Strings.ChildList.unsubmittedIncidentMessage)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Color.alertRed.opacity(0.75))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Color.alertRed.opacity(0.6))
                 }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Unsubmitted Incident")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color.alertRed)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("A draft incident report is pending review")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Color.alertRed.opacity(0.75))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Color.alertRed.opacity(0.6))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(Color.alertRed.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Color.alertRed.opacity(0.38), lineWidth: 1)
+                )
+                .shadow(color: Color.alertRed.opacity(0.15), radius: 12, y: 4)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(Color.alertRed.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Color.alertRed.opacity(0.38), lineWidth: 1)
-            )
-            .shadow(color: Color.alertRed.opacity(0.15), radius: 12, y: 4)
+            .buttonStyle(.plain)
+            .accessibilityLabel(Strings.A11y.goToUnsubmittedIncident)
         }
     }
 
@@ -349,33 +396,31 @@ struct MyChildrenListView: View {
     private var contentSection: some View {
         switch contentState {
         case .loading:
-            GlassLoadingView()
+            LoadingStateView(message: Strings.ChildList.loadingChildren)
         case .loadError:
-            GlassEmptyState(
+            EmptyStateView(
                 icon: "exclamationmark.triangle.fill",
                 iconColor: Color.alertRed,
-                title: "Could not load children",
-                message: "Pull to refresh or reopen the app to try again."
+                title: Strings.ChildList.loadErrorTitle,
+                message: Strings.ChildList.loadErrorMessage
             )
         case .noAssignedChildren:
-            GlassEmptyState(
+            EmptyStateView(
                 icon: "person.2.slash",
                 iconColor: Color.primaryTeal,
-                title: "No assigned children",
-                message: "When children are assigned to you they will appear here."
+                title: Strings.ChildList.noAssignedTitle,
+                message: Strings.ChildList.noAssignedMessage
             )
         case .noSearchResults:
-            GlassEmptyState(
+            EmptyStateView(
                 icon: "magnifyingglass",
                 iconColor: Color.nurserySky,
-                title: "No children match",
-                message: "Try clearing your search or changing the filter."
+                title: Strings.ChildList.noSearchTitle,
+                message: Strings.ChildList.noSearchMessage
             )
         case .content:
             ForEach(filteredChildren, id: \.id) { child in
-                NavigationLink {
-                    ChildDiaryView(child: child)
-                } label: {
+                NavigationLink(value: DiaryRoute(childId: child.id, initialSegment: 0)) {
                     ChildSummaryCard(
                         child: child,
                         todayCount: childListViewModel.todayEntryCount(for: child.id),
@@ -384,6 +429,21 @@ struct MyChildrenListView: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button {
+                        selectedQuickLogChild = child
+                    } label: {
+                        Label(Strings.QuickLog.swipeQuickLog, systemImage: "plus.circle.fill")
+                    }
+                    .tint(Color.primaryTeal)
+
+                    Button {
+                        navigationPath.append(DiaryRoute(childId: child.id, initialSegment: 1))
+                    } label: {
+                        Label(Strings.QuickLog.swipeViewProfile, systemImage: "person.crop.circle")
+                    }
+                    .tint(Color.nurserySky)
+                }
                 .transition(.asymmetric(
                     insertion: .move(edge: .bottom).combined(with: .opacity),
                     removal: .opacity
@@ -398,7 +458,7 @@ struct MyChildrenListView: View {
             Image(systemName: "lock.shield.fill")
                 .font(.caption)
                 .foregroundStyle(Color.textTertiary.opacity(0.7))
-            Text("Viewing assigned children only · UK GDPR Data Minimisation")
+            Text(Strings.ChildList.complianceFooter)
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(Color.textTertiary.opacity(0.7))
                 .multilineTextAlignment(.center)
@@ -464,7 +524,7 @@ struct MyChildrenListView: View {
             .frame(minWidth: LayoutConstants.minimumTapTarget, minHeight: LayoutConstants.minimumTapTarget)
         }
         .accessibilityIdentifier("QuickLogButton")
-        .accessibilityLabel("Quick log entry")
+        .accessibilityLabel(Strings.QuickLog.fabAccessibilityLabel)
         .disabled(childListViewModel.children.isEmpty)
         .scaleEffect(childListViewModel.children.isEmpty ? 0.85 : 1.0)
         .animation(.spring(response: 0.35, dampingFraction: 0.65), value: childListViewModel.children.isEmpty)
@@ -485,12 +545,19 @@ struct MyChildrenListView: View {
 
     private func filterChipTitle(for filter: ChildrenFilter) -> String {
         switch filter {
-        case .all:       return "All (\(assignedCount))"
-        case .checkedIn: return "Checked In (\(checkedInCount))"
-        case .allergy:   return "Allergy (\(allergyCount))"
+        case .all:
+            return "All (\(countOrPlaceholder(assignedCount)))"
+        case .checkedIn:
+            return "Checked In (\(countOrPlaceholder(checkedInCount)))"
+        case .allergy:
+            return "Allergy (\(countOrPlaceholder(allergyCount)))"
         case .noEntries:
-            return "No Entries (\(noEntriesCount))"
+            return "No Entries (\(countOrPlaceholder(noEntriesCount)))"
         }
+    }
+
+    private func countOrPlaceholder(_ count: Int) -> String {
+        childListViewModel.isLoading ? "—" : "\(count)"
     }
 }
 
@@ -507,6 +574,9 @@ private struct FilterChip: View {
             Text(title)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(isSelected ? accentColor : Color.textSecondary)
+                .contentTransition(.numericText())
+                .animation(.easeInOut(duration: 0.22), value: title)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .frame(minHeight: LayoutConstants.minimumTapTarget - 4)
@@ -625,7 +695,7 @@ private struct ChildSummaryCard: View {
                 .layoutPriority(1)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 6) {
-                statusPill
+                statusColumn
             }
         }
     }
@@ -636,7 +706,7 @@ private struct ChildSummaryCard: View {
                 avatarStack
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 6) {
-                    statusPill
+                    statusColumn
                 }
             }
             childNameMetaColumn
@@ -682,7 +752,15 @@ private struct ChildSummaryCard: View {
         }
     }
 
-    // MARK: Status Pill
+    // MARK: Status column
+    @ViewBuilder
+    private var statusColumn: some View {
+        statusPill
+        if !child.hasPhotographyConsent {
+            photoConsentPill
+        }
+    }
+
     @ViewBuilder
     private var statusPill: some View {
         if !isCheckedIn {
@@ -691,7 +769,8 @@ private struct ChildSummaryCard: View {
                 label: "Absent",
                 fg: Color.textTertiary,
                 bg: Color.white.opacity(0.25),
-                border: Color.white.opacity(0.45)
+                border: Color.white.opacity(0.45),
+                accessibilityLabel: "Child is absent today"
             )
         } else if child.allergies.isEmpty {
             pillView(
@@ -699,7 +778,8 @@ private struct ChildSummaryCard: View {
                 label: "Checked In",
                 fg: Color.successGreen,
                 bg: Color.successGreen.opacity(0.15),
-                border: Color.successGreen.opacity(0.45)
+                border: Color.successGreen.opacity(0.45),
+                accessibilityLabel: "Checked in, no allergies"
             )
         } else {
             pillView(
@@ -707,12 +787,33 @@ private struct ChildSummaryCard: View {
                 label: "Allergy",
                 fg: Color.alertRed,
                 bg: Color.alertRed.opacity(0.14),
-                border: Color.alertRed.opacity(0.50)
+                border: Color.alertRed.opacity(0.50),
+                accessibilityLabel: "Allergy alert: \(child.allergies.joined(separator: ", "))"
             )
         }
     }
 
-    private func pillView(icon: String, label: String, fg: Color, bg: Color, border: Color) -> some View {
+    private var photoConsentPill: some View {
+        Label("No Photo Consent", systemImage: "camera.slash.fill")
+            .font(.caption.weight(.bold))
+            .foregroundStyle(Color.warningAmber)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .background(Color.warningAmber.opacity(0.14), in: Capsule())
+            .overlay(Capsule().stroke(Color.warningAmber.opacity(0.45), lineWidth: 1))
+            .accessibilityLabel(Strings.A11y.photographyConsentNotGiven)
+    }
+
+    private func pillView(
+        icon: String,
+        label: String,
+        fg: Color,
+        bg: Color,
+        border: Color,
+        accessibilityLabel: String?
+    ) -> some View {
         Label(label, systemImage: icon)
             .font(.caption.weight(.bold))
             .foregroundStyle(fg)
@@ -722,6 +823,8 @@ private struct ChildSummaryCard: View {
             .padding(.vertical, 7)
             .background(bg, in: Capsule())
             .overlay(Capsule().stroke(border, lineWidth: 1))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityLabel ?? label)
     }
 
     // MARK: Activity Mini-card
@@ -791,9 +894,7 @@ private struct ChildSummaryCard: View {
                 .font(.headline.weight(.bold))
                 .foregroundStyle(Color.textPrimary)
                 .monospacedDigit()
-            TimestampComplianceInfoButton(
-                message: "Recorded automatically per EYFS 2024 requirements"
-            )
+            TimestampComplianceInfoButton()
         }
     }
 
@@ -969,91 +1070,6 @@ private struct ChildSummaryCard: View {
     }
 }
 
-// MARK: - Glass Loading View
-
-private struct GlassLoadingView: View {
-    @State private var pulse = false
-    var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(Color.primaryTeal.opacity(0.15))
-                    .frame(width: 72, height: 72)
-                    .scaleEffect(pulse ? 1.18 : 1.0)
-                    .animation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: pulse)
-                ProgressView()
-                    .tint(Color.primaryTeal)
-                    .scaleEffect(1.3)
-            }
-            Text("Loading children…")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(36)
-        .glassCard(radius: 22)
-        .onAppear { pulse = true }
-    }
-}
-
-// MARK: - Glass Empty State
-
-private struct GlassEmptyState: View {
-    let icon: String
-    let iconColor: Color
-    let title: String
-    let message: String
-
-    var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(iconColor.opacity(0.14))
-                    .frame(width: 72, height: 72)
-                Image(systemName: icon)
-                    .font(.largeTitle.weight(.semibold))
-                    .foregroundStyle(iconColor)
-            }
-            VStack(spacing: 6) {
-                Text(title)
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(Color.textPrimary)
-                    .multilineTextAlignment(.center)
-                Text(message)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(36)
-        .glassCard(radius: 22)
-    }
-}
-
-// MARK: - View Modifier: Glass Card
-
-private extension View {
-    func glassCard(radius: CGFloat = 24) -> some View {
-        self
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.26), Color.clear],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .stroke(Color.white.opacity(0.75), lineWidth: 1)
-            }
-    }
-}
-
 // MARK: - Supporting enums
 
 private enum ChildrenContentState {
@@ -1126,8 +1142,8 @@ private struct QuickLogChildPickerView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.softBackground.ignoresSafeArea())
-            .searchable(text: $searchText, prompt: "Search child…")
-            .navigationTitle("Quick Log")
+            .searchable(text: $searchText, prompt: Strings.QuickLog.searchPlaceholder)
+            .navigationTitle(Strings.QuickLog.sheetTitle)
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1141,27 +1157,28 @@ private struct QuickLogChildPickerView: View {
 
 // MARK: - Preview
 
-#Preview("Default") {
-    NavigationStack {
-        MyChildrenListView()
+private struct MyChildrenListPreviewHost: View {
+    @State private var path = NavigationPath()
+    @State private var selectedTab = 0
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            MyChildrenListView(navigationPath: $path, selectedRootTab: $selectedTab)
+        }
+        .environmentObject(ChildListViewModel())
+        .environmentObject(IncidentViewModel())
+        .modelContainer(
+            for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self],
+            inMemory: true
+        )
     }
-    .environmentObject(ChildListViewModel())
-    .environmentObject(IncidentViewModel())
-    .modelContainer(
-        for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self],
-        inMemory: true
-    )
+}
+
+#Preview("Default") {
+    MyChildrenListPreviewHost()
 }
 
 #Preview("Accessibility XXXL") {
-    NavigationStack {
-        MyChildrenListView()
-    }
-    .environmentObject(ChildListViewModel())
-    .environmentObject(IncidentViewModel())
-    .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
-    .modelContainer(
-        for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self],
-        inMemory: true
-    )
+    MyChildrenListPreviewHost()
+        .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
 }
