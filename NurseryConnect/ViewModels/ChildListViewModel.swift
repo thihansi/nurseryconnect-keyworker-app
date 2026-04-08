@@ -20,6 +20,8 @@ struct ChildDailySummary {
     let latestEntry: DiaryEntry?
     /// Current attendance state based on latest arrival/departure event.
     let isCheckedIn: Bool
+    /// Care-activity strip counts derived from diary rows for that day.
+    let activities: [DailyActivity]
 }
 
 /// Supplies the My Children list with sorted rows and badge counts.
@@ -178,38 +180,94 @@ final class ChildListViewModel: ObservableObject {
             predicate: predicate,
             sortBy: [SortDescriptor(\DiaryEntry.timestamp, order: .reverse)]
         )
-        do {
-            let entries = try modelContext.fetch(descriptor)
-            var latestPerChild: [UUID: DiaryEntry] = [:]
-            var countPerChild: [UUID: Int] = [:]
-            var latestAttendanceTimestamp: [UUID: Date] = [:]
-            var attendanceState: [UUID: Bool] = [:]
+            do {
+                let entries = try modelContext.fetch(descriptor)
+                var latestPerChild: [UUID: DiaryEntry] = [:]
+                var countPerChild: [UUID: Int] = [:]
+                var latestAttendanceTimestamp: [UUID: Date] = [:]
+                var attendanceState: [UUID: Bool] = [:]
+                var activityBuckets: [UUID: [ActivityType: ActivityAggregate]] = [:]
 
-            for entry in entries {
-                countPerChild[entry.childId, default: 0] += 1
-                if latestPerChild[entry.childId] == nil {
-                    latestPerChild[entry.childId] = entry
-                }
-                if let type = entry.entryType, type == .arrival || type == .departure {
-                    let previousTimestamp = latestAttendanceTimestamp[entry.childId]
-                    if previousTimestamp.map({ entry.timestamp > $0 }) ?? true {
-                        latestAttendanceTimestamp[entry.childId] = entry.timestamp
-                        attendanceState[entry.childId] = type == .arrival
+                for entry in entries {
+                    countPerChild[entry.childId, default: 0] += 1
+                    if latestPerChild[entry.childId] == nil {
+                        latestPerChild[entry.childId] = entry
+                    }
+                    if let type = entry.entryType, type == .arrival || type == .departure {
+                        let previousTimestamp = latestAttendanceTimestamp[entry.childId]
+                        if previousTimestamp.map({ entry.timestamp > $0 }) ?? true {
+                            latestAttendanceTimestamp[entry.childId] = entry.timestamp
+                            attendanceState[entry.childId] = type == .arrival
+                        }
+                    }
+                    if let mapped = Self.mapDiaryEntryToActivityType(entry) {
+                        var dict = activityBuckets[entry.childId] ?? [:]
+                        var agg = dict[mapped] ?? ActivityAggregate()
+                        agg.count += 1
+                        if agg.lastLoggedAt.map({ entry.timestamp > $0 }) ?? true {
+                            agg.lastLoggedAt = entry.timestamp
+                        }
+                        dict[mapped] = agg
+                        activityBuckets[entry.childId] = dict
                     }
                 }
-            }
 
-            var output: [UUID: ChildDailySummary] = [:]
-            for (childId, count) in countPerChild {
-                output[childId] = ChildDailySummary(
-                    entryCount: count,
-                    latestEntry: latestPerChild[childId],
-                    isCheckedIn: attendanceState[childId] ?? false
-                )
-            }
-            return output
+                var output: [UUID: ChildDailySummary] = [:]
+                for (childId, count) in countPerChild {
+                    output[childId] = ChildDailySummary(
+                        entryCount: count,
+                        latestEntry: latestPerChild[childId],
+                        isCheckedIn: attendanceState[childId] ?? false,
+                        activities: Self.buildDailyActivities(from: activityBuckets[childId])
+                    )
+                }
+                return output
         } catch {
             return [:]
+        }
+    }
+
+    /// Rolling buckets while scanning diary rows for one day.
+    private struct ActivityAggregate {
+        var count: Int = 0
+        var lastLoggedAt: Date?
+    }
+
+    /// Maps persisted diary categories to roster strip slots.
+    /// Outdoor play uses `physicalDevelopment` as a pragmatic signal until a dedicated outdoor type exists.
+    private static func mapDiaryEntryToActivityType(_ entry: DiaryEntry) -> ActivityType? {
+        guard let type = entry.entryType else {
+            return nil
+        }
+        switch type {
+        case .meal:
+            return .meal
+        case .sleep:
+            return .sleep
+        case .nappy:
+            return .nappy
+        case .wellbeing:
+            return .wellbeing
+        case .activity:
+            if entry.eyfsArea == .physicalDevelopment {
+                return .outdoorPlay
+            }
+            return .learningActivity
+        case .milestone, .arrival, .departure:
+            return nil
+        }
+    }
+
+    private static func buildDailyActivities(from buckets: [ActivityType: ActivityAggregate]?) -> [DailyActivity] {
+        ActivityType.allCases.map { slot in
+            let agg = buckets?[slot]
+            let count = agg?.count ?? 0
+            return DailyActivity(
+                type: slot,
+                count: count,
+                isCompleted: count > 0,
+                lastLoggedAt: agg?.lastLoggedAt
+            )
         }
     }
 }
