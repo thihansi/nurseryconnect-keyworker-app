@@ -259,7 +259,7 @@ final class ChildListViewModel: ObservableObject {
     }
 
     private static func buildDailyActivities(from buckets: [ActivityType: ActivityAggregate]?) -> [DailyActivity] {
-        ActivityType.allCases.map { slot in
+        ActivityType.stripOrder.map { slot in
             let agg = buckets?[slot]
             let count = agg?.count ?? 0
             return DailyActivity(

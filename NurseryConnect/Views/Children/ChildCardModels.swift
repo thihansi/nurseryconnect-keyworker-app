@@ -18,6 +18,11 @@ enum ActivityType: Int, CaseIterable, Hashable, Sendable {
     case outdoorPlay
     case learningActivity
     case wellbeing
+
+    /// Left-to-right order on the roster card (learning before outdoor).
+    static let stripOrder: [ActivityType] = [
+        .meal, .sleep, .nappy, .learningActivity, .outdoorPlay, .wellbeing
+    ]
 }
 
 // MARK: - Daily activity
@@ -32,7 +37,7 @@ struct DailyActivity: Equatable, Sendable {
 
 // MARK: - Card profile
 
-/// Immutable snapshot for `ChildCardView` — keeps SwiftUI `Child` model separate from card state.
+/// Immutable snapshot for `ChildCardView` — keeps SwiftData `Child` model separate from card state.
 struct ChildCardProfile: Identifiable {
     let id: UUID
     let name: String
@@ -63,11 +68,14 @@ struct ChildCardProfile: Identifiable {
     }
 
     private static func makeEmptyActivities() -> [DailyActivity] {
-        ActivityType.allCases.map {
+        ActivityType.stripOrder.map {
             DailyActivity(type: $0, count: 0, isCompleted: false, lastLoggedAt: nil)
         }
     }
 }
+
+/// Alias for documentation/checklist wording (“child card snapshot”) without colliding with SwiftData `Child`.
+typealias ChildCardSnapshot = ChildCardProfile
 
 // MARK: - Activity styling (brand colours from Assets)
 
@@ -96,7 +104,7 @@ extension ActivityType {
 /// Human-readable elapsed time for footer timestamps on roster cards.
 func relativeTimeString(from date: Date, relativeTo now: Date = Date()) -> String {
     let interval = now.timeIntervalSince(date)
-    if interval < 45 {
+    if interval < 60 {
         return "just now"
     }
     let minutesTotal = Int(interval / 60)
