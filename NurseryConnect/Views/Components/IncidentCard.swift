@@ -50,7 +50,7 @@ struct IncidentCard: View {
         report: IncidentReport(
             id: UUID(),
             childId: UUID(),
-            childName: "Oliver James Patel",
+            childName: "Suhansi Sansiluni",
             keyworkerName: AppConstants.currentKeyworkerName,
             reportedAt: Date(),
             incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue,

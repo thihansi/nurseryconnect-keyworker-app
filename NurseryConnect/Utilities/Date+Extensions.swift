@@ -12,6 +12,20 @@ import Foundation
 // MARK: - DateFormatting
 
 extension Date {
+    /// Shared formatter for full weekday + day headers (not thread-safe; use from main actor only).
+    private static let fullDayDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEEE, d MMM yyyy"
+        return formatter
+    }()
+
+    /// Full weekday and calendar day for screen headers (e.g. `"Monday, 18 Apr 2026"`).
+    func ncFormattedFullDayDate(calendar: Calendar = .current) -> String {
+        Self.fullDayDateFormatter.calendar = calendar
+        Self.fullDayDateFormatter.locale = Locale.current
+        return Self.fullDayDateFormatter.string(from: self)
+    }
+
     /// Formats the receiver as a medium date in the current locale.
     /// - Parameter calendar: Calendar used for components (default `.current`).
     /// - Returns: Localised date string.

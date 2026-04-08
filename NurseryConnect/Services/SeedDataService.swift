@@ -16,12 +16,18 @@ import SwiftData
 enum SeedDataService {
     // MARK: Seed identifiers
 
-    /// Amelia's stable id for diary foreign keys.
-    static let ameliaChildId = UUID(uuidString: "E0010000-0000-4000-8000-000000000001")
-    /// Oliver's stable id.
-    static let oliverChildId = UUID(uuidString: "E0010000-0000-4000-8000-000000000002")
-    /// Isla's stable id.
-    static let islaChildId = UUID(uuidString: "E0010000-0000-4000-8000-000000000003")
+    /// Stable id for the first seeded child (sample diary rows attach here).
+    static let diarySampleChildId = UUID(uuidString: "E0010000-0000-4000-8000-000000000001")
+    /// Stable id for the child used in the sample incident report.
+    static let incidentSampleChildId = UUID(uuidString: "E0010000-0000-4000-8000-000000000002")
+
+    /// Number of bundled child profiles.
+    static let seededChildCount = 20
+
+    private static func seedChildUUID(ordinal: Int) -> UUID? {
+        guard (1...seededChildCount).contains(ordinal) else { return nil }
+        return UUID(uuidString: String(format: "E0010000-0000-4000-8000-%012d", ordinal))
+    }
 
     /// Inserts bundled sample rows when the flag is clear and seeding is allowed.
     /// - Parameter modelContext: Active SwiftData context.
@@ -36,54 +42,62 @@ enum SeedDataService {
         if defaults.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData) {
             return
         }
-        guard
-            let ameliaId = ameliaChildId,
-            let oliverId = oliverChildId,
-            let islaId = islaChildId
-        else {
+        guard let diaryChildId = diarySampleChildId, let incidentChildId = incidentSampleChildId else {
             return
         }
         let calendar = Calendar.current
-        let ameliaDOB = calendar.date(from: DateComponents(year: 2022, month: 3, day: 14)) ?? Date()
-        let oliverDOB = calendar.date(from: DateComponents(year: 2021, month: 11, day: 5)) ?? Date()
-        let islaDOB = calendar.date(from: DateComponents(year: 2023, month: 1, day: 22)) ?? Date()
-        let amelia = Child(
-            id: ameliaId,
-            fullName: "Amelia Rose Thompson",
-            preferredName: "Amelia",
-            dateOfBirth: ameliaDOB,
-            roomName: "Sunshine Room",
-            profileColorHex: "#FF8AC6",
-            allergies: ["Peanuts", "Tree Nuts"],
-            dietaryNotes: "Nut-free diet strictly enforced. EpiPen in manager's office.",
-            hasPhotographyConsent: true
-        )
-        let oliver = Child(
-            id: oliverId,
-            fullName: "Oliver James Patel",
-            preferredName: "Oliver",
-            dateOfBirth: oliverDOB,
-            roomName: "Rainbow Room",
-            profileColorHex: "#6DD0FF",
-            allergies: [],
-            dietaryNotes: "Vegetarian",
-            hasPhotographyConsent: true
-        )
-        let isla = Child(
-            id: islaId,
-            fullName: "Isla Mae Browne",
-            preferredName: "Isla",
-            dateOfBirth: islaDOB,
-            roomName: "Sunshine Room",
-            profileColorHex: "#5EFFC0",
-            allergies: ["Dairy"],
-            dietaryNotes: "Dairy-free. Full-fat oat milk provided by parent.",
-            hasPhotographyConsent: false
-        )
+
+        let specs: [(fullName: String, preferredName: String, dob: DateComponents, roomName: String, hex: String, allergies: [String], dietaryNotes: String, consent: Bool)] = [
+            ("Thihansi Gunawardena", "Thihansi", DateComponents(year: 2022, month: 6, day: 12), "Teddy Bear Room", "#FF8AC6", [], "Vegetarian diet preferred", true),
+            ("Suhansi Sansiluni", "Suhansi", DateComponents(year: 2021, month: 9, day: 3), "Bunny Room", "#5EFFC0", ["Dairy"], "Dairy-free meals required", true),
+            ("Dinara Dulakshi", "Dinara", DateComponents(year: 2022, month: 1, day: 25), "Panda Room", "#B0BAFF", ["Peanuts"], "Nut-free diet", false),
+            ("Saneli Neleesa", "Saneli", DateComponents(year: 2021, month: 4, day: 8), "Butterfly Room", "#A898FF", [], "Eats well, no restrictions", true),
+            ("Thedeesha Perera", "Thedeesha", DateComponents(year: 2022, month: 7, day: 19), "Duckling Room", "#FFD740", ["Eggs"], "Egg-free diet", true),
+            ("Udeesha Fernando", "Udeesha", DateComponents(year: 2021, month: 11, day: 30), "Teddy Bear Room", "#FFA06E", [], "Halal diet", true),
+            ("Sudeesha Wickramasinghe", "Sudeesha", DateComponents(year: 2022, month: 2, day: 14), "Bunny Room", "#5EFFC0", ["Fish"], "Avoid fish products", false),
+            ("Nethmi Jayasinghe", "Nethmi", DateComponents(year: 2021, month: 10, day: 5), "Panda Room", "#EEF0FF", [], "Balanced diet", true),
+            ("Kavindi Senanayake", "Kavindi", DateComponents(year: 2022, month: 5, day: 22), "Butterfly Room", "#8B6EFF", ["Gluten"], "Gluten-free meals", true),
+            ("Methuli Bandara", "Methuli", DateComponents(year: 2021, month: 8, day: 11), "Duckling Room", "#FFE880", [], "No restrictions", true),
+            ("Chenuli Halgamuge", "Chenuli", DateComponents(year: 2022, month: 3, day: 17), "Teddy Bear Room", "#FFB3DC", ["Peanuts", "Dairy"], "Nut & dairy-free diet", true),
+            ("Ranahansi Perera", "Ranahansi", DateComponents(year: 2021, month: 12, day: 9), "Bunny Room", "#93FFCF", ["Eggs", "Fish"], "Avoid egg & fish products", true),
+            ("Nelini Akeesa", "Nelini", DateComponents(year: 2022, month: 6, day: 28), "Panda Room", "#C8CFFF", [], "Vegetarian", true),
+            ("Hesandi Wijesinghe", "Hesandi", DateComponents(year: 2021, month: 2, day: 2), "Butterfly Room", "#C9BFFF", ["Gluten", "Dairy"], "Gluten & dairy-free meals", true),
+            ("Yasandi Kulathunga", "Yasandi", DateComponents(year: 2022, month: 9, day: 21), "Duckling Room", "#FFF3C2", [], "Eats well", true),
+            ("Dinuki Rathnayake", "Dinuki", DateComponents(year: 2022, month: 4, day: 15), "Teddy Bear Room", "#FF8AC6", ["Soy", "Nuts"], "Soy & nut-free diet", false),
+            ("Pabasara Ekanayake", "Pabasara", DateComponents(year: 2021, month: 7, day: 6), "Bunny Room", "#5EFFC0", [], "Balanced diet", true),
+            ("Sanduni Madushika", "Sanduni", DateComponents(year: 2022, month: 1, day: 19), "Panda Room", "#E0E4FF", ["Shellfish", "Fish"], "Seafood-free diet", true),
+            ("Imandi Silva", "Imandi", DateComponents(year: 2022, month: 8, day: 27), "Butterfly Room", "#A898FF", ["Eggs"], "Egg-free diet", true),
+            ("Tharushi Fernando", "Tharushi", DateComponents(year: 2021, month: 11, day: 10), "Duckling Room", "#FFD740", ["Peanuts", "Gluten"], "Nut & gluten-free meals", true),
+        ]
+
+        guard specs.count == seededChildCount else { return }
+
+        var incidentChildFullName = ""
+        for (index, spec) in specs.enumerated() {
+            let ordinal = index + 1
+            guard let childId = seedChildUUID(ordinal: ordinal) else { continue }
+            let dob = calendar.date(from: spec.dob) ?? Date()
+            let child = Child(
+                id: childId,
+                fullName: spec.fullName,
+                preferredName: spec.preferredName,
+                dateOfBirth: dob,
+                roomName: spec.roomName,
+                profileColorHex: spec.hex,
+                allergies: spec.allergies,
+                dietaryNotes: spec.dietaryNotes,
+                hasPhotographyConsent: spec.consent
+            )
+            modelContext.insert(child)
+            if childId == incidentChildId {
+                incidentChildFullName = spec.fullName
+            }
+        }
+
         let now = Date()
         let activityEntry = DiaryEntry(
             id: UUID(),
-            childId: ameliaId,
+            childId: diaryChildId,
             timestamp: now,
             entryTypeRaw: DiaryEntryType.activity.rawValue,
             details: "Explored water play and practiced pouring with peers.",
@@ -100,7 +114,7 @@ enum SeedDataService {
         )
         let mealEntry = DiaryEntry(
             id: UUID(),
-            childId: ameliaId,
+            childId: diaryChildId,
             timestamp: now,
             entryTypeRaw: DiaryEntryType.meal.rawValue,
             details: "Lunch: pasta and vegetables. Monitored for allergens.",
@@ -117,8 +131,8 @@ enum SeedDataService {
         )
         let incident = IncidentReport(
             id: UUID(),
-            childId: oliverId,
-            childName: oliver.fullName,
+            childId: incidentChildId,
+            childName: incidentChildFullName,
             keyworkerName: AppConstants.currentKeyworkerName,
             reportedAt: now,
             incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue,
@@ -130,9 +144,6 @@ enum SeedDataService {
             parentNotifiedAt: nil,
             markers: []
         )
-        modelContext.insert(amelia)
-        modelContext.insert(oliver)
-        modelContext.insert(isla)
         modelContext.insert(activityEntry)
         modelContext.insert(mealEntry)
         modelContext.insert(incident)

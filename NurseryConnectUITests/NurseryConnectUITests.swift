@@ -64,7 +64,7 @@ final class NurseryConnectUITests: XCTestCase {
         app.buttons["ReportNewIncidentButton"].tap()
 
         app.pickers["IncidentChildPicker"].tap()
-        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Amelia")
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Thihansi")
 
         app.pickers["IncidentCategoryPicker"].tap()
         app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Near miss")
@@ -90,7 +90,7 @@ final class NurseryConnectUITests: XCTestCase {
 
         app.buttons["IncidentSubmitReview"].tap()
 
-        XCTAssertTrue(app.staticTexts["Amelia Rose Thompson"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Thihansi Gunawardena"].waitForExistence(timeout: 5))
     }
 
     /// Ensures empty copy appears when no seed data is injected.

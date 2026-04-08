@@ -57,14 +57,14 @@ struct ChildDiaryHeaderView: View {
     ChildDiaryHeaderView(
         child: Child(
             id: UUID(),
-            fullName: "Amelia Rose Thompson",
-            preferredName: "Amelia",
+            fullName: "Thihansi Gunawardena",
+            preferredName: "Thihansi",
             dateOfBirth: Date(),
-            roomName: "Sunshine Room",
+            roomName: "Teddy Bear Room",
             profileColorHex: "#FF8AC6",
-            allergies: ["Peanuts"],
-            dietaryNotes: "Nut free",
-            hasPhotographyConsent: false
+            allergies: [],
+            dietaryNotes: "Vegetarian diet preferred",
+            hasPhotographyConsent: true
         )
     )
     .padding()

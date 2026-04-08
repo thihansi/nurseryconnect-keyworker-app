@@ -32,6 +32,6 @@ struct ChildAvatarView: View {
 }
 
 #Preview {
-    ChildAvatarView(name: "Amelia Rose", colorHex: "#FF8AC6", size: 56)
+    ChildAvatarView(name: "Thihansi Gunawardena", colorHex: "#FF8AC6", size: 56)
         .padding()
 }

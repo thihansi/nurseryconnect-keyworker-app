@@ -107,7 +107,7 @@ struct IncidentWizardStepFourView: View {
         @State var attempted = false
         var body: some View {
             IncidentWizardStepFourView(
-                childNameLabel: "Amelia Rose Thompson",
+                childNameLabel: "Thihansi Gunawardena",
                 witnessSummary: "None recorded",
                 submitIssues: $issues,
                 didAttemptSubmit: $attempted,

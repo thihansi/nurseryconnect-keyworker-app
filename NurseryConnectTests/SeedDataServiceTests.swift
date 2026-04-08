@@ -60,20 +60,20 @@ final class SeedDataServiceTests: XCTestCase {
         await SeedDataService.seedIfNeeded(modelContext: context)
 
         let children = try context.fetch(FetchDescriptor<Child>())
-        XCTAssertEqual(children.count, 3)
+        XCTAssertEqual(children.count, SeedDataService.seededChildCount)
 
         let childNames = Set(children.map(\.fullName))
-        XCTAssertTrue(childNames.contains("Amelia Rose Thompson"))
-        XCTAssertTrue(childNames.contains("Oliver James Patel"))
-        XCTAssertTrue(childNames.contains("Isla Mae Browne"))
+        XCTAssertTrue(childNames.contains("Thihansi Gunawardena"))
+        XCTAssertTrue(childNames.contains("Suhansi Sansiluni"))
+        XCTAssertTrue(childNames.contains("Tharushi Fernando"))
 
         let entries = try context.fetch(FetchDescriptor<DiaryEntry>())
         XCTAssertEqual(entries.count, 2)
-        XCTAssertTrue(entries.allSatisfy { $0.childId == SeedDataService.ameliaChildId })
+        XCTAssertTrue(entries.allSatisfy { $0.childId == SeedDataService.diarySampleChildId })
 
         let incidents = try context.fetch(FetchDescriptor<IncidentReport>())
         XCTAssertEqual(incidents.count, 1)
-        XCTAssertEqual(incidents.first?.childName, "Oliver James Patel")
+        XCTAssertEqual(incidents.first?.childName, "Suhansi Sansiluni")
         XCTAssertEqual(incidents.first?.incidentStatus, .submittedForReview)
     }
 }
