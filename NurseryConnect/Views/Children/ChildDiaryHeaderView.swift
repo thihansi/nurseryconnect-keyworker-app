@@ -21,7 +21,7 @@ struct ChildDiaryHeaderView: View {
                 AllergyWarningBanner(allergies: child.allergies)
             }
             if !child.hasPhotographyConsent {
-                Label("No Photo Consent", systemImage: "camera.slash.fill")
+                Label("No Photo Consent", systemImage: SFSymbolCompat.noPhotoConsent)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Color.warningAmber)
                     .padding(.horizontal, 11)
