@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: User-visible copy grouped by screen for localization-friendly access.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-08
+//  Created by Thihansi Gunawardena on 2026-04-08.
 //
 
 import Foundation

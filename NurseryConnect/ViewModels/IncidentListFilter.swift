@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Segmented control options for the incident list screen.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-25
+//  Created by Thihansi Gunawardena on 2026-03-25.
 //
 
 import Foundation

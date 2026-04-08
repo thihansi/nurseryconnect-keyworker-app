@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Reads and writes diary entries for a single child with validation.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-30
+//  Created by Thihansi Gunawardena on 2026-03-30.
 //
 
 import Combine

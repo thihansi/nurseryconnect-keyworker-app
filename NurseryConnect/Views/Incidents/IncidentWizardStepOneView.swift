@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Wizard step 1 (child, category, location, timestamp).
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-16
+//  Created by Thihansi Gunawardena on 2026-04-16.
 //
 
 import SwiftData

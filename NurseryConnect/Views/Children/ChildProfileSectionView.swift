@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Read-only profile section for a child.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftUI

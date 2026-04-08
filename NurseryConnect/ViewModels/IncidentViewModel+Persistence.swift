@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: SwiftData persistence and export helpers for incident reports.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import Foundation

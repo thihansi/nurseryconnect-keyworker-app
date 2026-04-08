@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Read-only incident review with notification simulation and export.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-01
+//  Created by Thihansi Gunawardena on 2026-04-01.
 //
 
 import SwiftData

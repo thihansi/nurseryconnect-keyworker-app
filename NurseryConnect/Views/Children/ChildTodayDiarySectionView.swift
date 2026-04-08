@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Displays the today's diary timeline and add-entry affordance.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftUI

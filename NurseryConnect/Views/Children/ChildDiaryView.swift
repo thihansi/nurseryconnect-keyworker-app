@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Diary timeline and read-only profile for one child.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-23
+//  Created by Thihansi Gunawardena on 2026-03-23.
 //
 
 import SwiftData

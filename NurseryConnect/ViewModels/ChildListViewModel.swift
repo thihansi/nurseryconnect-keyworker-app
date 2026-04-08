@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Loads assigned children and counts today’s diary rows per child.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-22
+//  Created by Thihansi Gunawardena on 2026-03-22.
 //
 
 import Combine

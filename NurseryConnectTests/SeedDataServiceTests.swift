@@ -3,8 +3,7 @@
 //  NurseryConnectTests
 //
 //  Purpose: Ensures bundled seed data is applied exactly once.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-26
+//  Created by Thihansi Gunawardena on 2026-03-26.
 //
 
 import SwiftData

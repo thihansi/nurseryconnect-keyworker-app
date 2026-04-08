@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Shared date formatting for lists and headers.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-20
+//  Created by Thihansi Gunawardena on 2026-03-20.
 //
 
 import Foundation

@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: SwiftData model for timestamped diary rows with type-specific fields.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-21
+//  Created by Thihansi Gunawardena on 2026-03-21.
 //
 
 import Foundation

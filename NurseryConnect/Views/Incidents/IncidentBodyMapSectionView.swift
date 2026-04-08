@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Renders a read-only incident body map with persisted markers.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftUI

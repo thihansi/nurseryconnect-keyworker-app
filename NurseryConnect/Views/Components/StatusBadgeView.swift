@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Compact pill showing incident workflow status.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-24
+//  Created by Thihansi Gunawardena on 2026-03-24.
 //
 
 import SwiftUI

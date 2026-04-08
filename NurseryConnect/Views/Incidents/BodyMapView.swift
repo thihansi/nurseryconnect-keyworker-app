@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Tap-to-mark front/back silhouettes for incident documentation.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-25
+//  Created by Thihansi Gunawardena on 2026-03-25.
 //
 
 import SwiftUI

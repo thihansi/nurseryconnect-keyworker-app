@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: SF Symbol mapping for diary entry categories.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-22
+//  Created by Thihansi Gunawardena on 2026-03-22.
 //
 
 import SwiftUI

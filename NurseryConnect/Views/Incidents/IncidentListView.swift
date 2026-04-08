@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Filterable incident queue with navigation to detail and creation.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-02
+//  Created by Thihansi Gunawardena on 2026-04-02.
 //
 
 import SwiftData

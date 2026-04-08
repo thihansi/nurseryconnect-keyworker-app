@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: App entry point with SwiftData container and first-launch seeding.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-20
+//  Created by Thihansi Gunawardena on 2026-03-20.
 //
 
 import SwiftData
