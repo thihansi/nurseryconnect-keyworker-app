@@ -19,7 +19,7 @@ struct ChildAvatarView: View {
     let colorHex: String
 
     /// Base diameter at default content size; scales with Dynamic Type.
-    @ScaledMetric(relativeTo: .body) private var diameter: CGFloat
+    @ScaledMetric(wrappedValue: 56, relativeTo: .body) private var diameter: CGFloat
 
     init(name: String, colorHex: String, size: CGFloat = 56) {
         self.name = name

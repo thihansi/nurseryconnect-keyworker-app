@@ -21,17 +21,15 @@ struct ChildDiaryHeaderView: View {
                 AllergyWarningBanner(allergies: child.allergies)
             }
             if !child.hasPhotographyConsent {
-                HStack(spacing: 8) {
-                    Image(systemName: "camera.fill")
-                        .accessibilityHidden(true)
-                    Text("No Photography Consent")
-                        .font(.caption.weight(.semibold))
-                }
-                .foregroundStyle(Color.textPrimary)
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.warningAmber.opacity(0.2))
-                .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
+                Label("No Photo Consent", systemImage: "camera.slash.fill")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Color.warningAmber)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(Color.warningAmber.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().stroke(Color.warningAmber.opacity(0.45), lineWidth: 1))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(Strings.A11y.photographyConsentNotGiven)
             }
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
