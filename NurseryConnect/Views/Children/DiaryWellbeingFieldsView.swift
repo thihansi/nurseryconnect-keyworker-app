@@ -30,7 +30,7 @@ struct DiaryWellbeingFieldsView: View {
             labeledField(title: "Observations") {
                 TextField("What did you notice?", text: $draft.details, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
-                    .lineLimit(3, reservesSpace: true)
+                    .lineLimit(5...22)
             }
             if shouldShowError(key: "details") {
                 validationText(for: "details")

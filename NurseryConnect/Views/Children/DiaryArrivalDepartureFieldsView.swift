@@ -22,7 +22,7 @@ struct DiaryArrivalDepartureFieldsView: View {
             labeledField(title: "Notes") {
                 TextField("Handover notes", text: $draft.details, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
-                    .lineLimit(3, reservesSpace: true)
+                    .lineLimit(5...22)
             }
             if shouldShowError(key: "details") {
                 validationText(for: "details")
