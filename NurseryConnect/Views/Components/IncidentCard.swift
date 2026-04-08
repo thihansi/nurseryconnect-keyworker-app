@@ -18,29 +18,46 @@ struct IncidentCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(report.childName)
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(Color.textPrimary)
-                Spacer(minLength: 0)
-                if let status = report.incidentStatus {
-                    StatusBadgeView(status: status)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 10) {
+                    Text(report.childName)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(Color.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(1)
+                    Spacer(minLength: 8)
+                    if let status = report.incidentStatus {
+                        StatusBadgeView(status: status)
+                    }
                 }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(report.childName)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(Color.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let status = report.incidentStatus {
+                        StatusBadgeView(status: status)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let category = report.incidentCategory {
                 Text(category.displayTitle)
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 6)
                     .background(category.badgeColor.opacity(0.15))
                     .foregroundStyle(category.badgeColor)
                     .clipShape(Capsule())
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Text(report.reportedAt.ncFormattedDateTime())
                 .font(.caption)
                 .foregroundStyle(Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(LayoutConstants.horizontalPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .ncCardStyle()
     }
 }

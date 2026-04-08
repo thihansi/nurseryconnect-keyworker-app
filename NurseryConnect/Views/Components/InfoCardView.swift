@@ -34,6 +34,8 @@ struct InfoCardView: View {
                 Text(content)
                     .font(.subheadline)
                     .foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
             }
             Spacer(minLength: 0)
         }
