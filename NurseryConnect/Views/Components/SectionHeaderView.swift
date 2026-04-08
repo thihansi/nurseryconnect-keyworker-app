@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Title and optional subtitle stack for grouped content.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-22
+//  Created by Thihansi Gunawardena on 2026-03-22.
 //
 
 import SwiftUI

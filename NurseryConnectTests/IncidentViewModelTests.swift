@@ -3,8 +3,7 @@
 //  NurseryConnectTests
 //
 //  Purpose: Covers incident wizard validation and persistence rules.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-26
+//  Created by Thihansi Gunawardena on 2026-03-26.
 //
 
 import SwiftData

@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Tab shell with regulatory draft banner and shared view models.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-02
+//  Created by Thihansi Gunawardena on 2026-04-02.
 //
 
 import SwiftData

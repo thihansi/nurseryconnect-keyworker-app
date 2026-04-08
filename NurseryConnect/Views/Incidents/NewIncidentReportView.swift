@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Four-step incident wizard with body map and regulatory review.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-01
+//  Created by Thihansi Gunawardena on 2026-04-01.
 //
 
 import SwiftData

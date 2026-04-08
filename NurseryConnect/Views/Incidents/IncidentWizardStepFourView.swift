@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Wizard step 4 (review, regulatory notice, submit/draft actions).
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftUI

@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Transient payload assembled in the add-diary sheet before persistence.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-23
+//  Created by Thihansi Gunawardena on 2026-03-23.
 //
 
 import Foundation

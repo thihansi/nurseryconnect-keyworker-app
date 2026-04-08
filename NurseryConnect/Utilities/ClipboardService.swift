@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Copies plain text to the system pasteboard for incident export.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-24
+//  Created by Thihansi Gunawardena on 2026-03-24.
 //
 
 import UIKit

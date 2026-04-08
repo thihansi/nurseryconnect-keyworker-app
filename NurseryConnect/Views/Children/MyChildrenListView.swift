@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Assigned children list — Liquid Glass aesthetic; colours from Assets.xcassets.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftData

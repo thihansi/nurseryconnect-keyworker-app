@@ -4,8 +4,7 @@
 //
 //  Purpose: Incident category styling; brand colours come from the asset catalog
 //  (Swift-generated `Color` symbols — do not redeclare them here).
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-20
+//  Created by Thihansi Gunawardena on 2026-03-20.
 //
 
 import SwiftUI

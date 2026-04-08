@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Timeline row styling for a single diary entry.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-22
+//  Created by Thihansi Gunawardena on 2026-03-22.
 //
 
 import SwiftUI

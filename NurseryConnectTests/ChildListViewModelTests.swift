@@ -3,8 +3,7 @@
 //  NurseryConnectTests
 //
 //  Purpose: Covers child list loading and today-entry counts.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftData

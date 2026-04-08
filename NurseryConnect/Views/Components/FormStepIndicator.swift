@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Shows progress through a multi-step incident wizard.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-25
+//  Created by Thihansi Gunawardena on 2026-03-25.
 //
 
 import SwiftUI

@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Displays the child header panel including allergy and consent signals.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftUI

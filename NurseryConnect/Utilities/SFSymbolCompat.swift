@@ -4,8 +4,7 @@
 //
 //  Purpose: Resolves SF Symbol names across OS versions when glyph availability
 //           differs by release (e.g. camera-slash variants vs. fallback).
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-19
+//  Created by Thihansi Gunawardena on 2026-04-19.
 //
 
 import UIKit

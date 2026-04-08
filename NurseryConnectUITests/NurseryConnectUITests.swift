@@ -3,8 +3,7 @@
 //  NurseryConnectUITests
 //
 //  Purpose: High-level UI flows for diary capture and incident reporting.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-27
+//  Created by Thihansi Gunawardena on 2026-03-27.
 //
 
 import XCTest

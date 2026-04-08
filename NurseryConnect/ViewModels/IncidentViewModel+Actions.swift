@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Exposes workflow actions triggered from incident detail screens.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-16
+//  Created by Thihansi Gunawardena on 2026-04-16.
 //
 
 import Foundation
