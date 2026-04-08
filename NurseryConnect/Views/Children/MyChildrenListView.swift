@@ -58,9 +58,18 @@ struct MyChildrenListView: View {
     }
 
     private var filteredChildren: [Child] {
-        childListViewModel.children.filter { child in
-            child.matchesSearch(searchText) && matchesSelectedFilter(for: child)
-        }
+        childListViewModel.children
+            .filter { child in
+                child.matchesSearch(searchText) && matchesSelectedFilter(for: child)
+            }
+            .sorted { a, b in
+                let aPresent = childListViewModel.isCheckedIn(for: a.id)
+                let bPresent = childListViewModel.isCheckedIn(for: b.id)
+                if aPresent != bPresent {
+                    return aPresent
+                }
+                return a.displayName.localizedStandardCompare(b.displayName) == .orderedAscending
+            }
     }
 
     /// Time-of-day greeting for the roster hero (UK-style day boundaries).
@@ -838,7 +847,7 @@ private struct ChildSummaryCard: View {
 
     /// Solid capsule — matches allergy badge hierarchy; high contrast (white on orange).
     private var photoConsentPill: some View {
-        Label("No Photo Consent", systemImage: "camera.slash.fill")
+        Label("No Photo Consent", systemImage: SFSymbolCompat.noPhotoConsent)
             .font(.caption.weight(.bold))
             .foregroundStyle(.white)
             .multilineTextAlignment(.center)
