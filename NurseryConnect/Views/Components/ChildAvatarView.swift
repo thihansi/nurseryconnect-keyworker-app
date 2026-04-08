@@ -17,14 +17,22 @@ struct ChildAvatarView: View {
     let name: String
     /// Hex colour string from persistence.
     let colorHex: String
-    /// Diameter in points.
-    let size: CGFloat
+
+    /// Base diameter at default content size; scales with Dynamic Type.
+    @ScaledMetric(relativeTo: .body) private var diameter: CGFloat
+
+    init(name: String, colorHex: String, size: CGFloat = 56) {
+        self.name = name
+        self.colorHex = colorHex
+        _diameter = ScaledMetric(wrappedValue: size, relativeTo: .body)
+    }
 
     var body: some View {
         Text(name.ncInitials())
-            .font(.headline.weight(.semibold))
+            .font(.system(size: diameter * 0.38, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
-            .frame(width: size, height: size)
+            .minimumScaleFactor(0.85)
+            .frame(width: diameter, height: diameter)
             .background(Color.ncFromProfileHex(colorHex))
             .clipShape(Circle())
             .accessibilityLabel(Text("Avatar for \(name)"))
