@@ -23,7 +23,6 @@ struct ChildDiaryView: View {
 
     init(child: Child, initialSegment: Int = 0) {
         self.child = child
-        self.initialSegment = initialSegment
         let clamped = min(max(initialSegment, 0), 1)
         _selectedSegment = State(initialValue: clamped)
         _diaryViewModel = StateObject(wrappedValue: DiaryViewModel(childId: child.id))
