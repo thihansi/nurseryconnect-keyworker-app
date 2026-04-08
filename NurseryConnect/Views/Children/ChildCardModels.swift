@@ -15,13 +15,13 @@ enum ActivityType: Int, CaseIterable, Hashable, Sendable {
     case meal
     case sleep
     case nappy
-    case outdoorPlay
     case learningActivity
     case wellbeing
+    case notes
 
-    /// Left-to-right order on the roster card (learning before outdoor).
+    /// Left-to-right order: Meal, Sleep, Diaper, Activity, Mood, Notes.
     static let stripOrder: [ActivityType] = [
-        .meal, .sleep, .nappy, .learningActivity, .outdoorPlay, .wellbeing
+        .meal, .sleep, .nappy, .learningActivity, .wellbeing, .notes
     ]
 }
 
@@ -81,20 +81,21 @@ typealias ChildCardSnapshot = ChildCardProfile
 
 extension ActivityType {
     /// SF Symbol name, brand tint, and short label for UI.
+    /// Icon names and colours aligned with the redesigned PastelPillTile spec.
     var cardVisual: (icon: String, color: Color, label: String) {
         switch self {
         case .meal:
-            return ("fork.knife", .nurseryPeach, "Meal")
+            return ("fork.knife",                  Color(hex: "#FFB347"), "Meal")
         case .sleep:
-            return ("moon.zzz", .nurserySky, "Sleep")
+            return ("moon.zzz.fill",               Color(hex: "#7B8FD4"), "Sleep")
         case .nappy:
-            return ("drop.fill", .primaryTeal, "Nappy")
-        case .outdoorPlay:
-            return ("leaf.fill", .successGreen, "Outdoor")
+            return ("drop.fill",                   Color(hex: "#5CC8C8"), "Care")
         case .learningActivity:
-            return ("puzzlepiece.fill", .nurseryBlossom, "Activity")
+            return ("figure.play",                 Color(hex: "#FF7F7F"), "Activity")
         case .wellbeing:
-            return ("heart.text.square.fill", .warningAmber, "Mood")
+            return ("face.smiling.fill",           Color(hex: "#FFD166"), "Mood")
+        case .notes:
+            return ("pencil.and.list.clipboard",   Color(hex: "#A89BD4"), "Notes")
         }
     }
 }
