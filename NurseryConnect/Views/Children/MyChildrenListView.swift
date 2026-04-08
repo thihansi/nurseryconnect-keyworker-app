@@ -126,9 +126,7 @@ struct MyChildrenListView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .onAppear {
             incidentViewModel.updateStaleDraftBanner()
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.75).delay(0.1)) {
-                headerVisible = true
-            }
+            headerVisible = true
         }
         .sheet(isPresented: $isPresentingQuickLogPicker) {
             QuickLogChildPickerView(children: childListViewModel.children) { child in
@@ -150,35 +148,35 @@ struct MyChildrenListView: View {
         // Solid base
         Color.softBackground.ignoresSafeArea()
 
-        // Blossom orb — top-right
+        // Blossom orb — top-right (more saturated for iOS 18-style depth)
         Circle()
-            .fill(Color.nurseryBlossom.opacity(0.28))
+            .fill(Color.nurseryBlossom.opacity(0.50))
             .frame(width: 340, height: 340)
-            .blur(radius: 80)
+            .blur(radius: 72)
             .offset(x: 160, y: -280)
             .allowsHitTesting(false)
 
         // Primary brand orb — top-left
         Circle()
-            .fill(Color.primaryTeal.opacity(0.22))
+            .fill(Color.primaryTeal.opacity(0.42))
             .frame(width: 300, height: 300)
-            .blur(radius: 80)
+            .blur(radius: 72)
             .offset(x: -130, y: -200)
             .allowsHitTesting(false)
 
         // Sky orb — bottom
         Circle()
-            .fill(Color.nurserySky.opacity(0.20))
+            .fill(Color.nurserySky.opacity(0.38))
             .frame(width: 320, height: 320)
-            .blur(radius: 90)
+            .blur(radius: 80)
             .offset(x: 40, y: 500)
             .allowsHitTesting(false)
 
         // Mint accent — mid-right
         Circle()
-            .fill(Color.successGreen.opacity(0.15))
+            .fill(Color.successGreen.opacity(0.28))
             .frame(width: 200, height: 200)
-            .blur(radius: 60)
+            .blur(radius: 55)
             .offset(x: 160, y: 200)
             .allowsHitTesting(false)
     }
@@ -191,12 +189,16 @@ struct MyChildrenListView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 18)
-        .ncGlassCard(radius: MyChildrenListLayout.heroCardCornerRadius)
-        .shadow(color: Color.black.opacity(0.06), radius: 10, x: 0, y: 4)
-        .shadow(color: Color.primaryTeal.opacity(0.14), radius: 28, x: 0, y: 14)
-        .shadow(color: Color.nurseryBlossom.opacity(0.08), radius: 20, x: 0, y: 10)
-        .offset(y: headerVisible ? 0 : -14)
-        .opacity(headerVisible ? 1 : 0)
+        .background(
+            RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
+                .fill(Color.white.opacity(0.80))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
+                .stroke(Color.white.opacity(0.55), lineWidth: 1.5)
+        )
+        .shadow(color: Color.black.opacity(0.20), radius: 32, x: 0, y: 8)
+        .shadow(color: Color.primaryTeal.opacity(0.10), radius: 14, x: 0, y: 4)
         .padding(.top, MyChildrenListLayout.heroTopOverlap)
     }
 
@@ -245,19 +247,19 @@ struct MyChildrenListView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(Strings.ChildList.heroRosterEyebrow)
                 .font(.caption.weight(.bold))
-                .foregroundStyle(Color.textTertiary)
+                .foregroundStyle(Color(hex: "#555577"))
                 .tracking(1.1)
                 .textCase(.uppercase)
             Text(AppConstants.currentKeyworkerName)
                 .font(.system(.title3, design: .rounded).weight(.bold))
-                .foregroundStyle(Color.textPrimary)
+                .foregroundStyle(Color(hex: "#1C1C2E"))
                 .lineLimit(2)
                 .truncationMode(.tail)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
             Text("\(heroShiftGreeting) · \(Date().ncFormattedFullDayDate())")
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color(hex: "#3A3A5C"))
                 .fixedSize(horizontal: false, vertical: true)
             Group {
                 if childListViewModel.showUpdatedJustNow {
@@ -536,12 +538,7 @@ struct MyChildrenListView: View {
                         )
                     )
                     .frame(width: fabPulseSize, height: fabPulseSize)
-                    .scaleEffect(fabPulse ? 1.18 : 1.0)
-                    .opacity(fabPulse ? 0 : 0.55)
-                    .animation(
-                        .easeInOut(duration: 1.8).repeatForever(autoreverses: false),
-                        value: fabPulse
-                    )
+                    .opacity(0.55)
 
                 // Main button
                 Circle()
@@ -571,7 +568,6 @@ struct MyChildrenListView: View {
         .disabled(childListViewModel.children.isEmpty)
         .scaleEffect(childListViewModel.children.isEmpty ? 0.85 : 1.0)
         .animation(.spring(response: 0.35, dampingFraction: 0.65), value: childListViewModel.children.isEmpty)
-        .onAppear { fabPulse = true }
         .padding(.trailing, MyChildrenListLayout.fabTrailingPadding)
         .padding(.bottom, MyChildrenListLayout.fabBottomPadding)
     }
@@ -616,7 +612,7 @@ private struct FilterChip: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(isSelected ? accentColor : Color.textSecondary)
+                .foregroundStyle(isSelected ? accentColor : Color(hex: "#3A3A5C"))
                 .contentTransition(.numericText())
                 .animation(.easeInOut(duration: 0.22), value: title)
                 .fixedSize(horizontal: false, vertical: true)
@@ -655,19 +651,16 @@ private struct ChildSummaryCard: View {
     let isCheckedIn: Bool
     let latestEntry: DiaryEntry?
 
-    @State private var shimmerPhase: CGFloat = -1.0
+    // shimmerPhase removed — animations disabled
     @ScaledMetric(relativeTo: .body) private var avatarGlowSize: CGFloat = 68
     @ScaledMetric(relativeTo: .body) private var avatarRingSize: CGFloat = 64
     @ScaledMetric(relativeTo: .body) private var entryTypeIconFrame: CGFloat = 40
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                childCardTopWide
-                childCardTopStacked
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 18)
+            childCardTopRow
+                .padding(.horizontal, 16)
+                .padding(.vertical, 18)
 
             if isCheckedIn {
                 Divider()
@@ -676,33 +669,18 @@ private struct ChildSummaryCard: View {
                 activityMiniCard
             }
         }
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color.white.opacity(0.75))
+        )
         .overlay {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.28), Color.clear],
-                        startPoint: .topLeading,
-                        endPoint: .center
-                    )
-                )
+                .stroke(Color.white.opacity(0.40), lineWidth: 1.5)
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(cardBorderGradient, lineWidth: 1.2)
-        }
-        .overlay {
-            shimmerOverlay
-        }
-        .shadow(color: shadowTint, radius: 18, y: 8)
-        .shadow(color: Color.primaryTeal.opacity(0.10), radius: 6, y: 2)
+        .shadow(color: Color.black.opacity(0.20), radius: 32, x: 0, y: 8)
+        .shadow(color: shadowTint, radius: 8, y: 3)
         .overlay(alignment: .leading) {
             accentStripe
-        }
-        .onAppear {
-            withAnimation(.linear(duration: 2.6).repeatForever(autoreverses: false)) {
-                shimmerPhase = 1.2
-            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(accessibilitySummary))
@@ -712,12 +690,12 @@ private struct ChildSummaryCard: View {
         VStack(alignment: .leading, spacing: 5) {
             Text(child.displayName)
                 .font(.title3.weight(.heavy))
-                .foregroundStyle(Color.textPrimary)
+                .foregroundStyle(Color(hex: "#1C1C2E"))
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
             Text(ageSummary)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color(hex: "#3A3A5C"))
                 .fixedSize(horizontal: false, vertical: true)
             Label(child.roomName, systemImage: "door.right.hand.open")
                 .font(.caption.weight(.bold))
@@ -726,40 +704,30 @@ private struct ChildSummaryCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(todayCount == 1 ? "1 entry today" : "\(todayCount) entries today")
                 .font(.caption.weight(.medium))
-                .foregroundStyle(Color.textTertiary)
+                .foregroundStyle(Color(hex: "#555577"))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private var childCardTopWide: some View {
-        HStack(alignment: .center, spacing: 14) {
+    /// Single top-aligned row keeps the name aligned with the avatar even when multiple
+    /// trailing badges stack (e.g. Absent + No Photo Consent).
+    private var childCardTopRow: some View {
+        HStack(alignment: .top, spacing: 14) {
             avatarStack
             childNameMetaColumn
                 .layoutPriority(1)
-            Spacer(minLength: 8)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 6) {
                 statusColumn
             }
+            .fixedSize(horizontal: true, vertical: false)
         }
-    }
-
-    private var childCardTopStacked: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 14) {
-                avatarStack
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 6) {
-                    statusColumn
-                }
-            }
-            childNameMetaColumn
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var accessibilitySummary: String {
         let allergy = child.allergies.isEmpty ? "" : ", has allergy recorded"
-        return "\(child.displayName), \(ageSummary), \(isCheckedIn ? "checked in" : "absent"), \(todayCount) diary entries today\(allergy)"
+        let photo = child.hasPhotographyConsent ? "" : ", photography consent not given"
+        return "\(child.displayName), \(ageSummary), \(isCheckedIn ? "checked in" : "absent"), \(todayCount) diary entries today\(allergy)\(photo)"
     }
 
     // MARK: Avatar Stack
@@ -825,27 +793,33 @@ private struct ChildSummaryCard: View {
                 accessibilityLabel: "Checked in, no allergies"
             )
         } else {
-            pillView(
-                icon: "exclamationmark.triangle.fill",
-                label: "Allergy",
-                fg: Color.alertRed,
-                bg: Color.alertRed.opacity(0.14),
-                border: Color.alertRed.opacity(0.50),
-                accessibilityLabel: "Allergy alert: \(child.allergies.joined(separator: ", "))"
-            )
+            allergyBadge
+                .accessibilityLabel("Allergy alert: \(child.allergies.joined(separator: ", "))")
         }
     }
 
-    private var photoConsentPill: some View {
-        Label("No Photo Consent", systemImage: "camera.slash.fill")
+    /// Fully opaque red allergy badge — no glass effect.
+    private var allergyBadge: some View {
+        Label("Allergy", systemImage: "exclamationmark.triangle.fill")
             .font(.caption.weight(.bold))
-            .foregroundStyle(Color.warningAmber)
+            .foregroundStyle(.white)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 11)
             .padding(.vertical, 7)
-            .background(Color.warningAmber.opacity(0.14), in: Capsule())
-            .overlay(Capsule().stroke(Color.warningAmber.opacity(0.45), lineWidth: 1))
+            .background(Color(hex: "#FF3B30"), in: Capsule())
+    }
+
+    /// Solid capsule — matches allergy badge hierarchy; high contrast (white on orange).
+    private var photoConsentPill: some View {
+        Label("No Photo Consent", systemImage: "camera.slash.fill")
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .background(Color(hex: "#FF9500"), in: Capsule())
             .accessibilityLabel(Strings.A11y.photographyConsentNotGiven)
     }
 
@@ -925,7 +899,7 @@ private struct ChildSummaryCard: View {
                 .foregroundStyle(Color.primaryTeal)
             Text("LATEST ACTIVITY")
                 .font(.caption2.weight(.heavy))
-                .foregroundStyle(Color.textTertiary)
+                .foregroundStyle(Color(hex: "#555577"))
                 .kerning(0.8)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -935,7 +909,7 @@ private struct ChildSummaryCard: View {
         HStack(spacing: 8) {
             Text(entry.timestamp.ncFormattedShortTime())
                 .font(.headline.weight(.bold))
-                .foregroundStyle(Color.textPrimary)
+                .foregroundStyle(Color(hex: "#1C1C2E"))
                 .monospacedDigit()
             TimestampComplianceInfoButton()
         }
@@ -971,13 +945,13 @@ private struct ChildSummaryCard: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(entry.entryType?.displayTitle ?? "Update")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(Color.textTertiary)
+                .foregroundStyle(Color(hex: "#555577"))
                 .textCase(.uppercase)
                 .kerning(0.5)
                 .fixedSize(horizontal: false, vertical: true)
             Text(entry.details.isEmpty ? "No notes added" : entry.details)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textPrimary)
+                .foregroundStyle(Color(hex: "#1C1C2E"))
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
         }
@@ -998,7 +972,7 @@ private struct ChildSummaryCard: View {
     }
 
     private var activity_bgFill: some ShapeStyle {
-        AnyShapeStyle(Color.white.opacity(0.25))
+        AnyShapeStyle(Color.white.opacity(0.45))
     }
 
     private func miniStat(icon: String, label: String, value: String, color: Color) -> some View {
@@ -1009,11 +983,11 @@ private struct ChildSummaryCard: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(label.uppercased())
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(Color.textTertiary)
+                    .foregroundStyle(Color(hex: "#555577"))
                     .kerning(0.4)
                 Text(value)
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Color.textPrimary)
+                    .foregroundStyle(Color(hex: "#1C1C2E"))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1034,21 +1008,7 @@ private struct ChildSummaryCard: View {
             .padding(.leading, 5)
     }
 
-    // MARK: Shimmer Overlay
-    private var shimmerOverlay: some View {
-        RoundedRectangle(cornerRadius: 24, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [Color.clear, Color.white.opacity(0.22), Color.clear],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-            )
-            .scaleEffect(x: 1.8)
-            .offset(x: shimmerPhase * 240)
-            .blendMode(.screen)
-            .mask(RoundedRectangle(cornerRadius: 24, style: .continuous))
-    }
+    // Shimmer overlay removed — all animations disabled per design spec.
 
     // MARK: Computed styling
     private var ageSummary: String {
