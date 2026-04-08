@@ -14,6 +14,7 @@ import SwiftUI
 /// Step 2 of the incident wizard: captures incident details and witnesses.
 struct IncidentWizardStepTwoView: View {
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
+    @ScaledMetric(relativeTo: .body) private var textEditorMinHeight: CGFloat = 120
 
     var body: some View {
         ScrollView {
@@ -21,7 +22,7 @@ struct IncidentWizardStepTwoView: View {
                 Text("Description")
                     .font(.headline.weight(.semibold))
                 TextEditor(text: $incidentViewModel.incidentDescription)
-                    .frame(minHeight: 120)
+                    .frame(minHeight: textEditorMinHeight)
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(Color.textSecondary.opacity(0.2))
@@ -30,7 +31,7 @@ struct IncidentWizardStepTwoView: View {
                 Text("Immediate action taken")
                     .font(.headline.weight(.semibold))
                 TextEditor(text: $incidentViewModel.immediateActionTaken)
-                    .frame(minHeight: 120)
+                    .frame(minHeight: textEditorMinHeight)
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(Color.textSecondary.opacity(0.2))

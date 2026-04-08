@@ -42,11 +42,22 @@ struct IncidentWizardStepOneView: View {
                 TextField("Location (e.g. Garden area)", text: $incidentViewModel.incidentLocation)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("IncidentLocationField")
-                HStack {
-                    Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
-                        .font(.caption)
-                        .foregroundStyle(Color.textSecondary)
-                    TimestampComplianceInfoButton()
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
+                            .font(.caption)
+                            .foregroundStyle(Color.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        TimestampComplianceInfoButton()
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
+                            .font(.caption)
+                            .foregroundStyle(Color.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        TimestampComplianceInfoButton()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
             }
         }

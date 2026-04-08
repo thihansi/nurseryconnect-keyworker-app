@@ -60,6 +60,7 @@ private struct IncidentStatusStepRow: View {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

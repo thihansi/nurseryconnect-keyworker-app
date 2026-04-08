@@ -73,13 +73,17 @@ struct NewIncidentReportView: View {
                 incidentViewModel.backStep()
             }
             .disabled(incidentViewModel.wizardStep == 0)
+            .frame(minHeight: LayoutConstants.minimumTapTarget)
+
             Spacer()
+
             if incidentViewModel.wizardStep < totalSteps - 1 {
                 Button("Next") {
                     incidentViewModel.advanceStep(totalSteps: totalSteps)
                 }
                 .disabled(!incidentViewModel.canAdvanceFromCurrentStep())
                 .accessibilityIdentifier("IncidentWizardNext")
+                .frame(minHeight: LayoutConstants.minimumTapTarget)
             }
         }
         .padding(.bottom, 12)

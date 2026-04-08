@@ -35,8 +35,12 @@ struct IncidentListView: View {
                 } label: {
                     Text("Report New Incident")
                         .font(.headline.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
-                        .padding()
+                        .padding(.vertical, 14)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: LayoutConstants.minimumTapTarget)
                         .background(Color.primaryTeal)
                         .foregroundStyle(Color.white)
                         .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))

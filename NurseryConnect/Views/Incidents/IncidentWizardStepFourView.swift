@@ -72,13 +72,21 @@ struct IncidentWizardStepFourView: View {
 
     private var regulatoryNotice: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("⚠️ Regulatory Notice")
-                .font(.headline.weight(.semibold))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Color.warningAmber)
+                    .accessibilityHidden(true)
+                Text("Regulatory Notice")
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(
                 "Under EYFS statutory requirements, parents must be notified of all incidents on the same day. Submitting this report will flag it for manager review and trigger parent notification."
             )
             .font(.subheadline)
             .foregroundStyle(Color.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding()
         .background(Color.warningAmber.opacity(0.15))
@@ -91,9 +99,11 @@ struct IncidentWizardStepFourView: View {
             Text(title)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             Text(text)
                 .font(.body)
                 .foregroundStyle(Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()

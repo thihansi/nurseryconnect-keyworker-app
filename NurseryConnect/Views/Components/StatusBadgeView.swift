@@ -19,8 +19,10 @@ struct StatusBadgeView: View {
     var body: some View {
         Text(status.displayTitle)
             .font(.caption.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(.vertical, 6)
             .background(backgroundColor.opacity(0.15))
             .foregroundStyle(backgroundColor)
             .clipShape(Capsule())
