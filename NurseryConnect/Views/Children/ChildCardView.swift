@@ -17,8 +17,9 @@ private enum ChildCardMetrics {
     static let accentCorner: CGFloat = 2
     static let avatarSize: CGFloat = 48
     static let avatarInitialSize: CGFloat = 20
-    static let capsuleSize: CGFloat = 44
+    static let capsuleSize: CGFloat = 48
     static let capsuleCorner: CGFloat = 10
+    static let capsuleIconSize: CGFloat = 17
     static let stripSpacing: CGFloat = 6
     static let badgeHPadding: CGFloat = 4
     static let badgeVPadding: CGFloat = 6
@@ -26,6 +27,25 @@ private enum ChildCardMetrics {
     static let shadowRadius: CGFloat = 8
     static let shadowYOffset: CGFloat = 2
     static let absentStripSaturation: CGFloat = 0.3
+    static let zoneVerticalSpacing: CGFloat = 12
+    static let stripLabelTopSpacing: CGFloat = 8
+    static let footerIconSpacing: CGFloat = 6
+    static let absentOverlayCornerRadius: CGFloat = 14
+    static let nameFontSize: CGFloat = 17
+    static let metaFontSize: CGFloat = 13
+    static let topRowSpacing: CGFloat = 12
+    static let metaLineSpacing: CGFloat = 4
+    static let badgeStackSpacing: CGFloat = 4
+    static let cardStrokeWidth: CGFloat = 1
+    static let cardFillOpacity: CGFloat = 0.78
+    static let cardStrokeOpacity: CGFloat = 0.42
+    static let absentPlaceholderFillOpacity: CGFloat = 0.92
+    static let countBadgePadding: CGFloat = 4
+    static let countBadgeOffset: CGFloat = 4
+    static let previewStackSpacing: CGFloat = 16
+    static let nameLineLimit = 2
+    static let roomLineLimit = 2
+    static let roomMinimumScale: CGFloat = 0.85
 }
 
 // MARK: - Presentation (derived state — kept out of `body`)
@@ -67,7 +87,7 @@ struct ChildCardView: View {
 
     var body: some View {
         let p = presentation
-        HStack(alignment: .stretch, spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
             accentBar
             mainColumn(presentation: p)
         }
@@ -87,6 +107,7 @@ struct ChildCardView: View {
         RoundedRectangle(cornerRadius: ChildCardMetrics.accentCorner, style: .continuous)
             .fill(accentStripeColor)
             .frame(width: ChildCardMetrics.accentWidth)
+            .frame(maxHeight: .infinity)
     }
 
     private var accentStripeColor: Color {
@@ -95,15 +116,15 @@ struct ChildCardView: View {
 
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: ChildCardMetrics.cornerRadius, style: .continuous)
-            .fill(Color.white.opacity(0.78))
+            .fill(Color.white.opacity(ChildCardMetrics.cardFillOpacity))
             .overlay {
                 RoundedRectangle(cornerRadius: ChildCardMetrics.cornerRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.42), lineWidth: 1)
+                    .stroke(Color.white.opacity(ChildCardMetrics.cardStrokeOpacity), lineWidth: ChildCardMetrics.cardStrokeWidth)
             }
     }
 
     private func mainColumn(presentation p: ChildCardPresentation) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: ChildCardMetrics.zoneVerticalSpacing) {
             topRow
             activityZone(presentation: p)
             footerRow(presentation: p)
@@ -112,22 +133,26 @@ struct ChildCardView: View {
     }
 
     private var topRow: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: ChildCardMetrics.topRowSpacing) {
             CircleAvatarView(name: profile.name, fillColor: profile.avatarColor)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: ChildCardMetrics.metaLineSpacing) {
                 Text(profile.name)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: ChildCardMetrics.nameFontSize, weight: .semibold))
                     .foregroundStyle(Color.textPrimary)
+                    .lineLimit(ChildCardMetrics.nameLineLimit)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: ChildCardMetrics.metaLineSpacing) {
                     Text("\(profile.ageYears)y \(profile.ageMonths)m")
                     Image(systemName: "building.2")
                         .font(.caption.weight(.semibold))
                     Text(profile.roomName)
+                        .lineLimit(ChildCardMetrics.roomLineLimit)
+                        .minimumScaleFactor(ChildCardMetrics.roomMinimumScale)
                 }
-                .font(.system(size: 13))
+                .font(.system(size: ChildCardMetrics.metaFontSize))
                 .foregroundStyle(Color.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -138,7 +163,7 @@ struct ChildCardView: View {
     }
 
     private var badgeColumn: some View {
-        VStack(alignment: .trailing, spacing: 4) {
+        VStack(alignment: .trailing, spacing: ChildCardMetrics.badgeStackSpacing) {
             if profile.hasAllergy {
                 BadgePill(icon: "exclamationmark.triangle.fill", text: "Allergy", color: Color.alertRed)
             }
@@ -160,34 +185,42 @@ struct ChildCardView: View {
             if profile.isPresent {
                 presentActivityStrip(completedCount: p.completedActivityCount)
             } else {
-                absentActivityStrip(completedCount: p.completedActivityCount)
+                absentActivityPlaceholderStrip
             }
         }
         .animation(.spring(), value: profile.isPresent)
     }
 
     private func presentActivityStrip(completedCount: Int) -> some View {
-        let activities = profile.activities
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: ChildCardMetrics.stripLabelTopSpacing) {
             HStack(spacing: ChildCardMetrics.stripSpacing) {
-                ForEach(activities, id: \.type) { activity in
-                    ActivityIconCapsule(activity: activity)
+                ForEach(ActivityType.stripOrder, id: \.self) { type in
+                    ActivityIconCapsule(
+                        activity: profile.activities.first(where: { $0.type == type })
+                            ?? DailyActivity(type: type, count: 0, isCompleted: false, lastLoggedAt: nil)
+                    )
                 }
             }
             Text("\(completedCount) / 6 today")
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(Color.textSecondary)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
         }
     }
 
-    private func absentActivityStrip(completedCount: Int) -> some View {
+    /// Grey placeholder strip when absent — does not instantiate the present-child capsule row.
+    private var absentActivityPlaceholderStrip: some View {
         ZStack {
-            presentActivityStrip(completedCount: completedCount)
-                .saturation(ChildCardMetrics.absentStripSaturation)
-                .allowsHitTesting(false)
+            HStack(spacing: ChildCardMetrics.stripSpacing) {
+                ForEach(0 ..< 6, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: ChildCardMetrics.capsuleCorner, style: .continuous)
+                        .fill(Color(.systemGray6))
+                        .frame(width: ChildCardMetrics.capsuleSize, height: ChildCardMetrics.capsuleSize)
+                }
+            }
+            .saturation(ChildCardMetrics.absentStripSaturation)
 
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.softBackground.opacity(0.92))
+            RoundedRectangle(cornerRadius: ChildCardMetrics.absentOverlayCornerRadius, style: .continuous)
+                .fill(Color.softBackground.opacity(ChildCardMetrics.absentPlaceholderFillOpacity))
 
             Text("Absent Today")
                 .font(.subheadline.weight(.semibold))
@@ -200,18 +233,16 @@ struct ChildCardView: View {
     private func footerRow(presentation p: ChildCardPresentation) -> some View {
         if profile.isPresent, let last = p.lastCompletedCareActivity {
             let cfg = last.type.cardVisual
-            HStack(spacing: 6) {
+            HStack(spacing: ChildCardMetrics.footerIconSpacing) {
                 Image(systemName: cfg.icon)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.textSecondary)
                 Text(cfg.label)
                 Text("·")
                 if let ts = last.lastLoggedAt {
                     Text(relativeTimeString(from: ts))
                 }
             }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(Color.textSecondary)
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 }
@@ -276,17 +307,17 @@ private struct ActivityIconCapsule: View {
                 .frame(width: ChildCardMetrics.capsuleSize, height: ChildCardMetrics.capsuleSize)
 
             Image(systemName: config.icon)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: ChildCardMetrics.capsuleIconSize, weight: .semibold))
                 .foregroundStyle(activity.isCompleted ? config.color : Color(.systemGray3))
 
             if activity.count > 1 {
                 Text("\(activity.count)")
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.white)
-                    .padding(4)
+                    .padding(ChildCardMetrics.countBadgePadding)
                     .background(config.color)
                     .clipShape(Circle())
-                    .offset(x: 4, y: -4)
+                    .offset(x: ChildCardMetrics.countBadgeOffset, y: -ChildCardMetrics.countBadgeOffset)
             }
         }
         .accessibilityLabel(Text("\(config.label), \(activity.isCompleted ? "logged" : "not logged"), count \(activity.count)"))
@@ -295,15 +326,27 @@ private struct ActivityIconCapsule: View {
 
 // MARK: - Preview
 
-#Preview("Child cards") {
-    ScrollView {
-        VStack(spacing: 16) {
-            ChildCardView(profile: ChildCardProfile.previewChenuli)
-            ChildCardView(profile: ChildCardProfile.previewDinara)
+private struct ChildCardPreviewGallery: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: ChildCardMetrics.previewStackSpacing) {
+                ChildCardView(profile: ChildCardProfile.previewChenuli)
+                ChildCardView(profile: ChildCardProfile.previewDinara)
+            }
+            .padding()
         }
-        .padding()
+        .background(Color.softBackground.ignoresSafeArea())
     }
-    .background(Color.softBackground.ignoresSafeArea())
+}
+
+#Preview("Light") {
+    ChildCardPreviewGallery()
+        .preferredColorScheme(.light)
+}
+
+#Preview("Dark") {
+    ChildCardPreviewGallery()
+        .preferredColorScheme(.dark)
 }
 
 private extension ChildCardProfile {
@@ -312,8 +355,8 @@ private extension ChildCardProfile {
         let meal = DailyActivity(type: .meal, count: 1, isCompleted: true, lastLoggedAt: Date().addingTimeInterval(-600))
         let sleep = DailyActivity(type: .sleep, count: 1, isCompleted: true, lastLoggedAt: Date().addingTimeInterval(-3600))
         let nappy = DailyActivity(type: .nappy, count: 2, isCompleted: true, lastLoggedAt: Date().addingTimeInterval(-7200))
-        let outdoor = DailyActivity(type: .outdoorPlay, count: 1, isCompleted: true, lastLoggedAt: Date().addingTimeInterval(-9000))
         let learning = DailyActivity(type: .learningActivity, count: 0, isCompleted: false, lastLoggedAt: nil)
+        let outdoor = DailyActivity(type: .outdoorPlay, count: 1, isCompleted: true, lastLoggedAt: Date().addingTimeInterval(-9000))
         let wellbeing = DailyActivity(type: .wellbeing, count: 0, isCompleted: false, lastLoggedAt: nil)
         return ChildCardProfile(
             id: id,
@@ -321,12 +364,12 @@ private extension ChildCardProfile {
             ageYears: 3,
             ageMonths: 8,
             roomName: "Rainbow Room",
-            avatarColor: Color.ncFromProfileHex("#B8A4E8"),
+            avatarColor: Color.nurseryBlossom,
             isPresent: true,
             hasAllergy: true,
             hasPhotoConsent: true,
             hasActiveIncident: false,
-            activities: [meal, sleep, nappy, outdoor, learning, wellbeing]
+            activities: [meal, sleep, nappy, learning, outdoor, wellbeing]
         )
     }
 
@@ -334,8 +377,8 @@ private extension ChildCardProfile {
         let meal = DailyActivity(type: .meal, count: 0, isCompleted: false, lastLoggedAt: nil)
         let sleep = DailyActivity(type: .sleep, count: 0, isCompleted: false, lastLoggedAt: nil)
         let nappy = DailyActivity(type: .nappy, count: 0, isCompleted: false, lastLoggedAt: nil)
-        let outdoor = DailyActivity(type: .outdoorPlay, count: 0, isCompleted: false, lastLoggedAt: nil)
         let learning = DailyActivity(type: .learningActivity, count: 0, isCompleted: false, lastLoggedAt: nil)
+        let outdoor = DailyActivity(type: .outdoorPlay, count: 0, isCompleted: false, lastLoggedAt: nil)
         let wellbeing = DailyActivity(type: .wellbeing, count: 0, isCompleted: false, lastLoggedAt: nil)
         return ChildCardProfile(
             id: UUID(),
@@ -343,12 +386,12 @@ private extension ChildCardProfile {
             ageYears: 4,
             ageMonths: 2,
             roomName: "Sunshine Room",
-            avatarColor: Color.ncFromProfileHex("#7EC8E3"),
+            avatarColor: Color.nurserySky,
             isPresent: false,
             hasAllergy: false,
             hasPhotoConsent: false,
             hasActiveIncident: false,
-            activities: [meal, sleep, nappy, outdoor, learning, wellbeing]
+            activities: [meal, sleep, nappy, learning, outdoor, wellbeing]
         )
     }
 
