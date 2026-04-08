@@ -234,7 +234,7 @@ final class ChildListViewModel: ObservableObject {
     }
 
     /// Maps persisted diary categories to roster strip slots.
-    /// Outdoor play uses `physicalDevelopment` as a pragmatic signal until a dedicated outdoor type exists.
+    /// All `activity` entries (including physical/outdoor-tagged) roll up to the Activity tile.
     private static func mapDiaryEntryToActivityType(_ entry: DiaryEntry) -> ActivityType? {
         guard let type = entry.entryType else {
             return nil
@@ -248,12 +248,11 @@ final class ChildListViewModel: ObservableObject {
             return .nappy
         case .wellbeing:
             return .wellbeing
+        case .milestone:
+            return .notes
         case .activity:
-            if entry.eyfsArea == .physicalDevelopment {
-                return .outdoorPlay
-            }
             return .learningActivity
-        case .milestone, .arrival, .departure:
+        case .arrival, .departure:
             return nil
         }
     }
