@@ -53,6 +53,7 @@ struct ChildDiaryView: View {
         .background(Color.softBackground)
         .navigationTitle(child.preferredName)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         .onAppear {
             diaryViewModel.bind(modelContext: modelContext)
             reloadEntries()

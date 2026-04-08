@@ -4,7 +4,7 @@
 //
 //  Purpose: User-visible copy grouped by screen for localization-friendly access.
 //  Author: Thihansi Gunawardena
-//  Date: 2026-04-19
+//  Date: 2026-04-08
 //
 
 import Foundation
@@ -16,6 +16,13 @@ enum Strings {
     // MARK: ChildList
     enum ChildList {
         static let navigationTitle = "My Children"
+        /// Small caps label above the practitioner name on the roster hero card.
+        static let heroRosterEyebrow = "Your roster"
+        static let heroGreetingMorning = "Good morning"
+        static let heroGreetingAfternoon = "Good afternoon"
+        static let heroGreetingEvening = "Good evening"
+        /// Overnight / very early hours before morning greeting window.
+        static let heroGreetingNight = "Hello"
         static let searchPlaceholder = "Search children…"
         static let complianceFooter = "Viewing assigned children only · UK GDPR Data Minimisation"
         static let unsubmittedIncidentTitle = "Unsubmitted Incident"
