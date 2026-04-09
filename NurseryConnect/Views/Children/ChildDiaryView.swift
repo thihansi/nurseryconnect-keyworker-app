@@ -18,19 +18,20 @@ struct ChildDiaryView: View {
         static let fabSize: CGFloat = 56
         static let fabTrailingPadding: CGFloat = 20
         static let fabBottomPadding: CGFloat = 124
-        static let scrollBottomInset: CGFloat = 150
+        static let scrollBottomInset: CGFloat = 180
     }
 
     /// Child profile shown by the screen.
     let child: Child
-    /// Optional initial tab index supplied by navigation.
-    let initialSegment: Int
 
     @Environment(\.modelContext) private var modelContext
     @StateObject private var viewModel: DiaryViewModel
     @State private var selectedTab: DiaryTab
     @State private var scrollOffset: CGFloat = 0
     @State private var showAddEntrySheet = false
+    @State private var selectedEntryForSheet: DiaryEntry?
+    @State private var showParentSummaryAlert = false
+    @State private var fabPulse = false
 
     /// Creates the diary screen for a child.
     /// - Parameters:
@@ -38,7 +39,6 @@ struct ChildDiaryView: View {
     ///   - initialSegment: Optional incoming segment index (`0` diary, `1` profile).
     init(child: Child, initialSegment: Int = 0) {
         self.child = child
-        self.initialSegment = initialSegment
         _viewModel = StateObject(wrappedValue: DiaryViewModel(childId: child.id))
         _selectedTab = State(initialValue: initialSegment == 1 ? .profile : .todaysDiary)
     }
@@ -66,9 +66,17 @@ struct ChildDiaryView: View {
             }
 
             VStack(spacing: 0) {
-                CollapsingChildHeaderView(child: child, scrollOffset: scrollOffset)
-                    .padding(.horizontal, LayoutConstants.horizontalPadding)
-                    .padding(.top, 8)
+                ZStack(alignment: .topTrailing) {
+                    CollapsingChildHeaderView(child: child, scrollOffset: scrollOffset)
+                    DayProgressRing(
+                        completedCount: viewModel.completedEntries.count,
+                        totalCount: viewModel.entries.count,
+                        progress: viewModel.progressFraction
+                    )
+                    .padding(10)
+                }
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+                .padding(.top, 8)
                 Spacer(minLength: 0)
             }
 
@@ -84,8 +92,31 @@ struct ChildDiaryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         .onAppear(perform: refreshEntries)
+        .onAppear {
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.72).repeatForever(autoreverses: true)) {
+                fabPulse = true
+            }
+        }
         .sheet(isPresented: $showAddEntrySheet, onDismiss: refreshEntries) {
             AddDiaryEntryView(modelContext: modelContext, child: child, initialType: .activity)
+        }
+        .sheet(item: $selectedEntryForSheet) { entry in
+            TaskEntrySheet(
+                entry: entry,
+                onSaveAndComplete: {
+                    viewModel.markComplete(entryId: entry.id)
+                    viewModel.refreshEntries()
+                },
+                onSaveOnly: {
+                    viewModel.updateNotes(entryId: entry.id, notes: entry.notes)
+                    viewModel.refreshEntries()
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .alert("Summary sent to parent.", isPresented: $showParentSummaryAlert) {
+            Button("OK", role: .cancel) {}
         }
     }
 
@@ -95,8 +126,36 @@ struct ChildDiaryView: View {
         switch selectedTab {
         case .todaysDiary:
             VStack(spacing: 16) {
-                DiaryDashboardStripView(entries: viewModel.entries, child: child)
-                DiaryEntryListView(entries: viewModel.entries)
+                MoodTimelineCard(mood: viewModel.currentMood) { emoji in
+                    viewModel.recordMoodCheckIn(emoji: emoji)
+                }
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+
+                ScheduledTaskCardStack(
+                    pendingEntries: viewModel.pendingEntries,
+                    completedEntries: viewModel.completedEntries,
+                    newEntryAnimationToken: viewModel.entries.count,
+                    onPromote: { viewModel.promoteEntryToTop($0) },
+                    onMarkComplete: { viewModel.markComplete(entryId: $0) },
+                    onMarkPending: { viewModel.markPending(entryId: $0) },
+                    onUpdateNotes: { id, notes in viewModel.updateNotes(entryId: id, notes: notes) },
+                    onDelete: { viewModel.deleteEntry(entryId: $0) },
+                    onAddNote: { viewModel.appendAutoNote(entryId: $0) },
+                    onEdit: { _ in showAddEntrySheet = true },
+                    onOpenEntry: { entry in selectedEntryForSheet = entry }
+                )
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+
+                Button {
+                    showParentSummaryAlert = true
+                } label: {
+                    Text("Send Parent Summary")
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(Color.primaryTeal, in: Capsule())
+                }
+                .buttonStyle(.plain)
                     .padding(.horizontal, LayoutConstants.horizontalPadding)
             }
         case .profile:
@@ -113,6 +172,8 @@ struct ChildDiaryView: View {
                     .fill(Color.primaryTeal.opacity(0.30))
                     .frame(width: Layout.fabSize, height: Layout.fabSize)
                     .blur(radius: 12)
+                    .scaleEffect(fabPulse ? 1.35 : 0.9)
+                    .opacity(fabPulse ? 0.14 : 0.34)
                 Circle()
                     .fill(Color.primaryTeal)
                     .frame(width: Layout.fabSize, height: Layout.fabSize)

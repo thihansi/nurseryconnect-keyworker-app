@@ -30,13 +30,13 @@ struct AddDiaryEntryDynamicForm: View {
                 DiarySleepFieldsView(draft: $draft, validation: validation, showValidation: showValidation)
             case .meal:
                 DiaryMealFieldsView(draft: $draft, validation: validation, showValidation: showValidation, child: child)
-            case .nappy:
+            case .nappy, .nappyChange:
                 DiaryNappyFieldsView(draft: $draft, validation: validation, showValidation: showValidation)
-            case .wellbeing:
+            case .wellbeing, .moodCheckIn:
                 DiaryWellbeingFieldsView(draft: $draft, validation: validation, showValidation: showValidation)
             case .milestone:
                 DiaryMilestoneFieldsView(draft: $draft, validation: validation, showValidation: showValidation)
-            case .departure, .arrival:
+            case .departure, .arrival, .incident:
                 DiaryArrivalDepartureFieldsView(draft: $draft, validation: validation, showValidation: showValidation)
             }
         }

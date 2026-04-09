@@ -8,24 +8,6 @@
 
 import Foundation
 
-// MARK: - DiaryEntryType
-
-extension DiaryEntryType {
-    /// Short title for lists and pickers.
-    var displayTitle: String {
-        switch self {
-        case .activity: return "Activity"
-        case .sleep: return "Sleep"
-        case .meal: return "Meal"
-        case .nappy: return "Nappy"
-        case .wellbeing: return "Wellbeing"
-        case .milestone: return "Milestone"
-        case .departure: return "Departure"
-        case .arrival: return "Arrival"
-        }
-    }
-}
-
 // MARK: - EYFSArea
 
 extension EYFSArea {

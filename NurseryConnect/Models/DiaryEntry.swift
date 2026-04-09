@@ -24,6 +24,14 @@ final class DiaryEntry {
     var entryTypeRaw: String
     /// Free-text summary or primary notes.
     var details: String
+    /// Optional short title displayed in schedule cards.
+    var title: String
+    /// Optional long-form notes editable by keyworkers.
+    var notes: String
+    /// Whether the task has been completed.
+    var isCompleted: Bool
+    /// Completion timestamp when marked complete.
+    var completedAt: Date?
     /// Optional EYFS area raw value.
     var eyfsAreaRaw: String?
     /// Optional mood raw value.
@@ -52,6 +60,10 @@ final class DiaryEntry {
     ///   - timestamp: Capture time.
     ///   - entryTypeRaw: Type string.
     ///   - details: Main text.
+    ///   - title: Optional display title.
+    ///   - notes: Optional notes body.
+    ///   - isCompleted: Completion flag.
+    ///   - completedAt: Completion timestamp.
     ///   - eyfsAreaRaw: Optional EYFS tag.
     ///   - moodRatingRaw: Optional mood.
     ///   - mealSlotRaw: Meal slot.
@@ -68,6 +80,10 @@ final class DiaryEntry {
         timestamp: Date,
         entryTypeRaw: String,
         details: String,
+        title: String = "",
+        notes: String = "",
+        isCompleted: Bool = false,
+        completedAt: Date? = nil,
         eyfsAreaRaw: String? = nil,
         moodRatingRaw: String? = nil,
         mealSlotRaw: String? = nil,
@@ -84,6 +100,10 @@ final class DiaryEntry {
         self.timestamp = timestamp
         self.entryTypeRaw = entryTypeRaw
         self.details = details
+        self.title = title
+        self.notes = notes
+        self.isCompleted = isCompleted
+        self.completedAt = completedAt
         self.eyfsAreaRaw = eyfsAreaRaw
         self.moodRatingRaw = moodRatingRaw
         self.mealSlotRaw = mealSlotRaw

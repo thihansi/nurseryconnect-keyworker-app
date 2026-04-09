@@ -228,7 +228,7 @@ struct MyChildrenListView: View {
 
     private var heroHeaderCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("YOUR ROSTER")
+            Text(Strings.ChildList.heroRosterEyebrow.uppercased())
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(Color(hex: "#A898FF"))
                 .tracking(2.2)
