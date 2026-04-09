@@ -12,6 +12,14 @@ import SwiftUI
 
 /// Diary and profile screen for a single child.
 struct ChildDiaryView: View {
+    /// Bottom clearance so diary controls stay above the root floating tab bar.
+    private enum Layout {
+        static let fabSize: CGFloat = 56
+        static let fabTrailingPadding: CGFloat = 20
+        static let fabBottomPadding: CGFloat = 124
+        static let scrollBottomInset: CGFloat = 150
+    }
+
     /// Child profile shown by the screen.
     let child: Child
     /// Optional initial tab index supplied by navigation.
@@ -48,7 +56,7 @@ struct ChildDiaryView: View {
                     contentView
                 }
                 .padding(.top, 8)
-                .padding(.bottom, 110)
+                .padding(.bottom, Layout.scrollBottomInset)
             }
             .coordinateSpace(name: "scroll")
             .background(Color.softBackground)
@@ -65,7 +73,10 @@ struct ChildDiaryView: View {
 
             VStack {
                 Spacer(minLength: 0)
-                addEntryButton
+                HStack {
+                    Spacer(minLength: 0)
+                    addEntryButton
+                }
             }
         }
         .navigationTitle(child.preferredName)
@@ -96,15 +107,27 @@ struct ChildDiaryView: View {
     /// Floating add-entry button anchored above the tab bar.
     private var addEntryButton: some View {
         Button(action: { showAddEntrySheet = true }) {
-            Text("+ Add Entry")
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(Color.white)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Color.primaryTeal, in: Capsule())
-                .shadow(color: Color.primaryTeal.opacity(0.45), radius: 12, x: 0, y: 6)
+            ZStack {
+                Circle()
+                    .fill(Color.primaryTeal.opacity(0.30))
+                    .frame(width: Layout.fabSize, height: Layout.fabSize)
+                    .blur(radius: 12)
+                Circle()
+                    .fill(Color.primaryTeal)
+                    .frame(width: Layout.fabSize, height: Layout.fabSize)
+                    .overlay {
+                        Circle().stroke(Color.white.opacity(0.35), lineWidth: 1.5)
+                    }
+                    .shadow(color: Color.primaryTeal.opacity(0.45), radius: 12, x: 0, y: 6)
+                Image(systemName: "plus")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(Color.white)
+            }
+            .frame(width: Layout.fabSize, height: Layout.fabSize)
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 24)
+        .padding(.trailing, Layout.fabTrailingPadding)
+        .padding(.bottom, Layout.fabBottomPadding)
+        .accessibilityLabel("Add Entry")
         .accessibilityIdentifier("DiaryAddEntryButton")
     }
 
