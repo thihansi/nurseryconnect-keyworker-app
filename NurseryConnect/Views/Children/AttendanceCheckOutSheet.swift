@@ -12,9 +12,6 @@ struct AttendanceCheckOutSheet: View {
     @Environment(AttendanceViewModel.self) private var attendanceViewModel
 
     let child: Child
-    let onAttendanceSaved: (String) -> Void
-    private let relationshipOptions = ["Mother", "Father", "Guardian", "Grandparent", "Sibling", "Other"]
-    @State private var validationErrors: [String] = []
 
     var body: some View {
         NavigationStack {
@@ -34,36 +31,13 @@ struct AttendanceCheckOutSheet: View {
                         }
                     }
                     collectorSection
-                    relationshipSection
                     moodSection
                     Button("Confirm Check-Out") {
-                        validationErrors = attendanceViewModel.validateCheckOut(for: child)
-                        guard validationErrors.isEmpty else {
-                            HapticManager.error()
-                            return
-                        }
-                        let result = attendanceViewModel.confirmCheckOut(for: child)
-                        switch result {
-                        case let .success(message):
-                            HapticManager.success()
-                            onAttendanceSaved(message)
-                            dismiss()
-                        case let .failure(message):
-                            HapticManager.error()
-                            validationErrors = [message]
-                        }
+                        attendanceViewModel.confirmCheckOut(for: child)
+                        HapticManager.success()
+                        dismiss()
                     }
                     .buttonStyle(NCPrimaryButtonStyle())
-                    .disabled(attendanceViewModel.checkOutCollectorName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    if !validationErrors.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ForEach(validationErrors, id: \.self) { error in
-                                Text("• \(error)")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Color.alertRed)
-                            }
-                        }
-                    }
                     Text("Departure time recorded automatically.")
                         .font(.caption)
                         .foregroundStyle(Color.textSecondary)
@@ -78,9 +52,6 @@ struct AttendanceCheckOutSheet: View {
     private var collectorSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Who is collecting?").font(.headline)
-            Text("Collector must be selected from authorised contacts.")
-                .font(.caption)
-                .foregroundStyle(Color.ncTextSecondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(child.authorizedCollectors, id: \.self) { name in
@@ -95,24 +66,20 @@ struct AttendanceCheckOutSheet: View {
                     }
                 }
             }
-        }
-    }
-
-    private var relationshipSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Relationship").font(.headline)
-            Picker(
-                "Relationship",
-                selection: Binding(
-                    get: { attendanceViewModel.checkOutCollectorRelationship },
-                    set: { attendanceViewModel.checkOutCollectorRelationship = $0 }
+            TextField(
+                "Enter name manually...",
+                text: Binding(
+                    get: { attendanceViewModel.checkOutCollectorName },
+                    set: { attendanceViewModel.checkOutCollectorName = $0 }
                 )
-            ) {
-                ForEach(relationshipOptions, id: \.self) { relation in
-                    Text(relation).tag(relation)
-                }
+            )
+                .textFieldStyle(.roundedBorder)
+            if !attendanceViewModel.checkOutCollectorName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !child.authorizedCollectors.contains(attendanceViewModel.checkOutCollectorName.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                Text("⚠️ This person is not on the authorised collectors list. Please verify their identity before collection.")
+                    .font(.ncCaption)
+                    .foregroundStyle(Color.ncWarning)
             }
-            .pickerStyle(.menu)
         }
     }
 

@@ -27,8 +27,7 @@ final class AttendanceViewModelTests: XCTestCase {
             profileColorHex: "#2A7F7F",
             allergies: [],
             dietaryNotes: "",
-            hasPhotographyConsent: true,
-            authorizedCollectors: ["Sarah Johnson", "David Johnson"]
+            hasPhotographyConsent: true
         )
     }
 
@@ -38,8 +37,7 @@ final class AttendanceViewModelTests: XCTestCase {
         context.insert(child)
         let vm = AttendanceViewModel(modelContext: context)
 
-        XCTAssertEqual(vm.attendanceStatus(for: child), .notCheckedIn)
-        XCTAssertTrue(vm.isImplicitlyAbsent(for: child))
+        XCTAssertEqual(vm.attendanceStatus(for: child), .awaitingArrival)
     }
 
     func testAttendanceStatusPresentAfterCheckIn() throws {
@@ -48,37 +46,32 @@ final class AttendanceViewModelTests: XCTestCase {
         context.insert(child)
         let vm = AttendanceViewModel(modelContext: context)
         vm.checkInCollectorName = "Sarah Johnson"
-        _ = vm.confirmCheckIn(for: child)
+        vm.confirmCheckIn(for: child)
 
-        XCTAssertEqual(vm.attendanceStatus(for: child), .checkedIn)
+        XCTAssertEqual(vm.attendanceStatus(for: child), .present)
     }
 
-    func testImplicitAbsenceBecomesFalseAfterCheckIn() throws {
+    func testAttendanceStatusAbsentWhenMarkedAbsent() throws {
         let context = try makeContext()
         let child = makeChild()
         context.insert(child)
         let vm = AttendanceViewModel(modelContext: context)
-        vm.checkInCollectorName = "Sarah Johnson"
-        _ = vm.confirmCheckIn(for: child)
-        XCTAssertFalse(vm.isImplicitlyAbsent(for: child))
+        vm.markAbsent(child: child, reason: "Unwell")
+        XCTAssertEqual(vm.attendanceStatus(for: child), .absent)
     }
 
     func testValidateCheckInReturnsErrorWhenCollectorEmpty() throws {
         let context = try makeContext()
-        let child = makeChild()
-        context.insert(child)
         let vm = AttendanceViewModel(modelContext: context)
         vm.checkInCollectorName = " "
-        XCTAssertFalse(vm.validateCheckIn(for: child).isEmpty)
+        XCTAssertFalse(vm.validateCheckIn().isEmpty)
     }
 
     func testValidateCheckInReturnsNoErrorWhenCollectorFilled() throws {
         let context = try makeContext()
-        let child = makeChild()
-        context.insert(child)
         let vm = AttendanceViewModel(modelContext: context)
         vm.checkInCollectorName = "David Johnson"
-        XCTAssertTrue(vm.validateCheckIn(for: child).isEmpty)
+        XCTAssertTrue(vm.validateCheckIn().isEmpty)
     }
 
     func testConfirmCheckInCreatesRecordWithCurrentTime() throws {
@@ -88,7 +81,7 @@ final class AttendanceViewModelTests: XCTestCase {
         let vm = AttendanceViewModel(modelContext: context)
         vm.checkInCollectorName = "Sarah Johnson"
         let before = Date()
-        _ = vm.confirmCheckIn(for: child)
+        vm.confirmCheckIn(for: child)
         let after = Date()
 
         guard let recorded = vm.todayRecord(for: child)?.checkInTime else {
@@ -104,10 +97,9 @@ final class AttendanceViewModelTests: XCTestCase {
         context.insert(child)
         let vm = AttendanceViewModel(modelContext: context)
         vm.checkInCollectorName = "Sarah Johnson"
-        _ = vm.confirmCheckIn(for: child)
+        vm.confirmCheckIn(for: child)
         vm.checkOutCollectorName = "David Johnson"
-        vm.checkOutCollectorRelationship = "Father"
-        _ = vm.confirmCheckOut(for: child)
+        vm.confirmCheckOut(for: child)
 
         XCTAssertNotNil(vm.todayRecord(for: child)?.checkOutTime)
     }

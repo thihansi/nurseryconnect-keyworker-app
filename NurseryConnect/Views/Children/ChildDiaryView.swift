@@ -160,10 +160,10 @@ private struct ChildDiaryPreviewHost: View {
 
 #Preview("Today's Diary") {
     ChildDiaryPreviewHost(initialSegment: 0)
-        .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self], inMemory: true)
+        .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }
 
 #Preview("Profile") {
     ChildDiaryPreviewHost(initialSegment: 1)
-        .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self], inMemory: true)
+        .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }

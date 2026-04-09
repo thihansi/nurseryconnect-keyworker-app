@@ -54,8 +54,8 @@ enum DiaryEntryValidation {
             if draft.moodRating == nil {
                 messages["mood"] = "Select how the child seemed."
             }
-            if trimmedDetails.count < 10 {
-                messages["details"] = "Please add a brief observation (min 10 characters)."
+            if trimmedDetails.isEmpty {
+                messages["details"] = "Add a short observation."
             }
         case .milestone:
             if draft.eyfsArea == nil {
@@ -66,7 +66,7 @@ enum DiaryEntryValidation {
             }
             let next = draft.milestoneNextSteps.trimmingCharacters(in: .whitespacesAndNewlines)
             if next.isEmpty {
-                messages["nextSteps"] = "Please record next steps for this milestone."
+                messages["nextSteps"] = "Add suggested next steps."
             }
         case .departure, .arrival:
             if trimmedDetails.isEmpty {
@@ -74,33 +74,5 @@ enum DiaryEntryValidation {
             }
         }
         return messages
-    }
-
-    static func warningMessages(
-        for draft: DiaryEntryDraft,
-        existingEntries: [DiaryEntry],
-        showDuplicateWarning: inout Bool
-    ) -> [String] {
-        var warnings: [String] = []
-        if draft.entryType == .meal, draft.fluidIntakeMl == 0, draft.drinkType != nil {
-            warnings.append("No fluid intake recorded — please confirm this is correct.")
-        }
-        if draft.entryType == .sleep, let start = draft.sleepStart, let end = draft.sleepEnd, end > start {
-            let duration = end.timeIntervalSince(start)
-            if duration < (20 * 60) {
-                warnings.append("Sleep duration is under 20 minutes — please confirm.")
-            }
-            if duration > (4 * 60 * 60) {
-                warnings.append("Long sleep duration recorded. Please verify.")
-            }
-        }
-        if existingEntries.contains(where: { entry in
-            guard entry.entryType == draft.entryType else { return false }
-            return abs(entry.timestamp.timeIntervalSinceNow) <= (10 * 60)
-        }) {
-            warnings.append("A similar entry was just recorded. Are you adding a duplicate?")
-            showDuplicateWarning = true
-        }
-        return warnings
     }
 }

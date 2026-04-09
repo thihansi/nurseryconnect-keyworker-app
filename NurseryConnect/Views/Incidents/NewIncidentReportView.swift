@@ -35,10 +35,6 @@ struct NewIncidentReportView: View {
         .background(Color.softBackground)
         .navigationTitle("New Incident")
         .navigationBarTitleDisplayMode(.inline)
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
-            Color.clear.frame(height: 82)
-        }
         .onAppear {
             childListViewModel.refresh()
             if let resumeReport {
@@ -75,7 +71,6 @@ struct NewIncidentReportView: View {
             Button("Back") {
                 incidentViewModel.backStep()
             }
-            .buttonStyle(NCGhostButtonStyle())
             .disabled(incidentViewModel.wizardStep == 0)
             .frame(minHeight: LayoutConstants.minimumTapTarget)
 
@@ -85,10 +80,9 @@ struct NewIncidentReportView: View {
                 Button("Next") {
                     incidentViewModel.advanceStep(totalSteps: totalSteps)
                 }
-                .buttonStyle(NCPrimaryButtonStyle())
                 .disabled(!incidentViewModel.canAdvanceFromCurrentStep())
                 .accessibilityIdentifier("IncidentWizardNext")
-                .frame(maxWidth: 160, minHeight: LayoutConstants.minimumTapTarget)
+                .frame(minHeight: LayoutConstants.minimumTapTarget)
             }
         }
         .padding(.bottom, 12)
@@ -132,5 +126,5 @@ struct NewIncidentReportView: View {
     }
     .environmentObject(IncidentViewModel())
     .environmentObject(ChildListViewModel())
-    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self], inMemory: true)
+    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }

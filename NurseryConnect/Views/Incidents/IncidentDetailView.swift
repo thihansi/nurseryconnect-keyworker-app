@@ -8,7 +8,6 @@
 
 import SwiftData
 import SwiftUI
-import Combine
 
 // MARK: - IncidentDetailView
 
@@ -19,8 +18,6 @@ struct IncidentDetailView: View {
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @State private var bodyMapSide = BodySide.front
     @State private var didCopySummary = false
-    @State private var now = Date()
-    private let timer = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Group {
@@ -35,9 +32,6 @@ struct IncidentDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             incidentViewModel.refresh()
-        }
-        .onReceive(timer) { tick in
-            now = tick
         }
     }
 
@@ -64,7 +58,6 @@ struct IncidentDetailView: View {
                     }
                 }
                 IncidentStatusTimelineView(status: report.incidentStatus)
-                complianceBanner(for: report)
                 InfoCardView(title: "Child", content: report.childName, icon: "person.fill")
                 InfoCardView(
                     title: "Category",
@@ -110,24 +103,14 @@ struct IncidentDetailView: View {
                         }
                     } label: {
                         Text("Parent Notified")
-                            .font(.ncHeadline)
+                            .font(.headline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Color.warningAmber)
+                            .foregroundStyle(Color.white)
+                            .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
                     }
-                    .buttonStyle(NCPrimaryButtonStyle())
                     .accessibilityLabel(Text("Simulate parent notification"))
-                }
-                if report.incidentStatus == .parentNotified {
-                    Button {
-                        do {
-                            try incidentViewModel.markAsAcknowledged(report: report)
-                        } catch {
-                            // no-op UI for now
-                        }
-                    } label: {
-                        Text("Mark Parent Acknowledged")
-                            .font(.ncHeadline)
-                    }
-                    .buttonStyle(NCSecondaryButtonStyle())
-                    .accessibilityLabel(Text("Mark parent acknowledged"))
                 }
                 Button {
                     let text = incidentViewModel.exportSummary(for: report)
@@ -135,12 +118,20 @@ struct IncidentDetailView: View {
                     didCopySummary = true
                 } label: {
                     Text("Export Text Summary")
-                        .font(.ncHeadline)
+                        .font(.headline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.cardBackground)
+                        .foregroundStyle(Color.primaryTeal)
+                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius)
+                                .stroke(Color.primaryTeal, lineWidth: 1)
+                        )
                 }
-                .buttonStyle(NCSecondaryButtonStyle())
                 if didCopySummary {
                     Text("Copied to clipboard")
-                        .font(.ncCaption.weight(.semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.successGreen)
                 }
             }
@@ -148,45 +139,6 @@ struct IncidentDetailView: View {
             .padding(.vertical, LayoutConstants.verticalPadding)
         }
         .background(Color.softBackground)
-        .safeAreaInset(edge: .bottom) {
-            Color.clear.frame(height: 82)
-        }
-    }
-
-    @ViewBuilder
-    private func complianceBanner(for report: IncidentReport) -> some View {
-        if let parentNotifiedAt = report.parentNotifiedAt {
-            Text("✓ Parent notified at \(DateFormatter.ncTime.string(from: parentNotifiedAt)). Awaiting acknowledgement.")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.successGreen)
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.successGreen.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-        } else if report.incidentStatus == .submittedForReview || report.incidentStatus == .parentNotified {
-            let elapsed = now.timeIntervalSince(report.reportedAt)
-            if elapsed < (2 * 60 * 60) {
-                Text("⏱ Parent notification due in \(remainingText(until: report.reportedAt.addingTimeInterval(2 * 60 * 60))). EYFS requires same-day notification.")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.warningAmber)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.warningAmber.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-            } else {
-                Text("⚠️ OVERDUE: Parent has not been notified. EYFS requires same-day notification of all incidents.")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.alertRed)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.alertRed.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-            }
-        }
-    }
-
-    private func remainingText(until dueDate: Date) -> String {
-        let remaining = max(0, Int(dueDate.timeIntervalSince(now)))
-        let hours = remaining / 3600
-        let minutes = (remaining % 3600) / 60
-        return "\(hours)h \(minutes)m"
     }
 }
 
@@ -195,5 +147,5 @@ struct IncidentDetailView: View {
         IncidentDetailView(reportId: UUID())
     }
     .environmentObject(IncidentViewModel())
-    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self], inMemory: true)
+    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }

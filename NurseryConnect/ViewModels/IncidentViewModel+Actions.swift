@@ -33,14 +33,5 @@ extension IncidentViewModel {
             return false
         }
     }
-
-    func markAsAcknowledged(report: IncidentReport) throws {
-        guard let modelContext else {
-            throw NSError(domain: "IncidentViewModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing model context"])
-        }
-        report.statusRaw = IncidentStatus.acknowledged.rawValue
-        try modelContext.save()
-        refresh()
-    }
 }
 

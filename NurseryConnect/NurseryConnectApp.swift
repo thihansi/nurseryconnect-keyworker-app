@@ -25,8 +25,7 @@ struct NurseryConnectApp: App {
             Child.self,
             DiaryEntry.self,
             IncidentReport.self,
-            BodyMapMarker.self,
-            AttendanceRecord.self
+            BodyMapMarker.self
         ])
         let diskConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
@@ -50,11 +49,11 @@ struct NurseryConnectApp: App {
             RootTabView()
                 .modelContainer(modelContainer)
                 .task {
+                    guard !isUsingInMemoryFallback else {
+                        return
+                    }
                     let context = ModelContext(modelContainer)
-                    await SeedDataService.seedIfNeeded(
-                        modelContext: context,
-                        forceWhenStoreEmpty: true
-                    )
+                    await SeedDataService.seedIfNeeded(modelContext: context)
                 }
         }
     }

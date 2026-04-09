@@ -37,36 +37,6 @@ struct IncidentWizardStepOneView: View {
                     Text(category.displayDescription)
                         .font(.caption)
                         .foregroundStyle(Color.textSecondary)
-                    if category == .allergicReaction {
-                        Text("For severe allergic reactions (anaphylaxis): administer EpiPen if prescribed and call 999 immediately before completing this form.")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.alertRed)
-                            .padding(10)
-                            .background(Color.alertRed.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-                    }
-                    if category == .safeguardingConcern {
-                        Text("For safeguarding concerns: contact the Designated Safeguarding Lead immediately. Do not discuss with other staff.")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.warningAmber)
-                            .padding(10)
-                            .background(Color.warningAmber.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-                    }
-                }
-                if let selectedId = incidentViewModel.selectedChildId,
-                   let selectedChild = childListViewModel.children.first(where: { $0.id == selectedId }),
-                   !selectedChild.allergies.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(selectedChild.allergies, id: \.self) { allergy in
-                                Text(allergy)
-                                    .font(.caption2.weight(.semibold))
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 4)
-                                    .background(Color.alertRed.opacity(0.14), in: Capsule())
-                                    .foregroundStyle(Color.alertRed)
-                            }
-                        }
-                    }
                 }
                 TextField("Location (e.g. Garden area)", text: $incidentViewModel.incidentLocation)
                     .textFieldStyle(.roundedBorder)
@@ -89,9 +59,7 @@ struct IncidentWizardStepOneView: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollDismissesKeyboard(.interactively)
     }
 
     private var bindingChild: Binding<UUID?> {
@@ -115,6 +83,6 @@ struct IncidentWizardStepOneView: View {
     }
     .environmentObject(IncidentViewModel())
     .environmentObject(ChildListViewModel())
-    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self], inMemory: true)
+    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }
 

@@ -24,7 +24,6 @@ final class IncidentViewModelTests: XCTestCase {
             DiaryEntry.self,
             IncidentReport.self,
             BodyMapMarker.self,
-            AttendanceRecord.self,
             configurations: configuration
         )
         let context = ModelContext(container)

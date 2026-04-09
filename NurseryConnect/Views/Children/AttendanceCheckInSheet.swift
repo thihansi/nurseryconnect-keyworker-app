@@ -12,9 +12,11 @@ struct AttendanceCheckInSheet: View {
     @Environment(AttendanceViewModel.self) private var attendanceViewModel
 
     let child: Child
-    let onAttendanceSaved: (String) -> Void
+    let onMarkedAbsent: () -> Void
 
     @State private var validationErrors: [String] = []
+    @State private var absentReason = ""
+    @State private var showingAbsentPrompt = false
 
     var body: some View {
         NavigationStack {
@@ -51,6 +53,17 @@ struct AttendanceCheckInSheet: View {
             .scrollDismissesKeyboard(.immediately)
         }
         .presentationDetents([.medium, .large])
+        .alert("Mark as absent", isPresented: $showingAbsentPrompt) {
+            TextField("Reason", text: $absentReason)
+            Button("Cancel", role: .cancel) {}
+            Button("Confirm") {
+                attendanceViewModel.markAbsent(child: child, reason: absentReason)
+                onMarkedAbsent()
+                dismiss()
+            }
+        } message: {
+            Text("Enter a reason for today's absence.")
+        }
     }
 
     private var header: some View {
@@ -173,22 +186,19 @@ struct AttendanceCheckInSheet: View {
 
     private var actions: some View {
         VStack(spacing: 10) {
+            Button("Mark as Absent") {
+                showingAbsentPrompt = true
+            }
+            .buttonStyle(NCDestructiveButtonStyle())
             Button("Confirm Check-In") {
-                validationErrors = attendanceViewModel.validateCheckIn(for: child)
+                validationErrors = attendanceViewModel.validateCheckIn()
                 guard validationErrors.isEmpty else {
                     HapticManager.error()
                     return
                 }
-                let result = attendanceViewModel.confirmCheckIn(for: child)
-                switch result {
-                case let .success(message):
-                    HapticManager.success()
-                    onAttendanceSaved(message)
-                    dismiss()
-                case let .failure(message):
-                    HapticManager.error()
-                    validationErrors = [message]
-                }
+                attendanceViewModel.confirmCheckIn(for: child)
+                HapticManager.success()
+                dismiss()
             }
             .buttonStyle(NCPrimaryButtonStyle())
             .disabled(attendanceViewModel.checkInCollectorName.trimmingCharacters(in: .whitespaces).isEmpty)

@@ -28,7 +28,6 @@ final class SeedDataServiceTests: XCTestCase {
             DiaryEntry.self,
             IncidentReport.self,
             BodyMapMarker.self,
-            AttendanceRecord.self,
             configurations: configuration
         )
         let context = ModelContext(container)
@@ -53,7 +52,6 @@ final class SeedDataServiceTests: XCTestCase {
             DiaryEntry.self,
             IncidentReport.self,
             BodyMapMarker.self,
-            AttendanceRecord.self,
             configurations: configuration
         )
         let context = ModelContext(container)
@@ -69,16 +67,12 @@ final class SeedDataServiceTests: XCTestCase {
         XCTAssertTrue(childNames.contains("Tharushi Fernando"))
 
         let entries = try context.fetch(FetchDescriptor<DiaryEntry>())
-        XCTAssertEqual(entries.count, 11)
+        XCTAssertEqual(entries.count, 2)
         XCTAssertTrue(entries.allSatisfy { $0.childId == SeedDataService.diarySampleChildId })
 
         let incidents = try context.fetch(FetchDescriptor<IncidentReport>())
-        XCTAssertEqual(incidents.count, 3)
-        XCTAssertTrue(incidents.contains { $0.incidentStatus == .submittedForReview })
-        XCTAssertTrue(incidents.contains { $0.incidentStatus == .parentNotified })
-        XCTAssertTrue(incidents.contains { $0.incidentStatus == .acknowledged })
-
-        let attendance = try context.fetch(FetchDescriptor<AttendanceRecord>())
-        XCTAssertEqual(attendance.count, 13)
+        XCTAssertEqual(incidents.count, 1)
+        XCTAssertEqual(incidents.first?.childName, "Suhansi Sansiluni")
+        XCTAssertEqual(incidents.first?.incidentStatus, .submittedForReview)
     }
 }

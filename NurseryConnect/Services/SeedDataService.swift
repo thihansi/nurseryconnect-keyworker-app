@@ -213,6 +213,11 @@ enum SeedDataService {
                 record.checkInTime = calendar.date(bySettingHour: 8 + (ordinal % 2), minute: (ordinal * 7) % 60, second: 0, of: today)
                 record.droppedOffBy = specs[ordinal - 1].collectors.first ?? "Parent"
                 modelContext.insert(record)
+            } else if ordinal <= 13 {
+                let record = AttendanceRecord(childId: childId, date: today)
+                record.isAbsent = true
+                record.absenceReason = "Parent called nursery"
+                modelContext.insert(record)
             }
         }
         do {

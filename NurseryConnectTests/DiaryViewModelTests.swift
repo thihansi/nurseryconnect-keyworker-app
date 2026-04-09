@@ -25,7 +25,6 @@ final class DiaryViewModelTests: XCTestCase {
             DiaryEntry.self,
             IncidentReport.self,
             BodyMapMarker.self,
-            AttendanceRecord.self,
             configurations: configuration
         )
         let context = ModelContext(container)
@@ -88,64 +87,5 @@ final class DiaryViewModelTests: XCTestCase {
         XCTAssertFalse(messages.isEmpty)
         XCTAssertFalse(viewModel.addEntry(draft))
         XCTAssertTrue(viewModel.fetchEntriesForChild().isEmpty)
-    }
-
-    func testMealEntryWithAllergenKeywordTriggersConflictWarning() throws {
-        let (_, context) = try makeContext()
-        let child = Child(
-            id: UUID(),
-            fullName: "Allergy Child",
-            preferredName: "Allergy",
-            dateOfBirth: Date(),
-            roomName: "Room",
-            profileColorHex: "#2A7F7F",
-            allergies: ["Nuts"],
-            dietaryNotes: "",
-            hasPhotographyConsent: true
-        )
-        context.insert(child)
-        try context.save()
-        let viewModel = DiaryViewModel(childId: child.id, modelContext: context)
-        var draft = DiaryEntryDraft.empty(childId: child.id, entryType: .meal)
-        draft.details = "Lunch included nuts in sauce"
-        draft.mealSlot = .lunch
-        draft.mealConsumption = .most
-        draft.drinkType = .water
-        var duplicateFlag = false
-        let warnings = viewModel.warningMessages(for: draft, showDuplicateWarning: &duplicateFlag)
-        XCTAssertTrue(warnings.contains { $0.contains("Allergy conflict warning") })
-    }
-
-    func testDuplicateEntryWithinTenMinutesTriggersShowDuplicateWarning() throws {
-        let (_, context) = try makeContext()
-        let child = Child(
-            id: UUID(),
-            fullName: "Duplicate Child",
-            preferredName: "Duplicate",
-            dateOfBirth: Date(),
-            roomName: "Room",
-            profileColorHex: "#2A7F7F",
-            allergies: [],
-            dietaryNotes: "",
-            hasPhotographyConsent: true
-        )
-        context.insert(child)
-        context.insert(
-            DiaryEntry(
-                id: UUID(),
-                childId: child.id,
-                timestamp: Date().addingTimeInterval(-60),
-                entryTypeRaw: DiaryEntryType.activity.rawValue,
-                details: "Existing activity"
-            )
-        )
-        try context.save()
-        let viewModel = DiaryViewModel(childId: child.id, modelContext: context)
-        var draft = DiaryEntryDraft.empty(childId: child.id, entryType: .activity)
-        draft.details = "Another activity"
-        draft.eyfsArea = .understandingWorld
-        var showDuplicateWarning = false
-        _ = viewModel.warningMessages(for: draft, showDuplicateWarning: &showDuplicateWarning)
-        XCTAssertTrue(showDuplicateWarning)
     }
 }
