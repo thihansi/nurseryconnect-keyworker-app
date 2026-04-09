@@ -106,9 +106,8 @@ private struct FloatingTabBar: View {
     @Binding var selectedTab: AppTab
     let incidentBadgeCount: Int
 
-    // Design tokens
-    private let activeColor   = Color(hex: "#A898FF")   // brand.primary.default
-    private let inactiveColor = Color(hex: "#8E96B8")   // muted gray — inactive tabs
+    private let activeColor = Color(hex: "#A898FF")
+    private let inactiveColor = Color(hex: "#8E96B8")
 
     var body: some View {
         HStack(spacing: 0) {
@@ -119,13 +118,11 @@ private struct FloatingTabBar: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 10)
         .background {
-            // Frosted glass pill background
             Capsule()
                 .fill(.ultraThinMaterial)
                 .overlay {
                     Capsule().fill(Color.white.opacity(0.55))
                 }
-                // Top-edge highlight border
                 .overlay(alignment: .top) {
                     Capsule()
                         .fill(
@@ -150,7 +147,6 @@ private struct FloatingTabBar: View {
                         )
                 }
         }
-        // Layered shadow — lifted glass pill (lavender glow + depth)
         .shadow(color: Color(hex: "#A898FF").opacity(0.18), radius: 28, x: 0, y: -4)
         .shadow(color: Color.black.opacity(0.10), radius: 16, x: 0, y: 8)
         .shadow(color: Color.black.opacity(0.05), radius: 6, x: 0, y: 2)
@@ -175,11 +171,10 @@ private struct FloatingTabBar: View {
                         .scaleEffect(isActive ? 1.05 : 1.0)
                         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isActive)
 
-                    // Incident badge dot
                     if tab == .incidents && incidentBadgeCount > 0 {
                         ZStack {
                             Circle()
-                                .fill(Color(hex: "#FF8880"))   // coral — incidents module accent
+                                .fill(Color(hex: "#FF8880"))
                                 .frame(width: 16, height: 16)
                             Text("\(min(incidentBadgeCount, 9))")
                                 .font(.system(size: 9, weight: .bold))
