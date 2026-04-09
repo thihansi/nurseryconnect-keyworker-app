@@ -37,12 +37,10 @@ enum SeedDataService {
         if args.contains(LaunchArguments.skipSampleSeed) {
             return
         }
-        let childDescriptor = FetchDescriptor<Child>()
-        let existingChildren = (try? modelContext.fetch(childDescriptor)) ?? []
-        if !existingChildren.isEmpty {
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData) {
             return
         }
-        let defaults = UserDefaults.standard
         guard let diaryChildId = diarySampleChildId, let incidentChildId = incidentSampleChildId else {
             return
         }
