@@ -14,6 +14,8 @@ import SwiftUI
 struct AllergyWarningBanner: View {
     /// Allergen phrases to display; hidden when empty.
     let allergies: [String]
+    /// Drives the pulsing emphasis border animation.
+    @State private var isPulsing = false
 
     var body: some View {
         if allergies.isEmpty {
@@ -36,6 +38,17 @@ struct AllergyWarningBanner: View {
             .padding(LayoutConstants.horizontalPadding)
             .background(Color.alertRed)
             .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous)
+                    .stroke(Color.red.opacity(isPulsing ? 1.0 : 0.3), lineWidth: 1)
+                    .animation(
+                        .easeInOut(duration: 1.4).repeatForever(autoreverses: true),
+                        value: isPulsing
+                    )
+            }
+            .onAppear {
+                isPulsing = true
+            }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text("Allergies: \(allergies.joined(separator: ", "))"))
         }

@@ -69,4 +69,24 @@ extension Date {
     func ncIsSameDay(as other: Date, calendar: Calendar = .current) -> Bool {
         calendar.isDate(self, inSameDayAs: other)
     }
+
+    /// Returns a compact relative phrase for recent times.
+    /// - Parameter referenceDate: Date used as "now". Defaults to current date.
+    /// - Returns: A string such as `"2h ago"`, `"45m ago"`, or `"just now"`.
+    func timeAgoShort(referenceDate: Date = Date()) -> String {
+        let seconds = max(0, Int(referenceDate.timeIntervalSince(self)))
+        if seconds < 60 {
+            return "just now"
+        }
+        let minutes = seconds / 60
+        if minutes < 60 {
+            return "\(minutes)m ago"
+        }
+        let hours = minutes / 60
+        if hours < 24 {
+            return "\(hours)h ago"
+        }
+        let days = hours / 24
+        return "\(days)d ago"
+    }
 }
