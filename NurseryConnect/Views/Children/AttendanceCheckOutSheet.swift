@@ -61,7 +61,13 @@ struct AttendanceCheckOutSheet: View {
                     }
                 }
             }
-            TextField("Enter name manually...", text: $attendanceViewModel.checkOutCollectorName)
+            TextField(
+                "Enter name manually...",
+                text: Binding(
+                    get: { attendanceViewModel.checkOutCollectorName },
+                    set: { attendanceViewModel.checkOutCollectorName = $0 }
+                )
+            )
                 .textFieldStyle(.roundedBorder)
             if !attendanceViewModel.checkOutCollectorName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 && !child.authorizedCollectors.contains(attendanceViewModel.checkOutCollectorName.trimmingCharacters(in: .whitespacesAndNewlines)) {

@@ -95,7 +95,7 @@ final class IncidentViewModel: ObservableObject {
                 return status == .draft || status == .submittedForReview
             }
         case .overdue:
-            return incidents.filter(isOverdueWithoutParentNotification)
+            return incidents.filter { isOverdueWithoutParentNotification($0) }
         }
     }
 

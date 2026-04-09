@@ -157,7 +157,7 @@ struct TimetableSlotViewModel: Identifiable {
             let start = calendar.date(bySettingHour: definition.2, minute: definition.3, second: 0, of: day) ?? now
             let end = calendar.date(bySettingHour: definition.4, minute: definition.5, second: 0, of: day) ?? now
             let state: SlotState
-            if let entry {
+            if entry != nil {
                 state = .logged
             } else if now > end {
                 state = .overdue

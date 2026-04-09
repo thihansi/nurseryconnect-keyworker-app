@@ -25,7 +25,13 @@ struct AttendanceCheckInSheet: View {
                     header
                     allergyBanner
                     collectorSection
-                    moodSection(title: "Arrival mood", selectedMood: $attendanceViewModel.checkInMood)
+                    moodSection(
+                        title: "Arrival mood",
+                        selectedMood: Binding(
+                            get: { attendanceViewModel.checkInMood },
+                            set: { attendanceViewModel.checkInMood = $0 }
+                        )
+                    )
                     handoverNotesSection
                     if !validationErrors.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
@@ -120,7 +126,13 @@ struct AttendanceCheckInSheet: View {
                 Text("or").font(.caption).foregroundStyle(Color.textSecondary)
                 Divider()
             }
-            TextField("Enter name manually...", text: $attendanceViewModel.checkInCollectorName)
+            TextField(
+                "Enter name manually...",
+                text: Binding(
+                    get: { attendanceViewModel.checkInCollectorName },
+                    set: { attendanceViewModel.checkInCollectorName = $0 }
+                )
+            )
                 .textFieldStyle(.roundedBorder)
                 .onChange(of: attendanceViewModel.checkInCollectorName) { _, newValue in
                     let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -140,7 +152,12 @@ struct AttendanceCheckInSheet: View {
             Text("Handover notes")
                 .font(.headline)
             ZStack(alignment: .topLeading) {
-                TextEditor(text: $attendanceViewModel.checkInHandoverNotes)
+                TextEditor(
+                    text: Binding(
+                        get: { attendanceViewModel.checkInHandoverNotes },
+                        set: { attendanceViewModel.checkInHandoverNotes = $0 }
+                    )
+                )
                     .frame(height: 120)
                     .onChange(of: attendanceViewModel.checkInHandoverNotes) { _, newValue in
                         if newValue.count > 300 {
