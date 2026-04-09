@@ -46,11 +46,11 @@ enum DiaryEntryValidation {
             if draft.fluidIntakeMl < 0 {
                 messages["fluid"] = "Fluid intake cannot be negative."
             }
-        case .nappy, .nappyChange:
+        case .nappy:
             if draft.nappyType == nil {
                 messages["nappyType"] = "Select a nappy outcome."
             }
-        case .wellbeing, .moodCheckIn:
+        case .wellbeing:
             if draft.moodRating == nil {
                 messages["mood"] = "Select how the child seemed."
             }
@@ -68,7 +68,7 @@ enum DiaryEntryValidation {
             if next.isEmpty {
                 messages["nextSteps"] = "Add suggested next steps."
             }
-        case .departure, .arrival, .incident:
+        case .departure, .arrival:
             if trimmedDetails.isEmpty {
                 messages["details"] = "Add brief handover notes."
             }

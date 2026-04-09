@@ -161,13 +161,21 @@ struct MyChildrenListView: View {
     }
 
     // MARK: - Background
-    // Soft layered gradient with four animated color orbs.
+    //
+    // semantic.background.canvas.light = #EEF0FF (page-level canvas behind cards)
+    // Animated orbs use the four brand gradient stops:
+    //   orb-1  blossom  #FF8AC6   (brand.gradient.start)
+    //   orb-2  lavender #A898FF   (brand.gradient.mid / brand.primary.default)
+    //   orb-3  sky      #6DD0FF   (brand.gradient.end)
+    //   orb-4  mint     #5EFFC0   (modules.activities.accent.light)
 
     @ViewBuilder
     private var backgroundLayer: some View {
         ZStack {
+            // semantic.background.canvas.light — #EEF0FF
             Color(hex: "#EEF0FF")
 
+            // semantic.background.base.light — #F3F4FF whisper overlay
             LinearGradient(
                 colors: [
                     Color(hex: "#F3F4FF").opacity(0.90),
@@ -177,7 +185,7 @@ struct MyChildrenListView: View {
                 endPoint: .bottomTrailing
             )
 
-            // Top-left orb.
+            // Orb-1: blossom #FF8AC6 — top-left (brand.gradient.start)
             Circle()
             .fill(RadialGradient(
                 colors: [Color(hex: "#FF8AC6").opacity(0.50), Color.clear],
@@ -188,7 +196,7 @@ struct MyChildrenListView: View {
             .offset(x: -100 + meshPhase * 30, y: -100 - meshPhase * 40)
             .allowsHitTesting(false)
 
-            // Upper-right orb.
+            // Orb-2: lavender #A898FF — upper-right (brand.primary.default)
             Circle()
             .fill(RadialGradient(
                 colors: [Color(hex: "#A898FF").opacity(0.45), Color.clear],
@@ -199,7 +207,7 @@ struct MyChildrenListView: View {
             .offset(x: 150 - meshPhase * 20, y: 200 - meshPhase * 15)
             .allowsHitTesting(false)
 
-            // Center-bottom orb.
+            // Orb-3: sky #6DD0FF — centre-bottom (brand.gradient.end)
             Circle()
             .fill(RadialGradient(
                 colors: [Color(hex: "#6DD0FF").opacity(0.35), Color.clear],
@@ -210,7 +218,7 @@ struct MyChildrenListView: View {
             .offset(x: 120 + meshPhase * 15, y: -300 + meshPhase * 20)
             .allowsHitTesting(false)
 
-            // Bottom-right orb.
+            // Orb-4: mint #5EFFC0 — bottom-right (modules.activities)
             Circle()
             .fill(RadialGradient(
                 colors: [Color(hex: "#5EFFC0").opacity(0.30), Color.clear],
@@ -228,7 +236,8 @@ struct MyChildrenListView: View {
 
     private var heroHeaderCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Strings.ChildList.heroRosterEyebrow.uppercased())
+            // Lavender 300 — brand.primary.default
+            Text("YOUR ROSTER")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(Color(hex: "#A898FF"))
                 .tracking(2.2)
@@ -238,12 +247,14 @@ struct MyChildrenListView: View {
                 heroBrandIcon
 
                 VStack(alignment: .leading, spacing: 5) {
+                    // typography.on_glass_light.primary — #252A5A
                     Text(AppConstants.currentKeyworkerName)
                         .font(.system(.title3, design: .rounded).weight(.bold))
                         .foregroundStyle(Color(hex: "#252A5A"))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
+                    // typography.on_glass_light.secondary — #6B74A8
                     Text(Date().ncFormattedFullDayDate())
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Color(hex: "#6B74A8"))
@@ -256,6 +267,7 @@ struct MyChildrenListView: View {
                                 .foregroundStyle(Color.successGreen)
                                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
                         } else if let ts = childListViewModel.lastRefreshedAt {
+                            // typography.on_glass_light.tertiary — #9BA3C8
                             Text("\(Strings.ChildList.lastUpdatedPrefix) \(ts.ncFormattedShortTime())")
                                 .font(.caption2.weight(.medium))
                                 .foregroundStyle(Color(hex: "#9BA3C8"))
@@ -274,12 +286,15 @@ struct MyChildrenListView: View {
         .padding(.vertical, 18)
         .background {
             ZStack {
+                // glass.card.backdrop_blur — .ultraThinMaterial (24px)
                 RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
                     .fill(.ultraThinMaterial)
+                // glass.tint.light.card — rgba(255,255,255,0.62)
                 RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
                     .fill(Color.white.opacity(0.62))
             }
             .overlay(alignment: .top) {
+                // glass.card.inner_highlight.light — inset 0 1px 0 rgba(255,255,255,0.9)
                 RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
                     .fill(LinearGradient(
                         colors: [Color.white.opacity(0.90), Color.clear],
@@ -287,6 +302,7 @@ struct MyChildrenListView: View {
                     ))
             }
             .overlay {
+                // glass.border.light.standard — rgba(255,255,255,0.85) @ 1px
                 RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
@@ -297,20 +313,26 @@ struct MyChildrenListView: View {
                     )
             }
         }
+        // semantic.shadow.card.light — rgba(168,152,255,0.18) + rgba(168,152,255,0.10)
         .shadow(color: Color(hex: "#A898FF").opacity(0.18), radius: 16, x: 0, y: 8)
         .shadow(color: Color(hex: "#A898FF").opacity(0.10), radius: 4,  x: 0, y: 2)
         .padding(.top, MyChildrenListLayout.heroTopOverlap)
     }
 
-    // MARK: - Brand Icon
+    // MARK: Brand icon
+    //
+    // Avatar circle uses full brand gradient: blossom → lavender
+    // semantic.shadow.floating_action.light applied
 
     private var heroBrandIcon: some View {
         ZStack {
+            // Glow halo — shadow.floating_action.light: rgba(255,138,198,0.35)
             Circle()
                 .fill(Color(hex: "#FF8AC6").opacity(0.35))
                 .frame(width: 68, height: 68)
                 .blur(radius: 14)
 
+            // Brand gradient circle (blossom 300 → lavender 300)
             Circle()
                 .fill(LinearGradient(
                     colors: [Color(hex: "#FF8AC6"), Color(hex: "#A898FF")],
@@ -330,6 +352,7 @@ struct MyChildrenListView: View {
                 }
                 .shadow(color: Color(hex: "#FF8AC6").opacity(0.38), radius: 14, y: 5)
 
+            // typography.on_gradient.primary — white
             Image(systemName: "person.2.fill")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.white)
@@ -340,23 +363,29 @@ struct MyChildrenListView: View {
 
     // MARK: Attendance pill
 
+    // MARK: Attendance pill
+    //
+    // glass.tint.light.chip — rgba(255,255,255,0.50); token border lavender.300 opacity 0.35
+    // text: neutral.700 #252A5A (number) + neutral.400 #9BA3C8 (label)
+
     private var attendancePill: some View {
         VStack(spacing: 3) {
             Text("\(checkedInCount)/\(assignedCount)")
                 .font(.system(size: 20, weight: .heavy, design: .rounded))
-                .foregroundStyle(Color(hex: "#252A5A"))
+                .foregroundStyle(Color(hex: "#252A5A"))   // neutral.700
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             Text(Strings.ChildList.presentLabel)
                 .font(.system(size: 9.5, weight: .bold))
-                .foregroundStyle(Color(hex: "#9BA3C8"))
+                .foregroundStyle(Color(hex: "#9BA3C8"))   // neutral.400
                 .textCase(.uppercase)
                 .kerning(0.5)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
         .background {
+            // glass.tint.light.chip — rgba(255,255,255,0.50) + border lavender 300
             Capsule()
                 .fill(.ultraThinMaterial)
                 .overlay { Capsule().fill(Color.white.opacity(0.50)) }
@@ -370,6 +399,7 @@ struct MyChildrenListView: View {
                     )
                 }
         }
+        // shadow.card.light — rgba(168,152,255,0.18)
         .shadow(color: Color(hex: "#A898FF").opacity(0.18), radius: 8, y: 3)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(checkedInCount) of \(assignedCount) children present today")
@@ -377,19 +407,25 @@ struct MyChildrenListView: View {
 
     // MARK: - Search Bar
 
+    // MARK: - Search Bar
+    //
+    // glass.tint.light.card — rgba(255,255,255,0.62) fill
+    // glass.border.light.standard — rgba(255,255,255,0.85)
+    // text: neutral.700 input; neutral.400 placeholder
+
     private var searchBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color(hex: "#A898FF").opacity(0.75))
+                .foregroundStyle(Color(hex: "#A898FF").opacity(0.75))  // brand.primary.default
 
             TextField("", text: $searchText, prompt:
                 Text(Strings.ChildList.searchPlaceholder)
-                    .foregroundStyle(Color(hex: "#9BA3C8"))
+                    .foregroundStyle(Color(hex: "#9BA3C8"))  // ios_safe.placeholder.light
             )
             .textInputAutocapitalization(.words)
             .disableAutocorrection(true)
-            .foregroundStyle(Color(hex: "#252A5A"))
+            .foregroundStyle(Color(hex: "#252A5A"))           // typography.on_glass_light.primary
             .font(.system(.body, design: .rounded).weight(.medium))
 
             if !searchText.isEmpty {
@@ -399,7 +435,7 @@ struct MyChildrenListView: View {
                     }
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Color(hex: "#9BA3C8"))
+                        .foregroundStyle(Color(hex: "#9BA3C8"))   // neutral.400
                         .font(.body)
                 }
                 .transition(.scale.combined(with: .opacity))
@@ -410,17 +446,18 @@ struct MyChildrenListView: View {
         .background {
             Capsule()
                 .fill(.ultraThinMaterial)                             // glass.blur.md
-                .overlay { Capsule().fill(Color.white.opacity(0.62)) }
+                .overlay { Capsule().fill(Color.white.opacity(0.62)) }// glass.tint.light.card
                 .overlay {
                     Capsule()
                         .stroke(
                             searchText.isEmpty
-                                ? Color.white.opacity(0.85)
-                                : Color(hex: "#A898FF").opacity(0.50),
+                                ? Color.white.opacity(0.85)           // glass.border.light.standard
+                                : Color(hex: "#A898FF").opacity(0.50),// brand.primary focused
                             lineWidth: 1
                         )
                 }
         }
+        // shadow.card.light
         .shadow(color: Color(hex: "#A898FF").opacity(0.12), radius: 10, x: 0, y: 3)
         .animation(.easeInOut(duration: 0.2), value: searchText.isEmpty)
     }
@@ -757,6 +794,7 @@ private struct PremiumFilterChip: View {
                 }
         }
         .buttonStyle(.plain)
+        // motion.easing.spring
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isSelected)
     }
 }

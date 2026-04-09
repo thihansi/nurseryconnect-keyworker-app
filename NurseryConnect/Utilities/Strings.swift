@@ -17,6 +17,11 @@ enum Strings {
         static let navigationTitle = "My Children"
         /// Small caps label above the practitioner name on the roster hero card.
         static let heroRosterEyebrow = "Your roster"
+        static let heroGreetingMorning = "Good morning"
+        static let heroGreetingAfternoon = "Good afternoon"
+        static let heroGreetingEvening = "Good evening"
+        /// Overnight / very early hours before morning greeting window.
+        static let heroGreetingNight = "Hello"
         static let searchPlaceholder = "Search children…"
         static let complianceFooter = "Viewing assigned children only · UK GDPR Data Minimisation"
         static let unsubmittedIncidentTitle = "Unsubmitted Incident"

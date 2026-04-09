@@ -51,22 +51,4 @@ extension DiaryEntry {
         guard let nappyTypeRaw else { return nil }
         return NappyChangeType(rawValue: nappyTypeRaw)
     }
-
-    /// Non-empty card title with a type-based fallback.
-    var scheduleTitle: String {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty {
-            return trimmed
-        }
-        return entryType?.displayTitle ?? "Diary Entry"
-    }
-
-    /// Non-empty notes with fallback to the legacy `details` field.
-    var scheduleNotes: String {
-        let noteText = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !noteText.isEmpty {
-            return noteText
-        }
-        return details.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
 }

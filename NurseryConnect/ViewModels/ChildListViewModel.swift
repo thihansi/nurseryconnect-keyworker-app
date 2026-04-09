@@ -244,11 +244,11 @@ final class ChildListViewModel: ObservableObject {
             return .meal
         case .sleep:
             return .sleep
-        case .nappy, .nappyChange:
+        case .nappy:
             return .nappy
-        case .wellbeing, .moodCheckIn:
+        case .wellbeing:
             return .wellbeing
-        case .milestone, .incident:
+        case .milestone:
             return .notes
         case .activity:
             return .learningActivity

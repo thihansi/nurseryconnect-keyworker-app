@@ -26,7 +26,24 @@ struct DiaryEntryTypeIcon: View {
     }
 
     private var symbolName: String {
-        type.iconName
+        switch type {
+        case .activity:
+            return "figure.play"
+        case .sleep:
+            return "bed.double.fill"
+        case .meal:
+            return "fork.knife"
+        case .nappy:
+            return "drop.fill"
+        case .wellbeing:
+            return "heart.fill"
+        case .milestone:
+            return "star.fill"
+        case .departure:
+            return "arrow.right.circle.fill"
+        case .arrival:
+            return "arrow.left.circle.fill"
+        }
     }
 }
 
