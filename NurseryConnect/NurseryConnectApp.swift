@@ -49,9 +49,6 @@ struct NurseryConnectApp: App {
             RootTabView()
                 .modelContainer(modelContainer)
                 .task {
-                    guard !isUsingInMemoryFallback else {
-                        return
-                    }
                     let context = ModelContext(modelContainer)
                     await SeedDataService.seedIfNeeded(modelContext: context)
                 }
