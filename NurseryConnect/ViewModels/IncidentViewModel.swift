@@ -94,6 +94,8 @@ final class IncidentViewModel: ObservableObject {
                 }
                 return status == .draft || status == .submittedForReview
             }
+        case .overdue:
+            return incidents.filter(isOverdueWithoutParentNotification)
         }
     }
 
@@ -101,6 +103,11 @@ final class IncidentViewModel: ObservableObject {
     /// - Returns: Draft-only count.
     func draftBadgeCount() -> Int {
         incidents.filter { $0.incidentStatus == .draft }.count
+    }
+
+    /// Counts incidents overdue for parent notification (>4 hours).
+    func overdueIncidentCount(now: Date = Date()) -> Int {
+        incidents.filter { isOverdueWithoutParentNotification($0, now: now) }.count
     }
 
     /// Detects drafts older than one hour for the regulatory banner.
@@ -119,6 +126,12 @@ final class IncidentViewModel: ObservableObject {
     /// Refreshes the banner flag from persisted incidents.
     func updateStaleDraftBanner() {
         showDraftStaleBanner = draftExceedsOneHour()
+    }
+
+    private func isOverdueWithoutParentNotification(_ report: IncidentReport, now: Date = Date()) -> Bool {
+        guard report.parentNotifiedAt == nil else { return false }
+        guard report.incidentStatus == .submittedForReview || report.incidentStatus == .parentNotified else { return false }
+        return now.timeIntervalSince(report.reportedAt) > (4 * 60 * 60)
     }
     // Wizard, persistence, and export helpers live in `IncidentViewModel+Wizard` and `IncidentViewModel+Persistence`.
 }

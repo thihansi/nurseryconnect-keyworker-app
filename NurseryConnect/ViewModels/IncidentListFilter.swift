@@ -15,6 +15,7 @@ enum IncidentListFilter: String, CaseIterable, Identifiable {
     case all
     case today
     case pendingReview
+    case overdue
 
     /// Conforms to `Identifiable` for pickers.
     var id: String { rawValue }
@@ -25,6 +26,7 @@ enum IncidentListFilter: String, CaseIterable, Identifiable {
         case .all: return "All"
         case .today: return "Today"
         case .pendingReview: return "Pending Review"
+        case .overdue: return "Overdue"
         }
     }
 }

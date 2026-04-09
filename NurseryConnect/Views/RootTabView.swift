@@ -41,6 +41,7 @@ struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var childListViewModel = ChildListViewModel()
     @StateObject private var incidentViewModel = IncidentViewModel()
+    @State private var attendanceViewModel: AttendanceViewModel?
     @State private var selectedTab: AppTab = .myChildren
     @State private var myChildrenNavigationPath = NavigationPath()
 
@@ -48,35 +49,45 @@ struct RootTabView: View {
         ZStack(alignment: .bottom) {
             // ── Content ──
             Group {
-                switch selectedTab {
-                case .myChildren:
-                    NavigationStack(path: $myChildrenNavigationPath) {
-                        MyChildrenListView(
-                            navigationPath: $myChildrenNavigationPath,
-                            selectedRootTab: Binding(
-                                get: { selectedTab.rawValue },
-                                set: { newValue in
-                                    selectedTab = AppTab(rawValue: newValue) ?? .myChildren
-                                }
+                if let attendanceViewModel {
+                    switch selectedTab {
+                    case .myChildren:
+                        NavigationStack(path: $myChildrenNavigationPath) {
+                            MyChildrenListView(
+                                navigationPath: $myChildrenNavigationPath,
+                                selectedRootTab: Binding(
+                                    get: { selectedTab.rawValue },
+                                    set: { newValue in
+                                        selectedTab = AppTab(rawValue: newValue) ?? .myChildren
+                                    }
+                                )
                             )
-                        )
+                        }
+                        .environment(attendanceViewModel)
+                    case .incidents:
+                        NavigationStack {
+                            IncidentListView()
+                        }
+                    case .profile:
+                        NavigationStack {
+                            ProfileView(
+                                childListViewModel: childListViewModel,
+                                incidentViewModel: incidentViewModel,
+                                attendanceViewModel: attendanceViewModel
+                            )
+                        }
                     }
-                case .incidents:
-                    NavigationStack {
-                        IncidentListView()
+                } else {
+                    ProgressView("Loading...")
                     }
-                case .profile:
-                    NavigationStack {
-                        ProfileView()
-                    }
-                }
             }
             .ignoresSafeArea(edges: .bottom)
 
             // ── Floating tab bar ──
             FloatingTabBar(
                 selectedTab: $selectedTab,
-                incidentBadgeCount: draftBadgeValue
+                incidentBadgeCount: overdueIncidentBadgeValue,
+                childrenBadgeCount: awaitingAttendanceBadgeValue
             )
         }
         .environmentObject(childListViewModel)
@@ -84,17 +95,28 @@ struct RootTabView: View {
         .onAppear {
             childListViewModel.bind(modelContext: modelContext)
             incidentViewModel.bind(modelContext: modelContext)
+            if attendanceViewModel == nil {
+                attendanceViewModel = AttendanceViewModel(modelContext: modelContext)
+            }
+            attendanceViewModel?.fetchTodayRecords()
         }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
             childListViewModel.refresh()
             incidentViewModel.refresh()
             incidentViewModel.updateStaleDraftBanner()
+            attendanceViewModel?.fetchTodayRecords()
         }
     }
 
-    private var draftBadgeValue: Int {
-        let count = incidentViewModel.draftBadgeCount()
+    private var overdueIncidentBadgeValue: Int {
+        let count = incidentViewModel.overdueIncidentCount()
+        return count > 0 ? count : 0
+    }
+
+    private var awaitingAttendanceBadgeValue: Int {
+        guard let attendanceViewModel else { return 0 }
+        let count = childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .awaitingArrival }.count
         return count > 0 ? count : 0
     }
 }
@@ -105,6 +127,7 @@ struct RootTabView: View {
 private struct FloatingTabBar: View {
     @Binding var selectedTab: AppTab
     let incidentBadgeCount: Int
+    let childrenBadgeCount: Int
 
     // Design tokens
     private let activeColor   = Color(hex: "#A898FF")   // brand.primary.default
@@ -187,6 +210,17 @@ private struct FloatingTabBar: View {
                         }
                         .offset(x: 8, y: -8)
                     }
+                    if tab == .myChildren && childrenBadgeCount > 0 {
+                        ZStack {
+                            Circle()
+                                .fill(Color.warningAmber)
+                                .frame(width: 16, height: 16)
+                            Text("\(min(childrenBadgeCount, 9))")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                        .offset(x: 8, y: -8)
+                    }
                 }
 
                 Text(tab.label)
@@ -207,13 +241,18 @@ private struct FloatingTabBar: View {
 
 #Preview {
     RootTabView()
-        .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
+        .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self], inMemory: true)
 }
 
 // MARK: - ProfileView
 
 /// Lightweight profile screen for navigation completeness.
 private struct ProfileView: View {
+    @AppStorage("nc.keyworker.name") private var keyworkerName = "Your Name"
+    let childListViewModel: ChildListViewModel
+    let incidentViewModel: IncidentViewModel
+    let attendanceViewModel: AttendanceViewModel
+
     var body: some View {
         ZStack {
             // Background matches the main screen palette
@@ -237,7 +276,7 @@ private struct ProfileView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Label(AppConstants.currentKeyworkerName, systemImage: "person.crop.circle.fill")
+                        Label(keyworkerName, systemImage: "person.crop.circle.fill")
                         Label("Keyworker", systemImage: "briefcase.fill")
                         Label("Assigned children access only", systemImage: "lock.shield.fill")
                     }
@@ -258,12 +297,25 @@ private struct ProfileView: View {
                             )
                     }
                     .shadow(color: Color(hex: "#A898FF").opacity(0.10), radius: 16, y: 6)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Today's Quick Stats").font(.headline)
+                        Text("Children present: \(childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .present }.count)")
+                        Text("Entries logged today: \(childListViewModel.dailySummaries.values.reduce(0) { $0 + $1.entryCount })")
+                        Text("Pending incidents: \(incidentViewModel.filteredIncidents().count)")
+                        Text("Children awaiting check-in: \(childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .awaitingArrival }.count)")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color(hex: "#252A5A"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 .padding(LayoutConstants.horizontalPadding)
                 .padding(.top, 20)
                 .padding(.bottom, 120) // clear the floating tab bar
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
     }
 }
