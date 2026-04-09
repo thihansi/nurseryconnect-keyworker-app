@@ -77,19 +77,14 @@ struct ChildDiaryView: View {
         }
     }
 
-    /// Currently visible list of entries from the view model.
-    private var todaysEntries: [DiaryEntry] {
-        viewModel.fetchEntriesForChild()
-    }
-
     /// Conditional content switch between diary and profile tabs.
     @ViewBuilder
     private var contentView: some View {
         switch selectedTab {
         case .todaysDiary:
             VStack(spacing: 16) {
-                DiaryDashboardStripView(entries: todaysEntries, child: child)
-                DiaryEntryListView(entries: todaysEntries)
+                DiaryDashboardStripView(entries: viewModel.entries, child: child)
+                DiaryEntryListView(entries: viewModel.entries)
                     .padding(.horizontal, LayoutConstants.horizontalPadding)
             }
         case .profile:
@@ -116,7 +111,7 @@ struct ChildDiaryView: View {
     /// Binds model context and primes the first fetch.
     private func refreshEntries() {
         viewModel.bind(modelContext: modelContext)
-        _ = viewModel.fetchEntriesForChild()
+        viewModel.refreshEntries()
     }
 }
 

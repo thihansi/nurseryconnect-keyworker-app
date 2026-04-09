@@ -15,6 +15,8 @@ import SwiftData
 /// Coordinates diary timeline data and persistence for one child.
 @MainActor
 final class DiaryViewModel: ObservableObject {
+    /// Entries currently loaded for the selected day.
+    @Published private(set) var entries: [DiaryEntry] = []
     /// Child identifier for queries.
     private let childId: UUID
     /// SwiftData access.
@@ -33,6 +35,14 @@ final class DiaryViewModel: ObservableObject {
     /// - Parameter context: Active context.
     func bind(modelContext context: ModelContext) {
         modelContext = context
+    }
+
+    /// Fetches diary entries for the child on a calendar day, oldest first.
+    /// - Parameters:
+    ///   - day: Reference day.
+    ///   - calendar: Calendar boundary rules.
+    func refreshEntries(on day: Date = Date(), calendar: Calendar = .current) {
+        entries = fetchEntriesForChild(on: day, calendar: calendar)
     }
 
     /// Fetches diary entries for the child on a calendar day, oldest first.
@@ -127,6 +137,7 @@ final class DiaryViewModel: ObservableObject {
         modelContext.insert(entry)
         do {
             try modelContext.save()
+            refreshEntries(on: capturedAt)
             return true
         } catch {
             modelContext.delete(entry)
