@@ -71,6 +71,11 @@ final class DiaryViewModel: ObservableObject {
         DiaryEntryValidation.validationMessages(for: draft)
     }
 
+    func warningMessages(for draft: DiaryEntryDraft, showDuplicateWarning: inout Bool) -> [String] {
+        let existing = fetchEntriesForChild()
+        return DiaryEntryValidation.warningMessages(for: draft, existingEntries: existing, showDuplicateWarning: &showDuplicateWarning)
+    }
+
     /// Persists a validated diary entry with an automatic timestamp.
     /// - Parameter draft: Source draft.
     /// - Returns: Whether save succeeded.

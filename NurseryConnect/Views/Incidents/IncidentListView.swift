@@ -21,43 +21,17 @@ struct IncidentListView: View {
             Section {
                 Picker("Filter", selection: $incidentViewModel.listFilter) {
                     ForEach(IncidentListFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
+                        Text("\(filter.title) (\(count(for: filter)))").tag(filter)
                     }
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
             }
 
-            Section {
-                NavigationLink {
-                    NewIncidentReportView(resumeReport: nil)
-                } label: {
-                    Text("Report New Incident")
-                        .font(.headline.weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: LayoutConstants.minimumTapTarget)
-                        .background(Color.primaryTeal)
-                        .foregroundStyle(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
-                }
-                .accessibilityIdentifier("ReportNewIncidentButton")
-                .listRowInsets(EdgeInsets(
-                    top: 8,
-                    leading: LayoutConstants.horizontalPadding,
-                    bottom: 8,
-                    trailing: LayoutConstants.horizontalPadding
-                ))
-                .listRowBackground(Color.clear)
-            }
-
             if rows.isEmpty {
                 Section {
                     EmptyStateView(
-                        icon: "exclamationmark.triangle",
+                        icon: "checkmark.shield.fill",
                         title: "No incidents match this filter",
                         message: "Create a report whenever safety or wellbeing concerns arise."
                     )
@@ -70,6 +44,11 @@ struct IncidentListView: View {
                             IncidentDetailView(reportId: report.id)
                         } label: {
                             IncidentCard(report: report)
+                                .overlay(alignment: .leading) {
+                                    Rectangle()
+                                        .fill(borderColor(for: report))
+                                        .frame(width: 4)
+                                }
                         }
                         .listRowInsets(EdgeInsets(
                             top: 8,
@@ -83,14 +62,60 @@ struct IncidentListView: View {
                 }
             }
         }
-        .listStyle(.plain)
+        .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(Color.softBackground)
+        .overlay(alignment: .bottomTrailing) {
+            NavigationLink {
+                NewIncidentReportView(resumeReport: nil)
+            } label: {
+                Label("Report", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.primaryTeal, in: Capsule())
+                    .foregroundStyle(.white)
+                    .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 2)
+            }
+            .padding(.trailing, 20)
+            .padding(.bottom, 24)
+        }
         .accessibilityIdentifier("IncidentReportsList")
         .navigationTitle("Incident Reports")
         .navigationBarTitleDisplayMode(.large)
+        .refreshable {
+            incidentViewModel.refresh()
+        }
         .onAppear {
             incidentViewModel.refresh()
+        }
+    }
+
+    private func count(for filter: IncidentListFilter) -> Int {
+        switch filter {
+        case .all:
+            return incidentViewModel.incidents.count
+        case .today:
+            return incidentViewModel.incidents.filter { Calendar.current.isDateInToday($0.reportedAt) }.count
+        case .pendingReview:
+            return incidentViewModel.incidents.filter { $0.incidentStatus == .draft || $0.incidentStatus == .submittedForReview }.count
+        case .overdue:
+            return incidentViewModel.overdueIncidentCount()
+        }
+    }
+
+    private func borderColor(for report: IncidentReport) -> Color {
+        switch report.incidentStatus {
+        case .draft:
+            return .textSecondary
+        case .submittedForReview:
+            return .warningAmber
+        case .parentNotified:
+            return report.parentNotifiedAt == nil && Date().timeIntervalSince(report.reportedAt) > (4 * 60 * 60) ? .alertRed : .primaryTeal
+        case .acknowledged:
+            return .successGreen
+        case nil:
+            return .textSecondary
         }
     }
 }
@@ -100,5 +125,5 @@ struct IncidentListView: View {
         IncidentListView()
     }
     .environmentObject(IncidentViewModel())
-    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
+    .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self], inMemory: true)
 }
