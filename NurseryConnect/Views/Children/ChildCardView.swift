@@ -11,17 +11,16 @@ import SwiftUI
 // MARK: - Metrics
 
 private enum ChildCardMetrics {
-    static let cornerRadius: CGFloat       = 24   // glass.radius.lg
+    static let cornerRadius: CGFloat       = 24
     static let contentPadding: CGFloat     = 16
-    static let accentWidth: CGFloat        = 3.5
+    static let accentWidth: CGFloat        = 4
 
     static let avatarSize: CGFloat         = 52
     static let avatarFont: CGFloat         = 20
-    static let avatarRingWidth: CGFloat    = 2
-    static let avatarGlowBlur: CGFloat     = 10
+    static let avatarRingWidth: CGFloat    = 1
 
-    static let tileCorner: CGFloat         = 10
-    static let tileInactiveOpacity: Double = 0.30
+    static let tileSize: CGFloat           = 42
+    static let tileInactiveOpacity: Double = 1.0
 
     static let nameFontSize: CGFloat       = 17
     static let metaFontSize: CGFloat       = 12.5
@@ -31,12 +30,11 @@ private enum ChildCardMetrics {
     static let badgeStackSpacing: CGFloat  = 4
     static let metaSpacing: CGFloat        = 3
 
-    static let badgeHPadding: CGFloat      = 7
-    static let badgeVPadding: CGFloat      = 4.5
+    static let badgeHPadding: CGFloat      = 10
+    static let badgeVPadding: CGFloat      = 5
 
-    static let absentCardOpacity: Double   = 0.72
-    static let absentSaturation: CGFloat   = 0.40
-    static let absentStripCorner: CGFloat  = 10
+    static let absentPanelCorner: CGFloat  = 26
+    static let absentPanelHeight: CGFloat  = 86
 }
 
 // MARK: - Token colours (mapped 1:1 from nurseryconnect-theme.tokens.json)
@@ -71,6 +69,10 @@ private extension Color {
     static let cardSecondary    = Color(hex: "#6B74A8")
     /// neutral.400 — muted / placeholders
     static let cardMuted        = Color(hex: "#9BA3C8")
+    /// Surface color used by redesigned list cards
+    static let cardSurface      = Color(hex: "#F2F1F8")
+    /// Soft chip backdrop
+    static let chipSurface      = Color(hex: "#ECEAF2")
     /// coral.300 — alert / allergy
     static let alertCoral       = Color(hex: "#FF8880")
 }
@@ -94,15 +96,12 @@ private extension ActivityType {
 
 private extension ChildCardProfile {
     var accentPalette: (gradient: LinearGradient, start: Color, end: Color) {
-        // All stops pull from global.palette tokens
-        let palettes: [(Color, Color)] = [
-            (Color(hex: "#C9BFFF"), Color(hex: "#A898FF")),  // lavender 200 → 300
-            (Color(hex: "#FFB3DC"), Color(hex: "#FF8AC6")),  // blossom 200 → 300
-            (Color(hex: "#A2E2FF"), Color(hex: "#6DD0FF")),  // sky 200 → 300
-            (Color(hex: "#93FFCF"), Color(hex: "#5EFFC0")),  // mint 200 → 300
-            (Color(hex: "#FFC499"), Color(hex: "#FFA06E")),  // peach 200 → 300
-        ]
-        let pair = palettes[abs(id.hashValue) % palettes.count]
+        let pair: (Color, Color)
+        if isPresent {
+            pair = (Color(hex: "#5EFFC0"), Color(hex: "#52DFAF"))
+        } else {
+            pair = (Color(hex: "#FFD95E"), Color(hex: "#F0C94E"))
+        }
         return (
             gradient: LinearGradient(colors: [pair.0, pair.1], startPoint: .top, endPoint: .bottom),
             start: pair.0,
@@ -151,40 +150,18 @@ struct ChildCardView: View {
             mainColumn(p)
         }
         .background {
-            ZStack {
-                // material first (backdrop-blur), white tint on top for max card clarity
-                RoundedRectangle(cornerRadius: ChildCardMetrics.cornerRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)                                       // backdrop-blur 24px
-                RoundedRectangle(cornerRadius: ChildCardMetrics.cornerRadius, style: .continuous)
-                    .fill(Color.white.opacity(profile.isPresent ? 0.88 : 0.55))    // raised: crisper glass
-                if profile.hasAllergy {
-                    RoundedRectangle(cornerRadius: ChildCardMetrics.cornerRadius, style: .continuous)
-                        .fill(Color.alertCoral.opacity(0.06))                      // modules.incidents.background.light ≈ 0.12 halved
-                }
-            }
+            RoundedRectangle(cornerRadius: ChildCardMetrics.cornerRadius, style: .continuous)
+                .fill(Color.cardSurface)
         }
         .clipShape(RoundedRectangle(cornerRadius: ChildCardMetrics.cornerRadius, style: .continuous))
         .overlay {
-            // glass.border.light.standard — 1px; raised opacities for crisper premium edge
             RoundedRectangle(cornerRadius: ChildCardMetrics.cornerRadius, style: .continuous)
                 .strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(1.0),    // top highlight — full brightness
-                            Color.white.opacity(0.50)    // bottom — lifted from 0.30
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
+                    Color(hex: "#E8E5F2"),
                     lineWidth: 1
                 )
         }
-        // semantic.shadow.card.light — 0 8px 32px rgba(168,152,255,0.18), 0 2px 8px rgba(168,152,255,0.10)
-        .shadow(color: Color.tokenLavender.opacity(0.18), radius: 16, x: 0, y: 8)
-        .shadow(color: Color.tokenLavender.opacity(0.10), radius: 4,  x: 0, y: 2)
-        // Absent: muted + desaturated
-        .opacity(profile.isPresent ? 1.0 : ChildCardMetrics.absentCardOpacity)
-        .saturation(profile.isPresent ? 1.0 : ChildCardMetrics.absentSaturation)
+        .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(p.a11ySummary)
     }
@@ -219,7 +196,7 @@ struct ChildCardView: View {
 
     private var topRow: some View {
         HStack(alignment: .top, spacing: ChildCardMetrics.topRowSpacing) {
-            GlowingAvatarView(name: profile.name, gradient: palette.gradient, glowColor: palette.start)
+            GlowingAvatarView(name: profile.name, gradient: palette.gradient)
 
             VStack(alignment: .leading, spacing: ChildCardMetrics.metaSpacing) {
                 // typography.on_glass_light.primary — #252A5A
@@ -229,7 +206,6 @@ struct ChildCardView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.88)
 
-                // typography.on_glass_light.secondary — #6B74A8
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(profile.ageYears)y \(profile.ageMonths)m")
                         .font(.system(size: ChildCardMetrics.metaFontSize, weight: .medium))
@@ -256,19 +232,28 @@ struct ChildCardView: View {
     private var badgeColumn: some View {
         VStack(alignment: .trailing, spacing: ChildCardMetrics.badgeStackSpacing) {
             if profile.hasAllergy {
-                // modules.incidents.accent.light — #FF8880
-                SolidBadgePill(icon: "exclamationmark.triangle.fill", text: "Allergy",
-                               fill: Color(hex: "#FF8880"))
+                OutlineBadgePill(
+                    icon: "exclamationmark.triangle.fill",
+                    text: "Allergy",
+                    tint: Color(hex: "#D74444"),
+                    fill: Color(hex: "#FBEDEE")
+                )
             }
             if profile.hasActiveIncident {
-                // butter.300 — #FFD740
-                SolidBadgePill(icon: "exclamationmark.shield.fill", text: "Incident",
-                               fill: Color(hex: "#FFD740"))
+                OutlineBadgePill(
+                    icon: "exclamationmark.shield.fill",
+                    text: "Incident",
+                    tint: Color(hex: "#A16A00"),
+                    fill: Color(hex: "#FFF4DB")
+                )
             }
             if !profile.hasPhotoConsent {
-                // neutral.700 — #252A5A
-                SolidBadgePill(icon: SFSymbolCompat.noPhotoConsent, text: "No Photo",
-                               fill: Color(hex: "#252A5A"))
+                OutlineBadgePill(
+                    icon: SFSymbolCompat.noPhotoConsent,
+                    text: "No Photo",
+                    tint: Color(hex: "#717189"),
+                    fill: Color(hex: "#EAE8F2")
+                )
             }
         }
         .fixedSize(horizontal: true, vertical: false)
@@ -289,13 +274,11 @@ struct ChildCardView: View {
 
     private func presentActivityStrip(_ p: ChildCardPresentation) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 4) {
+            HStack(spacing: 8) {
                 ForEach(ActivityType.stripOrder, id: \.self) { type in
                     let act = profile.activities.first(where: { $0.type == type })
                         ?? DailyActivity(type: type, count: 0, isCompleted: false, lastLoggedAt: nil)
                     ActivityIconTile(activity: act)
-                        .frame(maxWidth: .infinity)
-                        .aspectRatio(1, contentMode: .fit)
                 }
             }
             activityFooter(p)
@@ -328,23 +311,24 @@ struct ChildCardView: View {
     // MARK: Absent strip
 
     private var absentStrip: some View {
-        HStack(spacing: 7) {
-            Image(systemName: "moon.zzz.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Color.cardMuted)
+        VStack(spacing: 6) {
+            Image(systemName: "calendar.badge.exclamationmark")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Color(hex: "#6D6E80"))
             Text("Absent Today")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Color.cardMuted)
-            Spacer(minLength: 0)
+                .font(.system(size: 16, weight: .semibold))
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+                .foregroundStyle(Color(hex: "#6D6E80"))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity)
+        .frame(height: ChildCardMetrics.absentPanelHeight)
         .background {
-            RoundedRectangle(cornerRadius: ChildCardMetrics.absentStripCorner, style: .continuous)
-                .fill(Color.cardMuted.opacity(0.08))
+            RoundedRectangle(cornerRadius: ChildCardMetrics.absentPanelCorner, style: .continuous)
+                .fill(Color(hex: "#ECEAF2"))
                 .overlay {
-                    RoundedRectangle(cornerRadius: ChildCardMetrics.absentStripCorner, style: .continuous)
-                        .strokeBorder(Color.cardMuted.opacity(0.18), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: ChildCardMetrics.absentPanelCorner, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
                 }
         }
         .allowsHitTesting(false)
@@ -381,22 +365,18 @@ struct ChildCardPressStyle: ButtonStyle {
 private struct GlowingAvatarView: View {
     let name: String
     let gradient: LinearGradient
-    let glowColor: Color
 
-    private var initial: String {
-        String(name.trimmingCharacters(in: .whitespaces).first ?? "?").uppercased()
+    private var initials: String {
+        let words = name
+            .split(separator: " ")
+            .prefix(2)
+            .map { String($0.prefix(1)).uppercased() }
+        let joined = words.joined()
+        return joined.isEmpty ? "?" : joined
     }
 
     var body: some View {
         ZStack {
-            // Glow halo using brand.gradient / module accent
-            Circle()
-                .fill(glowColor.opacity(0.35))
-                .frame(width: ChildCardMetrics.avatarSize + 12,
-                       height: ChildCardMetrics.avatarSize + 12)
-                .blur(radius: ChildCardMetrics.avatarGlowBlur)
-
-            // Avatar circle — brand gradient (blossom → lavender → sky)
             Circle()
                 .fill(
                     LinearGradient(
@@ -407,11 +387,10 @@ private struct GlowingAvatarView: View {
                 )
                 .frame(width: ChildCardMetrics.avatarSize, height: ChildCardMetrics.avatarSize)
 
-            // glass.border.light.inner — rgba(255,255,255,0.90) shimmer ring
             Circle()
                 .strokeBorder(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.90), Color.white.opacity(0.20)],
+                        colors: [Color.white.opacity(0.9), Color.white.opacity(0.35)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -419,36 +398,41 @@ private struct GlowingAvatarView: View {
                 )
                 .frame(width: ChildCardMetrics.avatarSize, height: ChildCardMetrics.avatarSize)
 
-            // typography.on_gradient.primary — #FFFFFF
-            Text(initial)
+            Text(initials)
                 .font(.system(size: ChildCardMetrics.avatarFont, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-                .shadow(color: Color.black.opacity(0.20), radius: 2, y: 1)
         }
         .accessibilityHidden(true)
     }
 }
 
-// MARK: - SolidBadgePill (allergy / no-photo / incident)
+// MARK: - OutlineBadgePill (allergy / no-photo / incident)
 
-/// Solid-fill badge — text always white. Token fill colours passed at call site.
-private struct SolidBadgePill: View {
+private struct OutlineBadgePill: View {
     let icon: String
     let text: String
+    let tint: Color
     let fill: Color
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 8.5, weight: .bold))
+                .font(.system(size: 9, weight: .bold))
             Text(text)
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.system(size: 12, weight: .semibold))
+                .minimumScaleFactor(0.7)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(tint)
         .padding(.horizontal, ChildCardMetrics.badgeHPadding)
         .padding(.vertical, ChildCardMetrics.badgeVPadding)
-        .background(fill, in: Capsule())
-        .shadow(color: fill.opacity(0.30), radius: 5, y: 2)
+        .background {
+            Capsule()
+                .fill(fill)
+                .overlay {
+                    Capsule()
+                        .strokeBorder(tint.opacity(0.18), lineWidth: 1)
+                }
+        }
     }
 }
 
@@ -460,50 +444,29 @@ private struct ActivityIconTile: View {
     private var cfg: (icon: String, color: Color, label: String) { activity.type.cardVisual }
 
     var body: some View {
-        GeometryReader { geo in
-            let side       = min(geo.size.width, geo.size.height)
-            let corner     = max(8, min(side * 0.28, ChildCardMetrics.tileCorner + 6))
-            let iconSize   = max(11, side * 0.38)
-            let badgeFont  = max(7,  side * 0.20)
-            let badgePad   = max(2,  side * 0.07)
-            let badgeOff   = side * 0.11
-
-            ZStack(alignment: .topTrailing) {
-                if activity.isCompleted {
-                    // Vivid solid fill — module accent token colour
-                    RoundedRectangle(cornerRadius: corner, style: .continuous)
-                        .fill(activity.type.tileColor)
-                        .frame(width: side, height: side)
-                } else {
-                    // glass.tint.light.chip — rgba(255,255,255,0.50) at 30 % opacity
-                    RoundedRectangle(cornerRadius: corner, style: .continuous)
-                        .fill(Color.white.opacity(0.50))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
-                        }
-                        .frame(width: side, height: side)
-                        .opacity(ChildCardMetrics.tileInactiveOpacity)
+        ZStack(alignment: .topTrailing) {
+            Circle()
+                .fill(Color.chipSurface)
+                .overlay {
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.6), lineWidth: 1)
                 }
+                .frame(width: ChildCardMetrics.tileSize, height: ChildCardMetrics.tileSize)
+                .opacity(activity.isCompleted ? 1 : ChildCardMetrics.tileInactiveOpacity)
 
-                // Icon — white on active; muted (neutral.400) on ghost
-                Image(systemName: cfg.icon)
-                    .foregroundStyle(activity.isCompleted ? .white : Color.cardMuted)
-                    .font(.system(size: iconSize, weight: .bold))
-                    .frame(width: side, height: side)
+            Image(systemName: cfg.icon)
+                .foregroundStyle(activity.isCompleted ? activity.type.tileColor : Color.cardMuted.opacity(0.9))
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: ChildCardMetrics.tileSize, height: ChildCardMetrics.tileSize)
 
-                // Count badge — white circle, lavender.400 (#8B6EFF) number text
-                if activity.count > 1 {
-                    Text("\(activity.count)")
-                        .font(.system(size: badgeFont, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(hex: "#8B6EFF"))   // lavender.400
-                        .padding(badgePad)
-                        .background(Color.white, in: Circle())
-                        .shadow(color: Color.black.opacity(0.10), radius: 3, y: 1)
-                        .offset(x: badgeOff, y: -badgeOff)
-                }
+            if activity.count > 1 {
+                Text("\(activity.count)")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(4)
+                    .background(Color(hex: "#7E6DF7"), in: Circle())
+                    .offset(x: 4, y: -4)
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .center)
         }
         .accessibilityLabel("\(cfg.label), \(activity.isCompleted ? "logged" : "not logged"), count \(activity.count)")
     }
