@@ -32,6 +32,14 @@ final class Child {
     var dietaryNotes: String
     /// Whether photo/video consent is on file.
     var hasPhotographyConsent: Bool
+    /// People approved to collect this child.
+    var authorizedCollectors: [String]
+    /// Assigned keyworker display name.
+    var keyworkerName: String
+    /// Session start time in 24-hour format.
+    var sessionStartTime: String
+    /// Session end time in 24-hour format.
+    var sessionEndTime: String
 
     /// Creates a persisted child profile.
     /// - Parameters:
@@ -44,6 +52,10 @@ final class Child {
     ///   - allergies: Allergen list.
     ///   - dietaryNotes: Diet notes.
     ///   - hasPhotographyConsent: Consent flag.
+    ///   - authorizedCollectors: Approved collectors.
+    ///   - keyworkerName: Assigned keyworker.
+    ///   - sessionStartTime: Child session start.
+    ///   - sessionEndTime: Child session end.
     init(
         id: UUID,
         fullName: String,
@@ -53,7 +65,11 @@ final class Child {
         profileColorHex: String,
         allergies: [String],
         dietaryNotes: String,
-        hasPhotographyConsent: Bool
+        hasPhotographyConsent: Bool,
+        authorizedCollectors: [String] = [],
+        keyworkerName: String = "Your Name",
+        sessionStartTime: String = "08:00",
+        sessionEndTime: String = "17:30"
     ) {
         self.id = id
         self.fullName = fullName
@@ -64,5 +80,9 @@ final class Child {
         self.allergies = allergies
         self.dietaryNotes = dietaryNotes
         self.hasPhotographyConsent = hasPhotographyConsent
+        self.authorizedCollectors = authorizedCollectors
+        self.keyworkerName = keyworkerName
+        self.sessionStartTime = sessionStartTime
+        self.sessionEndTime = sessionEndTime
     }
 }

@@ -25,7 +25,8 @@ struct NurseryConnectApp: App {
             Child.self,
             DiaryEntry.self,
             IncidentReport.self,
-            BodyMapMarker.self
+            BodyMapMarker.self,
+            AttendanceRecord.self
         ])
         let diskConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
