@@ -81,21 +81,21 @@ typealias ChildCardSnapshot = ChildCardProfile
 
 extension ActivityType {
     /// SF Symbol name, brand tint, and short label for UI.
-    /// Icon names and colours aligned with the redesigned PastelPillTile spec.
     var cardVisual: (icon: String, color: Color, label: String) {
         switch self {
         case .meal:
-            return ("fork.knife",                  Color(hex: "#FFB347"), "Meal")
+            return ("fork.knife", .nurseryPeach, "Meal")
         case .sleep:
-            return ("moon.zzz.fill",               Color(hex: "#7B8FD4"), "Sleep")
+            return ("moon.zzz.fill", .nurserySky, "Sleep")
         case .nappy:
-            return ("drop.fill",                   Color(hex: "#5CC8C8"), "Care")
+            // drop.fill tinted coral (#FF8880) — signals bodily care, distinct from hydration
+            return ("drop.fill", Color(hex: "#FF8880"), "Nappy")
         case .learningActivity:
-            return ("figure.play",                 Color(hex: "#FF7F7F"), "Activity")
+            return ("puzzlepiece.fill", .nurseryBlossom, "Activity")
         case .wellbeing:
-            return ("face.smiling.fill",           Color(hex: "#FFD166"), "Mood")
+            return ("face.smiling.fill", .warningAmber, "Mood")
         case .notes:
-            return ("pencil.and.list.clipboard",   Color(hex: "#A89BD4"), "Notes")
+            return ("doc.text.fill", Color(hex: "#8B8FD9"), "Notes")
         }
     }
 }
