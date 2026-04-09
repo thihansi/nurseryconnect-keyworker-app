@@ -20,7 +20,7 @@ private enum AppTab: Int, CaseIterable {
         switch self {
         case .myChildren: return "person.2.fill"
         case .incidents:  return "exclamationmark.triangle.fill"
-        case .profile:    return "person.crop.circle.fill"
+        case .profile:    return "person.circle.fill"
         }
     }
 
@@ -252,6 +252,7 @@ private struct ProfileView: View {
     let childListViewModel: ChildListViewModel
     let incidentViewModel: IncidentViewModel
     let attendanceViewModel: AttendanceViewModel
+    @State private var showGDPRNotice = false
 
     var body: some View {
         ZStack {
@@ -310,6 +311,22 @@ private struct ProfileView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Settings").font(.headline)
+                        Text("App Version: 1.0")
+                        Button("GDPR Notice") { showGDPRNotice = true }
+                            .buttonStyle(NCGhostButtonStyle())
+                        Button("Clear all data (debug)") {
+                            // Debug action placeholder.
+                        }
+                        .buttonStyle(NCGhostButtonStyle())
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color(hex: "#252A5A"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
                 .padding(LayoutConstants.horizontalPadding)
                 .padding(.top, 20)
@@ -317,5 +334,17 @@ private struct ProfileView: View {
             }
         }
         .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $showGDPRNotice) {
+            NavigationStack {
+                ScrollView {
+                    Text("NurseryConnect stores child and incident records for safeguarding and care compliance. Access is role-based and all timestamps are auto-recorded for audit requirements.")
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .navigationTitle("GDPR Notice")
+                .navigationBarTitleDisplayMode(.inline)
+            }
+            .presentationDetents([.medium, .large])
+        }
     }
 }

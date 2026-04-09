@@ -23,6 +23,7 @@ final class ChildListViewModelTests: XCTestCase {
             DiaryEntry.self,
             IncidentReport.self,
             BodyMapMarker.self,
+            AttendanceRecord.self,
             configurations: configuration
         )
         return ModelContext(container)

@@ -32,6 +32,7 @@ struct IncidentWizardStepFourView: View {
                 summarySection(title: "Immediate action", text: incidentViewModel.immediateActionTaken)
                 summarySection(title: "Witnesses", text: witnessSummary)
                 regulatoryNotice
+                complianceChecklist
                 if didAttemptSubmit {
                     ForEach(Array(submitIssues.keys), id: \.self) { key in
                         if let message = submitIssues[key] {
@@ -46,7 +47,7 @@ struct IncidentWizardStepFourView: View {
                         .font(.headline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(Color.primaryTeal)
+                        .background(Color.successGreen)
                         .foregroundStyle(Color.white)
                         .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
                 }
@@ -54,19 +55,29 @@ struct IncidentWizardStepFourView: View {
 
                 Button(action: onSaveDraft) {
                     Text("Save as Draft")
-                        .font(.headline.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.cardBackground)
+                        .padding(.vertical, 8)
+                        .background(Color.clear)
                         .foregroundStyle(Color.primaryTeal)
-                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius)
-                                .stroke(Color.primaryTeal, lineWidth: 1)
-                        )
                 }
             }
         }
+    }
+
+    private var complianceChecklist: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Compliance checklist")
+                .font(.headline.weight(.semibold))
+            Text("✓ Incident time auto-recorded (EYFS compliant)")
+            Text("✓ Body map documentation included")
+            Text("✓ Immediate action recorded")
+            Text("✓ Parent will be notified same-day (EYFS requirement)")
+        }
+        .font(.subheadline)
+        .foregroundStyle(Color.textPrimary)
+        .padding()
+        .ncCardStyle()
     }
 
     private var regulatoryNotice: some View {

@@ -95,6 +95,7 @@ enum SeedDataService {
         }
 
         let now = Date()
+        let today = calendar.startOfDay(for: now)
         let activityEntry = DiaryEntry(
             id: UUID(),
             childId: diaryChildId,
@@ -144,9 +145,67 @@ enum SeedDataService {
             parentNotifiedAt: nil,
             markers: []
         )
+        let extraEntries: [DiaryEntry] = [
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60 * 8), entryTypeRaw: DiaryEntryType.meal.rawValue, details: "Breakfast porridge", mealSlotRaw: MealSlot.breakfast.rawValue, mealConsumptionRaw: MealConsumption.all.rawValue, fluidIntakeMl: 90, drinkTypeRaw: DrinkType.water.rawValue),
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60 * 6), entryTypeRaw: DiaryEntryType.nappy.rawValue, details: "Wet nappy", nappyTypeRaw: NappyChangeType.wet.rawValue),
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60 * 5.5), entryTypeRaw: DiaryEntryType.activity.rawValue, details: "Group storytelling", eyfsAreaRaw: EYFSArea.communicationLanguage.rawValue),
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60 * 4.5), entryTypeRaw: DiaryEntryType.sleep.rawValue, details: "Afternoon nap", sleepStart: now.addingTimeInterval(-60 * 60 * 5), sleepEnd: now.addingTimeInterval(-60 * 60 * 4)),
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60 * 3.5), entryTypeRaw: DiaryEntryType.meal.rawValue, details: "Afternoon snack", mealSlotRaw: MealSlot.afternoonSnack.rawValue, mealConsumptionRaw: MealConsumption.most.rawValue, fluidIntakeMl: 70, drinkTypeRaw: DrinkType.milk.rawValue),
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60 * 2.5), entryTypeRaw: DiaryEntryType.wellbeing.rawValue, details: "Child settled well on arrival and engaged with peers.", moodRatingRaw: MoodRating.happy.rawValue),
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60 * 2), entryTypeRaw: DiaryEntryType.nappy.rawValue, details: "Dry check", nappyTypeRaw: NappyChangeType.dry.rawValue),
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60 * 1.5), entryTypeRaw: DiaryEntryType.milestone.rawValue, details: "Counted to ten with support.", eyfsAreaRaw: EYFSArea.mathematics.rawValue, milestoneNextSteps: "Practice number songs daily."),
+            DiaryEntry(id: UUID(), childId: diaryChildId, timestamp: now.addingTimeInterval(-60 * 60), entryTypeRaw: DiaryEntryType.meal.rawValue, details: "Lunch sandwich and fruit.", mealSlotRaw: MealSlot.lunch.rawValue, mealConsumptionRaw: MealConsumption.some.rawValue, fluidIntakeMl: 110, drinkTypeRaw: DrinkType.water.rawValue)
+        ]
+        let parentNotifiedIncident = IncidentReport(
+            id: UUID(),
+            childId: incidentChildId,
+            childName: incidentChildFullName,
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: now.addingTimeInterval(-(3 * 60 * 60)),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue,
+            incidentLocation: "Main hall",
+            incidentDescription: "Child slipped near water tray.",
+            immediateActionTaken: "Area dried and cones placed.",
+            witnesses: ["Jamie Cole"],
+            statusRaw: IncidentStatus.parentNotified.rawValue,
+            parentNotifiedAt: nil,
+            markers: []
+        )
+        let acknowledgedIncident = IncidentReport(
+            id: UUID(),
+            childId: incidentChildId,
+            childName: incidentChildFullName,
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: now.addingTimeInterval(-(6 * 60 * 60)),
+            incidentCategoryRaw: IncidentCategory.accidentFirstAid.rawValue,
+            incidentLocation: "Garden",
+            incidentDescription: "Minor bump while running.",
+            immediateActionTaken: "Cold compress and monitoring.",
+            witnesses: ["Alex Reed"],
+            statusRaw: IncidentStatus.acknowledged.rawValue,
+            parentNotifiedAt: now.addingTimeInterval(-(5 * 60 * 60)),
+            markers: []
+        )
         modelContext.insert(activityEntry)
         modelContext.insert(mealEntry)
         modelContext.insert(incident)
+        extraEntries.forEach { modelContext.insert($0) }
+        modelContext.insert(parentNotifiedIncident)
+        modelContext.insert(acknowledgedIncident)
+        for ordinal in 1...seededChildCount {
+            guard let childId = seedChildUUID(ordinal: ordinal) else { continue }
+            if ordinal <= 10 {
+                let record = AttendanceRecord(childId: childId, date: today)
+                record.checkInTime = calendar.date(bySettingHour: 8 + (ordinal % 2), minute: (ordinal * 7) % 60, second: 0, of: today)
+                record.droppedOffBy = specs[ordinal - 1].collectors.first ?? "Parent"
+                modelContext.insert(record)
+            } else if ordinal <= 13 {
+                let record = AttendanceRecord(childId: childId, date: today)
+                record.isAbsent = true
+                record.absenceReason = "Parent called nursery"
+                modelContext.insert(record)
+            }
+        }
         do {
             try modelContext.save()
             defaults.set(true, forKey: UserDefaultsKeys.hasSeededNurseryConnectData)
