@@ -113,7 +113,7 @@ final class DiaryViewModelTests: XCTestCase {
         draft.drinkType = .water
         var duplicateFlag = false
         let warnings = viewModel.warningMessages(for: draft, showDuplicateWarning: &duplicateFlag)
-        XCTAssertTrue(warnings.contains { $0.lowercased().contains("fluid intake") } || !warnings.isEmpty)
+        XCTAssertTrue(warnings.contains { $0.contains("Allergy conflict warning") })
     }
 
     func testDuplicateEntryWithinTenMinutesTriggersShowDuplicateWarning() throws {

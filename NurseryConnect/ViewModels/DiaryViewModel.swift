@@ -73,7 +73,17 @@ final class DiaryViewModel: ObservableObject {
 
     func warningMessages(for draft: DiaryEntryDraft, showDuplicateWarning: inout Bool) -> [String] {
         let existing = fetchEntriesForChild()
-        return DiaryEntryValidation.warningMessages(for: draft, existingEntries: existing, showDuplicateWarning: &showDuplicateWarning)
+        var warnings = DiaryEntryValidation.warningMessages(for: draft, existingEntries: existing, showDuplicateWarning: &showDuplicateWarning)
+        if draft.entryType == .meal,
+           let modelContext,
+           let child = try? modelContext.fetch(FetchDescriptor<Child>(predicate: #Predicate { $0.id == draft.childId })).first {
+            let lowered = draft.details.lowercased()
+            let allergyHit = child.allergies.first { lowered.contains($0.lowercased()) }
+            if let allergyHit {
+                warnings.append("Allergy conflict warning: details mention \(allergyHit). Please verify meal safety.")
+            }
+        }
+        return warnings
     }
 
     /// Persists a validated diary entry with an automatic timestamp.
