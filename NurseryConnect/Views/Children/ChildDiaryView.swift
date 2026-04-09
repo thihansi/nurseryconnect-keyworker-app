@@ -3,6 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Refactored child diary shell with collapsing header and tabbed content.
+//  Created by Thihansi Gunawardena on 2026-04-09.
 //
 
 import SwiftData
