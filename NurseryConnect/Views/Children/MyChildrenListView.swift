@@ -72,15 +72,6 @@ struct MyChildrenListView: View {
             }
     }
 
-    private var heroShiftGreeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        switch hour {
-        case 5..<12:  return Strings.ChildList.heroGreetingMorning
-        case 12..<17: return Strings.ChildList.heroGreetingAfternoon
-        case 17..<22: return Strings.ChildList.heroGreetingEvening
-        default:      return Strings.ChildList.heroGreetingNight
-        }
-    }
 
     private var contentState: ChildrenContentState {
         if childListViewModel.isLoading        { return .loading }
@@ -264,7 +255,7 @@ struct MyChildrenListView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     // typography.on_glass_light.secondary — #6B74A8
-                    Text("\(heroShiftGreeting) · \(Date().ncFormattedFullDayDate())")
+                    Text(Date().ncFormattedFullDayDate())
                         .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(Color(hex: "#6B74A8"))
                         .fixedSize(horizontal: false, vertical: true)
@@ -488,6 +479,8 @@ struct MyChildrenListView: View {
                 }
             }
             .padding(.vertical, 4)
+            .padding(.horizontal, 4)
+            .padding(.trailing, 20)
         }
     }
 
