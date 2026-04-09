@@ -135,6 +135,7 @@ struct AddDiaryEntryView: View {
             }
         }
         .toast(isPresenting: $showToast, message: "Entry saved ✓", type: .success)
+        .presentationDetents([.large])
         .alert("Possible duplicate entry", isPresented: $showDuplicateWarning) {
             Button("Cancel", role: .cancel) {}
             Button("Save anyway") {
@@ -199,11 +200,12 @@ struct AddDiaryEntryView: View {
                                 }
                             }
                         }
-                        .buttonStyle(NCSecondaryButtonStyle())
+                        .buttonStyle(NCChipButtonStyle(isSelected: wellbeingPromptSelections.contains(prompt)))
                     }
                 }
             }
         }
+        .animation(.spring(response: 0.24, dampingFraction: 0.8), value: wellbeingPromptSelections)
     }
 
     private func durationText(from start: Date, to end: Date) -> String {

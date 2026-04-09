@@ -55,3 +55,26 @@ struct NCGhostButtonStyle: ButtonStyle {
             .frame(minHeight: 44)
     }
 }
+
+struct NCChipButtonStyle: ButtonStyle {
+    var isSelected: Bool = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.ncCaption.weight(.semibold))
+            .foregroundStyle((isSelected ? Color.white : Color.ncPrimary).opacity(configuration.isPressed ? 0.8 : 1))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: 36)
+            .background(
+                (isSelected ? Color.ncPrimary : Color.clear),
+                in: Capsule()
+            )
+            .overlay(
+                Capsule()
+                    .stroke(isSelected ? Color.clear : Color.ncPrimary.opacity(0.45), lineWidth: 1)
+            )
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.spring(response: 0.26, dampingFraction: 0.78), value: configuration.isPressed)
+    }
+}

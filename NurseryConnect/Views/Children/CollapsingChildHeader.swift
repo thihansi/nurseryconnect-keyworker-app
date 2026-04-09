@@ -80,10 +80,18 @@ struct CollapsingChildHeaderView: View {
             Text(child.preferredName)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            HStack(spacing: 8) {
-                RoomBadgeView(roomName: child.roomName)
-                if !child.hasPhotographyConsent {
-                    NoPhotoBadgeView()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    RoomBadgeView(roomName: child.roomName)
+                    if !child.hasPhotographyConsent {
+                        NoPhotoBadgeView()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    RoomBadgeView(roomName: child.roomName)
+                    if !child.hasPhotographyConsent {
+                        NoPhotoBadgeView()
+                    }
                 }
             }
         }

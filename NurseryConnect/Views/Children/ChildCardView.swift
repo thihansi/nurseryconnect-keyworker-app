@@ -11,27 +11,29 @@ import SwiftUI
 // MARK: - Metrics
 
 private enum ChildCardMetrics {
-    static let cornerRadius: CGFloat       = 24
-    static let contentPadding: CGFloat     = 16
+    static let cornerRadius: CGFloat       = 26
+    static let contentPadding: CGFloat     = 14
     static let accentWidth: CGFloat        = 4
 
-    static let avatarSize: CGFloat         = 52
-    static let avatarFont: CGFloat         = 20
+    static let avatarSize: CGFloat         = 54
+    static let avatarFont: CGFloat         = 22
     static let avatarRingWidth: CGFloat    = 1
 
-    static let tileSize: CGFloat           = 42
+    static let tileSize: CGFloat           = 58
     static let tileInactiveOpacity: Double = 1.0
 
-    static let nameFontSize: CGFloat       = 17
-    static let metaFontSize: CGFloat       = 12.5
+    static let nameFontSize: CGFloat       = 34
+    static let nameScale: CGFloat          = 0.82
+    static let metaFontSize: CGFloat       = 14
 
-    static let topRowSpacing: CGFloat      = 11
-    static let zoneSpacing: CGFloat        = 11
+    static let topRowSpacing: CGFloat      = 12
+    static let zoneSpacing: CGFloat        = 10
     static let badgeStackSpacing: CGFloat  = 4
-    static let metaSpacing: CGFloat        = 3
+    static let metaSpacing: CGFloat        = 4
 
     static let badgeHPadding: CGFloat      = 10
-    static let badgeVPadding: CGFloat      = 5
+    static let badgeVPadding: CGFloat      = 6
+    static let tileCornerRadius: CGFloat   = 16
 
     static let absentPanelCorner: CGFloat  = 26
     static let absentPanelHeight: CGFloat  = 86
@@ -161,7 +163,7 @@ struct ChildCardView: View {
                     lineWidth: 1
                 )
         }
-        .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 2)
+        .shadow(color: Color.black.opacity(0.02), radius: 4, x: 0, y: 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(p.a11ySummary)
     }
@@ -204,7 +206,7 @@ struct ChildCardView: View {
                     .font(.system(size: ChildCardMetrics.nameFontSize, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.cardInk)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.88)
+                    .minimumScaleFactor(ChildCardMetrics.nameScale)
 
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("\(profile.ageYears)y \(profile.ageMonths)m")
@@ -212,7 +214,7 @@ struct ChildCardView: View {
                     Text("·")
                         .font(.system(size: ChildCardMetrics.metaFontSize, weight: .light))
                         .foregroundStyle(Color.cardMuted)
-                    Image(systemName: "building.2")
+                    Image(systemName: "building.columns.fill")
                         .font(.system(size: ChildCardMetrics.metaFontSize - 1, weight: .semibold))
                     Text(profile.roomName)
                         .font(.system(size: ChildCardMetrics.metaFontSize, weight: .medium))
@@ -415,11 +417,11 @@ private struct OutlineBadgePill: View {
     let fill: Color
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
             Image(systemName: icon)
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 10, weight: .bold))
             Text(text)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .minimumScaleFactor(0.7)
         }
         .foregroundStyle(tint)
@@ -430,7 +432,7 @@ private struct OutlineBadgePill: View {
                 .fill(fill)
                 .overlay {
                     Capsule()
-                        .strokeBorder(tint.opacity(0.18), lineWidth: 1)
+                        .strokeBorder(tint.opacity(0.12), lineWidth: 1)
                 }
         }
     }
@@ -445,27 +447,30 @@ private struct ActivityIconTile: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Circle()
-                .fill(Color.chipSurface)
+            RoundedRectangle(cornerRadius: ChildCardMetrics.tileCornerRadius, style: .continuous)
+                .fill(activity.isCompleted ? activity.type.tileColor : Color.chipSurface)
                 .overlay {
-                    Circle()
+                    RoundedRectangle(cornerRadius: ChildCardMetrics.tileCornerRadius, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.6), lineWidth: 1)
                 }
                 .frame(width: ChildCardMetrics.tileSize, height: ChildCardMetrics.tileSize)
                 .opacity(activity.isCompleted ? 1 : ChildCardMetrics.tileInactiveOpacity)
 
             Image(systemName: cfg.icon)
-                .foregroundStyle(activity.isCompleted ? activity.type.tileColor : Color.cardMuted.opacity(0.9))
-                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(activity.isCompleted ? .white : Color.cardMuted.opacity(0.9))
+                .font(.system(size: 22, weight: .semibold))
                 .frame(width: ChildCardMetrics.tileSize, height: ChildCardMetrics.tileSize)
 
             if activity.count > 1 {
                 Text("\(activity.count)")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .padding(4)
-                    .background(Color(hex: "#7E6DF7"), in: Circle())
-                    .offset(x: 4, y: -4)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color(hex: "#7E6DF7"))
+                    .frame(width: 25, height: 25)
+                    .background(Color.white, in: Circle())
+                    .overlay {
+                        Circle().strokeBorder(Color(hex: "#E8E5F2"), lineWidth: 1)
+                    }
+                    .offset(x: 6, y: -6)
             }
         }
         .accessibilityLabel("\(cfg.label), \(activity.isCompleted ? "logged" : "not logged"), count \(activity.count)")

@@ -30,15 +30,29 @@ enum SeedDataService {
 
     /// Inserts bundled sample rows when the flag is clear and seeding is allowed.
     /// - Parameter modelContext: Active SwiftData context.
+    /// - Parameter forceWhenStoreEmpty: Seeds when no child rows exist even if
+    ///   the user-defaults flag says data was seeded in a previous install/run.
     /// - Returns: Nothing; errors are swallowed after rollback attempt.
     @MainActor
-    static func seedIfNeeded(modelContext: ModelContext) async {
+    static func seedIfNeeded(
+        modelContext: ModelContext,
+        forceWhenStoreEmpty: Bool = false
+    ) async {
         let args = ProcessInfo.processInfo.arguments
         if args.contains(LaunchArguments.skipSampleSeed) {
             return
         }
         let defaults = UserDefaults.standard
-        if defaults.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData) {
+        let existingChildrenCount: Int = (try? modelContext.fetchCount(FetchDescriptor<Child>())) ?? 0
+        let hasExistingData = existingChildrenCount > 0
+
+        // Seed when:
+        // 1) normal first launch (flag is false), or
+        // 2) data store is empty and caller asked us to repopulate automatically.
+        let shouldSkipBecauseAlreadySeeded = defaults.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData)
+            && !(forceWhenStoreEmpty && !hasExistingData)
+
+        if shouldSkipBecauseAlreadySeeded {
             return
         }
         guard let diaryChildId = diarySampleChildId, let incidentChildId = incidentSampleChildId else {
@@ -198,11 +212,6 @@ enum SeedDataService {
                 let record = AttendanceRecord(childId: childId, date: today)
                 record.checkInTime = calendar.date(bySettingHour: 8 + (ordinal % 2), minute: (ordinal * 7) % 60, second: 0, of: today)
                 record.droppedOffBy = specs[ordinal - 1].collectors.first ?? "Parent"
-                modelContext.insert(record)
-            } else if ordinal <= 13 {
-                let record = AttendanceRecord(childId: childId, date: today)
-                record.isAbsent = true
-                record.absenceReason = "Parent called nursery"
                 modelContext.insert(record)
             }
         }

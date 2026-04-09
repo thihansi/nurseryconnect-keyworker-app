@@ -40,12 +40,17 @@ struct ChildDailyHubView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .font(.ncBody)
             .padding(.horizontal, LayoutConstants.horizontalPadding)
             .padding(.bottom, 8)
             content
         }
         .navigationTitle(child.preferredName)
         .navigationBarTitleDisplayMode(.large)
+        .background(Color.ncBackground.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom) {
+            Color.clear.frame(height: 82)
+        }
         .sheet(isPresented: $showAddEntry) {
             AddDiaryEntryView(
                 modelContext: modelContext,
@@ -83,6 +88,7 @@ struct ChildDailyHubView: View {
                         DiaryEntryCard(entry: entry)
                     }
                     .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
                 }
             case .profile:
                 ScrollView {
@@ -94,6 +100,7 @@ struct ChildDailyHubView: View {
                         Text("Room: \(child.roomName)")
                         Text("Session: \(child.sessionStartTime) - \(child.sessionEndTime)")
                     }
+                    .font(.ncBody)
                     .padding(LayoutConstants.horizontalPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -108,8 +115,8 @@ struct ChildDailyHubView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(child.fullName).font(.title3.bold())
                     HStack {
-                        Text(child.roomName).font(.caption).padding(.horizontal, 8).padding(.vertical, 4).background(Color.cardBackground, in: Capsule())
-                        Text(child.keyworkerName).font(.caption).padding(.horizontal, 8).padding(.vertical, 4).background(Color.primaryTeal.opacity(0.14), in: Capsule())
+                        Text(child.roomName).font(.ncCaption).padding(.horizontal, 8).padding(.vertical, 4).background(Color.cardBackground, in: Capsule())
+                        Text(child.keyworkerName).font(.ncCaption).padding(.horizontal, 8).padding(.vertical, 4).background(Color.ncPrimary.opacity(0.14), in: Capsule())
                     }
                 }
                 Spacer()
@@ -117,7 +124,7 @@ struct ChildDailyHubView: View {
             if !child.allergies.isEmpty {
                 Text("ALLERGY ALERT: \(child.allergies.joined(separator: ", "))")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(Color.alertRed)
+                    .foregroundStyle(Color.ncAlert)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.alertRed.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
@@ -125,7 +132,7 @@ struct ChildDailyHubView: View {
             if let record = attendanceViewModel.todayRecord(for: child), let checkIn = record.checkInTime {
                 Text("Checked in at \(DateFormatter.ncTime.string(from: checkIn)) by \(record.droppedOffBy)")
                     .font(.caption)
-                    .foregroundStyle(Color.textSecondary)
+                    .foregroundStyle(Color.ncTextSecondary)
             }
         }
         .padding(LayoutConstants.horizontalPadding)

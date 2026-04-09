@@ -25,6 +25,7 @@ struct IncidentListView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .font(.ncBody)
                 .listRowBackground(Color.clear)
             }
 
@@ -70,15 +71,18 @@ struct IncidentListView: View {
                 NewIncidentReportView(resumeReport: nil)
             } label: {
                 Label("Report", systemImage: "plus")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.ncHeadline)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(Color.primaryTeal, in: Capsule())
+                    .background(Color.ncPrimary, in: Capsule())
                     .foregroundStyle(.white)
                     .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 2)
             }
             .padding(.trailing, 20)
-            .padding(.bottom, 24)
+            .padding(.bottom, 12)
+        }
+        .safeAreaInset(edge: .bottom) {
+            Color.clear.frame(height: 82)
         }
         .accessibilityIdentifier("IncidentReportsList")
         .navigationTitle("Incident Reports")

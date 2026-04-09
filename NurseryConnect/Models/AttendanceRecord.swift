@@ -18,11 +18,10 @@ final class AttendanceRecord {
     var checkOutTime: Date?
     var droppedOffBy: String
     var collectedBy: String
+    var collectorRelationship: String
     var arrivalMoodRaw: String
     var departureMoodRaw: String
     var handoverNotes: String
-    var isAbsent: Bool
-    var absenceReason: String
 
     init(childId: UUID, date: Date) {
         self.id = UUID()
@@ -30,10 +29,9 @@ final class AttendanceRecord {
         self.date = Calendar.current.startOfDay(for: date)
         self.droppedOffBy = ""
         self.collectedBy = ""
+        self.collectorRelationship = ""
         self.arrivalMoodRaw = MoodRating.happy.rawValue
         self.departureMoodRaw = MoodRating.happy.rawValue
         self.handoverNotes = ""
-        self.isAbsent = false
-        self.absenceReason = ""
     }
 }

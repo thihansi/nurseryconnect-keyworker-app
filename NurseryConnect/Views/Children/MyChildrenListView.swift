@@ -25,7 +25,7 @@ struct MyChildrenListView: View {
                 || child.fullName.localizedCaseInsensitiveContains(searchText)
                 || child.preferredName.localizedCaseInsensitiveContains(searchText)
             let status = attendanceViewModel.attendanceStatus(for: child)
-            let matchesFilter = selectedFilter.matches(status: status)
+            let matchesFilter = selectedFilter.matches(status: status, child: child)
             return matchesText && matchesFilter
         }
     }
@@ -39,6 +39,8 @@ struct MyChildrenListView: View {
             complianceSection
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(Color(.systemGroupedBackground))
         .searchable(text: $searchText)
         .navigationTitle("My Children")
         .navigationBarTitleDisplayMode(.large)
@@ -52,13 +54,15 @@ struct MyChildrenListView: View {
             AddDiaryEntryView(modelContext: modelContext, child: child, initialType: .activity)
         }
         .sheet(item: $selectedCheckInChild) { child in
-            AttendanceCheckInSheet(child: child) {
+            AttendanceCheckInSheet(child: child) { _ in
                 childListViewModel.recomputeAggregatesFromStore()
             }
             .environment(attendanceViewModel)
         }
         .sheet(item: $selectedCheckOutChild) { child in
-            AttendanceCheckOutSheet(child: child)
+            AttendanceCheckOutSheet(child: child) { _ in
+                childListViewModel.recomputeAggregatesFromStore()
+            }
                 .environment(attendanceViewModel)
         }
         .refreshable {
@@ -72,15 +76,6 @@ struct MyChildrenListView: View {
         }
     }
 
-    // MARK: - Background
-    //
-    // semantic.background.canvas.light = #EEF0FF (page-level canvas behind cards)
-    // Animated orbs use the four brand gradient stops:
-    //   orb-1  blossom  #FF8AC6   (brand.gradient.start)
-    //   orb-2  lavender #A898FF   (brand.gradient.mid / brand.primary.default)
-    //   orb-3  sky      #6DD0FF   (brand.gradient.end)
-    //   orb-4  mint     #5EFFC0   (modules.activities.accent.light)
-
     private var headerSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
@@ -88,16 +83,14 @@ struct MyChildrenListView: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.textSecondary)
                 HStack {
-                    statChip(title: "Present", value: attendanceCount(for: .present), tint: .successGreen)
-                    statChip(title: "Awaiting", value: attendanceCount(for: .awaitingArrival), tint: .warningAmber)
-                    statChip(title: "Absent", value: attendanceCount(for: .absent), tint: .alertRed)
+                    statChip(title: "Checked In", value: attendanceCount(for: .checkedIn), tint: .successGreen)
+                    statChip(title: "Awaiting", value: attendanceCount(for: .notCheckedIn), tint: .warningAmber)
+                    statChip(title: "Checked Out", value: attendanceCount(for: .checkedOut), tint: .alertRed)
                 }
             }
             .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
         }
     }
-
-    // MARK: - Hero Header Card
 
     private var filterSection: some View {
         Section {
@@ -121,11 +114,6 @@ struct MyChildrenListView: View {
         }
     }
 
-    // MARK: Brand icon
-    //
-    // Avatar circle uses full brand gradient: blossom → lavender
-    // semantic.shadow.floating_action.light applied
-
     @ViewBuilder
     private var staleIncidentSection: some View {
         if incidentViewModel.showDraftStaleBanner {
@@ -141,14 +129,6 @@ struct MyChildrenListView: View {
         }
     }
 
-    // MARK: - Search Bar
-
-    // MARK: - Search Bar
-    //
-    // glass.tint.light.card — rgba(255,255,255,0.62) fill
-    // glass.border.light.standard — rgba(255,255,255,0.85)
-    // text: neutral.700 input; neutral.400 placeholder
-
     private var contentSection: some View {
         Section {
             if childListViewModel.isLoading {
@@ -159,24 +139,17 @@ struct MyChildrenListView: View {
             } else {
                 ForEach(filteredChildren, id: \.id) { child in
                     childRow(child)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                         .swipeActions(edge: .leading, allowsFullSwipe: false) {
-                            if attendanceViewModel.attendanceStatus(for: child) == .present {
+                            if attendanceViewModel.attendanceStatus(for: child) == .checkedIn {
                                 Button {
                                     selectedQuickLogChild = child
                                 } label: {
                                     Label("Quick Log", systemImage: "plus.circle.fill")
                                 }
                                 .tint(.purple)
-                            }
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            if attendanceViewModel.attendanceStatus(for: child) == .awaitingArrival {
-                                Button {
-                                    attendanceViewModel.markAbsent(child: child, reason: "Notified absent")
-                                } label: {
-                                    Label("Mark Absent", systemImage: "xmark.circle")
-                                }
-                                .tint(.red)
                             }
                         }
                 }
@@ -186,83 +159,95 @@ struct MyChildrenListView: View {
 
     private func childRow(_ child: Child) -> some View {
         let status = attendanceViewModel.attendanceStatus(for: child)
-        let summary = childListViewModel.dailySummaries[child.id]
+        let profile = ChildCardProfile(
+            child: child,
+            summary: childListViewModel.dailySummaries[child.id],
+            hasActiveIncident: incidentViewModel.hasUnresolvedIncident(for: child.id)
+        )
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                ChildAvatarView(name: child.preferredName.isEmpty ? child.fullName : child.preferredName, colorHex: child.profileColorHex, size: 50)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(child.fullName).font(.headline)
-                    if child.preferredName != child.fullName {
-                        Text(child.preferredName).font(.caption).foregroundStyle(Color.textSecondary)
-                    }
-                    Text("\(summary?.entryCount ?? 0) of 8 logs done")
-                        .font(.caption)
-                    ProgressView(value: min(Double(summary?.entryCount ?? 0) / 8.0, 1.0))
-                        .tint(.primaryTeal)
-                    if !child.allergies.isEmpty {
-                        Text("⚠️ \(child.allergies.prefix(2).joined(separator: ", "))\(child.allergies.count > 2 ? " +\(child.allergies.count - 2) more" : "")")
-                            .font(.caption2)
-                            .foregroundStyle(Color.alertRed)
-                            .accessibilityLabel("Allergy alert: \(child.allergies.joined(separator: ", "))")
-                            .accessibilityAddTraits(.isStaticText)
-                    }
+            Button {
+                switch status {
+                case .notCheckedIn:
+                    selectedCheckInChild = child
+                case .checkedIn, .checkedOut:
+                    navigationPath.append(ChildRoute(childId: child.id))
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 6) {
-                    Label(status.displayLabel, systemImage: status.icon)
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(status.color.opacity(0.2), in: Capsule())
-                        .accessibilityValue(status.displayLabel)
-                    if let record = attendanceViewModel.todayRecord(for: child) {
-                        if let checkOut = record.checkOutTime {
-                            Text("Out: \(DateFormatter.ncTime.string(from: checkOut))").font(.caption2)
-                        } else if let checkIn = record.checkInTime {
-                            Text("In: \(DateFormatter.ncTime.string(from: checkIn))").font(.caption2)
-                        }
-                    }
-                    actionButton(for: child, status: status)
-                }
+            } label: {
+                ChildCardView(profile: profile)
+            }
+            .buttonStyle(ChildCardPressStyle())
+            HStack {
+                attendanceTimestamp(for: child)
+                Spacer(minLength: 12)
+                actionButton(for: child, status: status)
+            }
+            .padding(.horizontal, 8)
+        }
+    }
+
+    @ViewBuilder
+    private func attendanceTimestamp(for child: Child) -> some View {
+        if let record = attendanceViewModel.todayRecord(for: child) {
+            if let checkOut = record.checkOutTime {
+                timestampChip(label: "Out", time: checkOut)
+            } else if let checkIn = record.checkInTime {
+                timestampChip(label: "In", time: checkIn)
             }
         }
-        .padding(12)
-        .ncCardStyle()
-        .shadow(color: Color.black.opacity(0.06), radius: 8, x: 0, y: 2)
-        .onTapGesture {
-            switch status {
-            case .awaitingArrival:
-                selectedCheckInChild = child
-            case .present:
-                navigationPath.append(ChildRoute(childId: child.id))
-            case .checkedOut:
-                navigationPath.append(ChildRoute(childId: child.id))
-            case .absent:
-                break
-            }
+    }
+
+    private func timestampChip(label: String, time: Date) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: label == "Out" ? "arrow.up.right.circle.fill" : "arrow.down.left.circle.fill")
+                .font(.caption.weight(.semibold))
+            Text("\(label): \(DateFormatter.ncTime.string(from: time))")
+                .font(.caption.weight(.semibold))
         }
+        .foregroundStyle(Color.textSecondary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color(.secondarySystemGroupedBackground), in: Capsule())
     }
 
     @ViewBuilder
     private func actionButton(for child: Child, status: AttendanceStatus) -> some View {
         switch status {
-        case .awaitingArrival:
-            Button("Check In") { selectedCheckInChild = child }
-                .buttonStyle(NCPrimaryButtonStyle())
-                .frame(width: 100)
-        case .present:
-            Button("Check Out") { selectedCheckOutChild = child }
-                .buttonStyle(NCDestructiveButtonStyle())
-                .frame(width: 100)
+        case .notCheckedIn:
+            compactActionButton(
+                title: "Check In",
+                systemImage: "checkmark.circle.fill",
+                tint: .successGreen
+            ) { selectedCheckInChild = child }
+        case .checkedIn:
+            compactActionButton(
+                title: "Check Out",
+                systemImage: "arrow.right.circle.fill",
+                tint: .alertRed
+            ) { selectedCheckOutChild = child }
         case .checkedOut:
-            Button("View Diary") { navigationPath.append(ChildRoute(childId: child.id)) }
-                .buttonStyle(NCSecondaryButtonStyle())
-                .frame(width: 100)
-        case .absent:
-            Button("View") { navigationPath.append(ChildRoute(childId: child.id)) }
-                .buttonStyle(NCSecondaryButtonStyle())
-                .frame(width: 100)
+            compactActionButton(
+                title: "View Diary",
+                systemImage: "book.closed.fill",
+                tint: .primaryTeal
+            ) { navigationPath.append(ChildRoute(childId: child.id)) }
         }
+    }
+
+    private func compactActionButton(
+        title: String,
+        systemImage: String,
+        tint: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .foregroundStyle(tint)
+                .background(tint.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private var complianceSection: some View {
@@ -290,33 +275,28 @@ struct MyChildrenListView: View {
     private func badgeCount(for filter: AttendanceStatusFilter) -> Int {
         switch filter {
         case .all: return childListViewModel.children.count
-        case .present: return attendanceCount(for: .present)
-        case .awaiting: return attendanceCount(for: .awaitingArrival)
-        case .checkedOut: return attendanceCount(for: .checkedOut)
-        case .absent: return attendanceCount(for: .absent)
+        case .checkedIn: return attendanceCount(for: .checkedIn)
+        case .allergyAlert: return childListViewModel.children.filter { !$0.allergies.isEmpty }.count
         }
     }
 }
+
 private enum AttendanceStatusFilter: CaseIterable {
-    case all, present, awaiting, checkedOut, absent
+    case all, checkedIn, allergyAlert
 
     var title: String {
         switch self {
         case .all: return "All"
-        case .present: return "Present"
-        case .awaiting: return "Awaiting"
-        case .checkedOut: return "Checked Out"
-        case .absent: return "Absent"
+        case .checkedIn: return "Checked In"
+        case .allergyAlert: return "Allergy Alert"
         }
     }
 
-    func matches(status: AttendanceStatus) -> Bool {
+    func matches(status: AttendanceStatus, child: Child) -> Bool {
         switch self {
         case .all: return true
-        case .present: return status == .present
-        case .awaiting: return status == .awaitingArrival
-        case .checkedOut: return status == .checkedOut
-        case .absent: return status == .absent
+        case .checkedIn: return status == .checkedIn
+        case .allergyAlert: return !child.allergies.isEmpty
         }
     }
 }

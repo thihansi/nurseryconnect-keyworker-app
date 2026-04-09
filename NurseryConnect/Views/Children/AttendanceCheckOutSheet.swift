@@ -12,6 +12,9 @@ struct AttendanceCheckOutSheet: View {
     @Environment(AttendanceViewModel.self) private var attendanceViewModel
 
     let child: Child
+    let onAttendanceSaved: (String) -> Void
+    private let relationshipOptions = ["Mother", "Father", "Guardian", "Grandparent", "Sibling", "Other"]
+    @State private var validationErrors: [String] = []
 
     var body: some View {
         NavigationStack {
@@ -21,7 +24,7 @@ struct AttendanceCheckOutSheet: View {
                         ChildAvatarView(name: child.preferredName.isEmpty ? child.fullName : child.preferredName, colorHex: child.profileColorHex, size: 52)
                         VStack(alignment: .leading) {
                             Text(child.fullName).font(.headline.bold())
-                            Text(child.roomName).font(.caption).foregroundStyle(Color.textSecondary)
+                            Text(child.roomName).font(.ncCaption).foregroundStyle(Color.ncTextSecondary)
                         }
                         Spacer()
                         Button {
@@ -31,19 +34,43 @@ struct AttendanceCheckOutSheet: View {
                         }
                     }
                     collectorSection
+                    relationshipSection
                     moodSection
                     Button("Confirm Check-Out") {
-                        attendanceViewModel.confirmCheckOut(for: child)
-                        HapticManager.success()
-                        dismiss()
+                        validationErrors = attendanceViewModel.validateCheckOut(for: child)
+                        guard validationErrors.isEmpty else {
+                            HapticManager.error()
+                            return
+                        }
+                        let result = attendanceViewModel.confirmCheckOut(for: child)
+                        switch result {
+                        case let .success(message):
+                            HapticManager.success()
+                            onAttendanceSaved(message)
+                            dismiss()
+                        case let .failure(message):
+                            HapticManager.error()
+                            validationErrors = [message]
+                        }
                     }
                     .buttonStyle(NCPrimaryButtonStyle())
+                    .disabled(attendanceViewModel.checkOutCollectorName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if !validationErrors.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(validationErrors, id: \.self) { error in
+                                Text("• \(error)")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Color.alertRed)
+                            }
+                        }
+                    }
                     Text("Departure time recorded automatically.")
                         .font(.caption)
                         .foregroundStyle(Color.textSecondary)
                 }
                 .padding(LayoutConstants.horizontalPadding)
             }
+            .scrollDismissesKeyboard(.immediately)
         }
         .presentationDetents([.medium, .large])
     }
@@ -51,50 +78,65 @@ struct AttendanceCheckOutSheet: View {
     private var collectorSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Who is collecting?").font(.headline)
+            Text("Collector must be selected from authorised contacts.")
+                .font(.caption)
+                .foregroundStyle(Color.ncTextSecondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(child.authorizedCollectors, id: \.self) { name in
                         Button(name) {
                             attendanceViewModel.checkOutCollectorName = name
                         }
-                        .buttonStyle(NCSecondaryButtonStyle())
+                        .buttonStyle(
+                            NCChipButtonStyle(
+                                isSelected: attendanceViewModel.checkOutCollectorName == name
+                            )
+                        )
                     }
                 }
             }
-            TextField(
-                "Enter name manually...",
-                text: Binding(
-                    get: { attendanceViewModel.checkOutCollectorName },
-                    set: { attendanceViewModel.checkOutCollectorName = $0 }
+        }
+    }
+
+    private var relationshipSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Relationship").font(.headline)
+            Picker(
+                "Relationship",
+                selection: Binding(
+                    get: { attendanceViewModel.checkOutCollectorRelationship },
+                    set: { attendanceViewModel.checkOutCollectorRelationship = $0 }
                 )
-            )
-                .textFieldStyle(.roundedBorder)
-            if !attendanceViewModel.checkOutCollectorName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && !child.authorizedCollectors.contains(attendanceViewModel.checkOutCollectorName.trimmingCharacters(in: .whitespacesAndNewlines)) {
-                Text("⚠️ This person is not on the authorised collectors list. Please verify their identity before collection.")
-                    .font(.caption)
-                    .foregroundStyle(Color.warningAmber)
+            ) {
+                ForEach(relationshipOptions, id: \.self) { relation in
+                    Text(relation).tag(relation)
+                }
             }
+            .pickerStyle(.menu)
         }
     }
 
     private var moodSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Departure mood").font(.headline)
-            HStack {
-                ForEach(MoodRating.allCases, id: \.self) { mood in
-                    Button {
-                        attendanceViewModel.checkOutMood = mood
-                    } label: {
-                        VStack(spacing: 2) {
-                            Text(mood.emoji)
-                            Text(label(for: mood)).font(.caption2)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(MoodRating.allCases, id: \.self) { mood in
+                        Button {
+                            withAnimation(.spring(response: 0.26, dampingFraction: 0.78)) {
+                                attendanceViewModel.checkOutMood = mood
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(mood.emoji)
+                                Text(label(for: mood)).font(.caption2.weight(.semibold))
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .frame(minWidth: 74, minHeight: 44)
                         }
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(attendanceViewModel.checkOutMood == mood ? Color.primaryTeal.opacity(0.2) : Color.clear, in: Capsule())
+                        .buttonStyle(NCChipButtonStyle(isSelected: attendanceViewModel.checkOutMood == mood))
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }

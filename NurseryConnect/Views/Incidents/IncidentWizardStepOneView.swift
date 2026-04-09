@@ -55,14 +55,16 @@ struct IncidentWizardStepOneView: View {
                 if let selectedId = incidentViewModel.selectedChildId,
                    let selectedChild = childListViewModel.children.first(where: { $0.id == selectedId }),
                    !selectedChild.allergies.isEmpty {
-                    HStack {
-                        ForEach(selectedChild.allergies, id: \.self) { allergy in
-                            Text(allergy)
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Color.alertRed.opacity(0.14), in: Capsule())
-                                .foregroundStyle(Color.alertRed)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(selectedChild.allergies, id: \.self) { allergy in
+                                Text(allergy)
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.alertRed.opacity(0.14), in: Capsule())
+                                    .foregroundStyle(Color.alertRed)
+                            }
                         }
                     }
                 }
@@ -87,7 +89,9 @@ struct IncidentWizardStepOneView: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private var bindingChild: Binding<UUID?> {

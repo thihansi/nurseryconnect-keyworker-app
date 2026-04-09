@@ -110,13 +110,9 @@ struct IncidentDetailView: View {
                         }
                     } label: {
                         Text("Parent Notified")
-                            .font(.headline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.warningAmber)
-                            .foregroundStyle(Color.white)
-                            .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
+                            .font(.ncHeadline)
                     }
+                    .buttonStyle(NCPrimaryButtonStyle())
                     .accessibilityLabel(Text("Simulate parent notification"))
                 }
                 if report.incidentStatus == .parentNotified {
@@ -128,16 +124,9 @@ struct IncidentDetailView: View {
                         }
                     } label: {
                         Text("Mark Parent Acknowledged")
-                            .font(.headline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .foregroundStyle(Color.primaryTeal)
-                            .background(Color.clear)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius)
-                                    .stroke(Color.primaryTeal, lineWidth: 1.5)
-                            )
+                            .font(.ncHeadline)
                     }
+                    .buttonStyle(NCSecondaryButtonStyle())
                     .accessibilityLabel(Text("Mark parent acknowledged"))
                 }
                 Button {
@@ -146,20 +135,12 @@ struct IncidentDetailView: View {
                     didCopySummary = true
                 } label: {
                     Text("Export Text Summary")
-                        .font(.headline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.cardBackground)
-                        .foregroundStyle(Color.primaryTeal)
-                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius)
-                                .stroke(Color.primaryTeal, lineWidth: 1)
-                        )
+                        .font(.ncHeadline)
                 }
+                .buttonStyle(NCSecondaryButtonStyle())
                 if didCopySummary {
                     Text("Copied to clipboard")
-                        .font(.caption.weight(.semibold))
+                        .font(.ncCaption.weight(.semibold))
                         .foregroundStyle(Color.successGreen)
                 }
             }
@@ -167,6 +148,9 @@ struct IncidentDetailView: View {
             .padding(.vertical, LayoutConstants.verticalPadding)
         }
         .background(Color.softBackground)
+        .safeAreaInset(edge: .bottom) {
+            Color.clear.frame(height: 82)
+        }
     }
 
     @ViewBuilder

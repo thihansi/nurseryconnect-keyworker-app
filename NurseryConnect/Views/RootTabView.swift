@@ -44,6 +44,7 @@ struct RootTabView: View {
     @State private var attendanceViewModel: AttendanceViewModel?
     @State private var selectedTab: AppTab = .myChildren
     @State private var myChildrenNavigationPath = NavigationPath()
+    private let floatingTabReservedHeight: CGFloat = 108
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -81,7 +82,7 @@ struct RootTabView: View {
                     ProgressView("Loading...")
                     }
             }
-            .ignoresSafeArea(edges: .bottom)
+            .padding(.bottom, floatingTabReservedHeight)
 
             // ── Floating tab bar ──
             FloatingTabBar(
@@ -116,7 +117,7 @@ struct RootTabView: View {
 
     private var awaitingAttendanceBadgeValue: Int {
         guard let attendanceViewModel else { return 0 }
-        let count = childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .awaitingArrival }.count
+        let count = childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .notCheckedIn }.count
         return count > 0 ? count : 0
     }
 }
@@ -130,8 +131,8 @@ private struct FloatingTabBar: View {
     let childrenBadgeCount: Int
 
     // Design tokens
-    private let activeColor   = Color(hex: "#A898FF")   // brand.primary.default
-    private let inactiveColor = Color(hex: "#8E96B8")   // muted gray — inactive tabs
+    private let activeColor = Color.ncPrimary
+    private let inactiveColor = Color.ncTextSecondary
 
     var body: some View {
         HStack(spacing: 0) {
@@ -174,7 +175,7 @@ private struct FloatingTabBar: View {
                 }
         }
         // Layered shadow — lifted glass pill (lavender glow + depth)
-        .shadow(color: Color(hex: "#A898FF").opacity(0.18), radius: 28, x: 0, y: -4)
+        .shadow(color: Color.ncPrimary.opacity(0.18), radius: 28, x: 0, y: -4)
         .shadow(color: Color.black.opacity(0.10), radius: 16, x: 0, y: 8)
         .shadow(color: Color.black.opacity(0.05), radius: 6, x: 0, y: 2)
         .padding(.horizontal, 28)
@@ -202,7 +203,7 @@ private struct FloatingTabBar: View {
                     if tab == .incidents && incidentBadgeCount > 0 {
                         ZStack {
                             Circle()
-                                .fill(Color(hex: "#FF8880"))   // coral — incidents module accent
+                                .fill(Color.ncAlert)
                                 .frame(width: 16, height: 16)
                             Text("\(min(incidentBadgeCount, 9))")
                                 .font(.system(size: 9, weight: .bold))
@@ -213,7 +214,7 @@ private struct FloatingTabBar: View {
                     if tab == .myChildren && childrenBadgeCount > 0 {
                         ZStack {
                             Circle()
-                                .fill(Color.warningAmber)
+                                .fill(Color.ncWarning)
                                 .frame(width: 16, height: 16)
                             Text("\(min(childrenBadgeCount, 9))")
                                 .font(.system(size: 9, weight: .bold))
@@ -272,8 +273,8 @@ private struct ProfileView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Profile")
-                        .font(.largeTitle.weight(.bold))
-                        .foregroundStyle(Color(hex: "#252A5A"))
+                        .font(.ncLargeTitle)
+                        .foregroundStyle(Color.ncTextPrimary)
                         .fixedSize(horizontal: false, vertical: true)
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -282,7 +283,7 @@ private struct ProfileView: View {
                         Label("Assigned children access only", systemImage: "lock.shield.fill")
                     }
                     .font(.headline)
-                    .foregroundStyle(Color(hex: "#252A5A"))
+                    .foregroundStyle(Color.ncTextPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -297,17 +298,17 @@ private struct ProfileView: View {
                                 lineWidth: 1
                             )
                     }
-                    .shadow(color: Color(hex: "#A898FF").opacity(0.10), radius: 16, y: 6)
+                    .shadow(color: Color.ncPrimary.opacity(0.10), radius: 16, y: 6)
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Today's Quick Stats").font(.headline)
-                        Text("Children present: \(childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .present }.count)")
+                        Text("Children checked in: \(childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .checkedIn }.count)")
                         Text("Entries logged today: \(childListViewModel.dailySummaries.values.reduce(0) { $0 + $1.entryCount })")
                         Text("Pending incidents: \(incidentViewModel.filteredIncidents().count)")
-                        Text("Children awaiting check-in: \(childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .awaitingArrival }.count)")
+                        Text("Children not checked in: \(childListViewModel.children.filter { attendanceViewModel.attendanceStatus(for: $0) == .notCheckedIn }.count)")
                     }
                     .font(.subheadline)
-                    .foregroundStyle(Color(hex: "#252A5A"))
+                    .foregroundStyle(Color.ncTextPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -323,7 +324,7 @@ private struct ProfileView: View {
                         .buttonStyle(NCGhostButtonStyle())
                     }
                     .font(.subheadline)
-                    .foregroundStyle(Color(hex: "#252A5A"))
+                    .foregroundStyle(Color.ncTextPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))

@@ -18,8 +18,8 @@ struct SmartTimetableView: View {
         VStack(alignment: .leading, spacing: 12) {
             if !overdueMealTitles.isEmpty {
                 Text("⚠️ Overdue logs: \(overdueMealTitles.joined(separator: ", ")). Please log these as soon as possible.")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.alertRed)
+                    .font(.ncCaption.weight(.semibold))
+                    .foregroundStyle(Color.ncAlert)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.alertRed.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
@@ -39,7 +39,7 @@ struct SmartTimetableView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(slot.timeRange).font(.caption).foregroundStyle(Color.textSecondary)
-                    Text(slot.title).font(.headline)
+                    Text(slot.title).font(.ncHeadline)
                 }
                 Spacer()
                 Label(slot.state.label, systemImage: slot.state.icon)
@@ -47,7 +47,7 @@ struct SmartTimetableView: View {
                     .foregroundStyle(slot.state.tint)
             }
             if !slot.loggedSummary.isEmpty {
-                Text(slot.loggedSummary).font(.caption).foregroundStyle(Color.textSecondary)
+                Text(slot.loggedSummary).font(.ncCaption).foregroundStyle(Color.ncTextSecondary)
             }
             if slot.entryType == .meal && !child.allergies.isEmpty {
                 Toggle("Check allergens", isOn: Binding(
@@ -63,7 +63,7 @@ struct SmartTimetableView: View {
                 .font(.caption)
                 Text("Allergies: \(child.allergies.joined(separator: ", "))")
                     .font(.caption2)
-                    .foregroundStyle(Color.warningAmber)
+                    .foregroundStyle(Color.ncWarning)
             }
             if slot.state != .logged {
                 Button("Log Now") {
@@ -110,9 +110,9 @@ struct TimetableSlotViewModel: Identifiable {
         var tint: Color {
             switch self {
             case .logged: return .successGreen
-            case .current: return .primaryTeal
-            case .upcoming: return .textSecondary
-            case .overdue: return .alertRed
+            case .current: return .ncPrimary
+            case .upcoming: return .ncTextSecondary
+            case .overdue: return .ncAlert
             }
         }
     }

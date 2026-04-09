@@ -12,11 +12,9 @@ struct AttendanceCheckInSheet: View {
     @Environment(AttendanceViewModel.self) private var attendanceViewModel
 
     let child: Child
-    let onMarkedAbsent: () -> Void
+    let onAttendanceSaved: (String) -> Void
 
     @State private var validationErrors: [String] = []
-    @State private var absentReason = ""
-    @State private var showingAbsentPrompt = false
 
     var body: some View {
         NavigationStack {
@@ -50,19 +48,9 @@ struct AttendanceCheckInSheet: View {
                 .padding(LayoutConstants.horizontalPadding)
                 .padding(.bottom, 16)
             }
+            .scrollDismissesKeyboard(.immediately)
         }
         .presentationDetents([.medium, .large])
-        .alert("Mark as absent", isPresented: $showingAbsentPrompt) {
-            TextField("Reason", text: $absentReason)
-            Button("Cancel", role: .cancel) {}
-            Button("Confirm") {
-                attendanceViewModel.markAbsent(child: child, reason: absentReason)
-                onMarkedAbsent()
-                dismiss()
-            }
-        } message: {
-            Text("Enter a reason for today's absence.")
-        }
     }
 
     private var header: some View {
@@ -70,12 +58,12 @@ struct AttendanceCheckInSheet: View {
             ChildAvatarView(name: child.preferredName.isEmpty ? child.fullName : child.preferredName, colorHex: child.profileColorHex, size: 52)
             VStack(alignment: .leading) {
                 Text(child.fullName).font(.headline.bold())
-                Text(child.preferredName).font(.subheadline).foregroundStyle(Color.textSecondary)
+                Text(child.preferredName).font(.ncBody).foregroundStyle(Color.ncTextSecondary)
                 Text(child.roomName)
-                    .font(.caption.weight(.semibold))
+                    .font(.ncCaption.weight(.semibold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(Color.primaryTeal.opacity(0.14), in: Capsule())
+                    .background(Color.ncPrimary.opacity(0.14), in: Capsule())
             }
             Spacer()
             Button {
@@ -93,7 +81,7 @@ struct AttendanceCheckInSheet: View {
         if !child.allergies.isEmpty {
             Text("⚠️ Allergies: \(child.allergies.joined(separator: ", "))")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.alertRed)
+                .foregroundStyle(Color.ncAlert)
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.alertRed.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
@@ -108,7 +96,7 @@ struct AttendanceCheckInSheet: View {
                 .font(.headline)
             Text("Select an authorised collector or type a name")
                 .font(.caption)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.ncTextSecondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(child.authorizedCollectors, id: \.self) { name in
@@ -117,13 +105,17 @@ struct AttendanceCheckInSheet: View {
                             attendanceViewModel.checkInCollectorNotInList = false
                             attendanceViewModel.checkInCollectorIsAuthorized = true
                         }
-                        .buttonStyle(NCSecondaryButtonStyle())
+                        .buttonStyle(
+                            NCChipButtonStyle(
+                                isSelected: attendanceViewModel.checkInCollectorName == name
+                            )
+                        )
                     }
                 }
             }
             HStack {
                 Divider()
-                Text("or").font(.caption).foregroundStyle(Color.textSecondary)
+                Text("or").font(.ncCaption).foregroundStyle(Color.ncTextSecondary)
                 Divider()
             }
             TextField(
@@ -142,7 +134,7 @@ struct AttendanceCheckInSheet: View {
             if attendanceViewModel.checkInCollectorNotInList {
                 Text("⚠️ This person is not on the authorised collectors list. Please verify their identity before accepting the child.")
                     .font(.caption)
-                    .foregroundStyle(Color.warningAmber)
+                    .foregroundStyle(Color.ncWarning)
             }
         }
     }
@@ -167,33 +159,36 @@ struct AttendanceCheckInSheet: View {
                 if attendanceViewModel.checkInHandoverNotes.isEmpty {
                     Text("Any notes from parent? (medication, sleep issues, dietary changes today...)")
                         .font(.caption)
-                        .foregroundStyle(Color.textSecondary)
+                        .foregroundStyle(Color.ncTextSecondary)
                         .padding(.top, 8)
                         .padding(.leading, 5)
                 }
             }
             Text("\(attendanceViewModel.checkInHandoverNotes.count)/300")
                 .font(.caption)
-                .foregroundStyle(Color.textSecondary)
+                .foregroundStyle(Color.ncTextSecondary)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
     private var actions: some View {
         VStack(spacing: 10) {
-            Button("Mark as Absent") {
-                showingAbsentPrompt = true
-            }
-            .buttonStyle(NCDestructiveButtonStyle())
             Button("Confirm Check-In") {
-                validationErrors = attendanceViewModel.validateCheckIn()
+                validationErrors = attendanceViewModel.validateCheckIn(for: child)
                 guard validationErrors.isEmpty else {
                     HapticManager.error()
                     return
                 }
-                attendanceViewModel.confirmCheckIn(for: child)
-                HapticManager.success()
-                dismiss()
+                let result = attendanceViewModel.confirmCheckIn(for: child)
+                switch result {
+                case let .success(message):
+                    HapticManager.success()
+                    onAttendanceSaved(message)
+                    dismiss()
+                case let .failure(message):
+                    HapticManager.error()
+                    validationErrors = [message]
+                }
             }
             .buttonStyle(NCPrimaryButtonStyle())
             .disabled(attendanceViewModel.checkInCollectorName.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -203,20 +198,24 @@ struct AttendanceCheckInSheet: View {
     private func moodSection(title: String, selectedMood: Binding<MoodRating>) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.headline)
-            HStack {
-                ForEach(MoodRating.allCases, id: \.self) { mood in
-                    Button {
-                        selectedMood.wrappedValue = mood
-                    } label: {
-                        VStack(spacing: 2) {
-                            Text(mood.emoji)
-                            Text(label(for: mood)).font(.caption2)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(MoodRating.allCases, id: \.self) { mood in
+                        Button {
+                            withAnimation(.spring(response: 0.26, dampingFraction: 0.78)) {
+                                selectedMood.wrappedValue = mood
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(mood.emoji)
+                                Text(label(for: mood)).font(.caption2.weight(.semibold))
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .frame(minWidth: 74, minHeight: 44)
                         }
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(selectedMood.wrappedValue == mood ? Color.primaryTeal.opacity(0.2) : Color.clear, in: Capsule())
+                        .buttonStyle(NCChipButtonStyle(isSelected: selectedMood.wrappedValue == mood))
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
