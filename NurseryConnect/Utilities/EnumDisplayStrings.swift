@@ -76,9 +76,9 @@ extension MealSlot {
     var displayTitle: String {
         switch self {
         case .breakfast: return "Breakfast"
-        case .morningSnack: return "Morning snack"
+        case .morningSnack: return "Morning\u{00A0}snack"
         case .lunch: return "Lunch"
-        case .afternoonSnack: return "Afternoon snack"
+        case .afternoonSnack: return "Afternoon\u{00A0}snack"
         }
     }
 }
