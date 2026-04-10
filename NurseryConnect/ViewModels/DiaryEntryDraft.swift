@@ -20,6 +20,12 @@ struct DiaryEntryDraft {
     var details: String
     /// Optional learning area.
     var eyfsArea: EYFSArea?
+    /// Activity type for EYFS observation logs.
+    var activityType: String?
+    /// Activity setting (`indoors` or `outdoors`).
+    var activitySetting: String?
+    /// Optional activity duration in minutes.
+    var activityDurationMinutes: Int?
     /// Optional mood for wellbeing.
     var moodRating: MoodRating?
     /// Meal slot when logging food.
@@ -42,6 +48,12 @@ struct DiaryEntryDraft {
     var nappyNotes: String
     /// Follow-up planning for milestones.
     var milestoneNextSteps: String
+    /// Development Matters age band for milestones.
+    var milestoneAgeBand: String?
+    /// Milestone achievement level.
+    var milestoneLevel: String?
+    /// Short milestone statement.
+    var milestoneTitle: String?
     /// Labels for foods eaten (meal entries, not drink-only).
     var mealFoodItems: [String]
     /// When true, only drink and fluids are logged (no solid food list or slot/consumption).
@@ -62,6 +74,9 @@ struct DiaryEntryDraft {
             entryType: entryType,
             details: "",
             eyfsArea: nil,
+            activityType: nil,
+            activitySetting: nil,
+            activityDurationMinutes: nil,
             moodRating: nil,
             mealSlot: .lunch,
             mealConsumption: .most,
@@ -73,6 +88,9 @@ struct DiaryEntryDraft {
             nappyType: .wet,
             nappyNotes: "",
             milestoneNextSteps: "",
+            milestoneAgeBand: nil,
+            milestoneLevel: nil,
+            milestoneTitle: nil,
             mealFoodItems: [],
             mealDrinkOnly: false
         )

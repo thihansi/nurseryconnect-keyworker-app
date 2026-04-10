@@ -59,7 +59,7 @@ struct AddDiaryEntryView: View {
                     Button("Close") { dismiss() }
                         .foregroundStyle(Color(hex: "#6B74A8"))
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     saveButton
                 }
             }
@@ -225,27 +225,18 @@ struct AddDiaryEntryView: View {
         Button {
             attemptSave()
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "checkmark")
-                    .font(.caption.weight(.bold))
+            HStack(spacing: 4) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(Color.primaryTeal)
                 Text("Save")
-                    .fontWeight(.semibold)
+                    .fontWeight(.bold)
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: "#FF8AC6"), Color(hex: "#A898FF")],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .shadow(color: Color(hex: "#FF8AC6").opacity(0.38), radius: 10, y: 4)
-            )
+            .font(.subheadline)
+            .foregroundStyle(Color.primaryTeal)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
         }
+        .buttonStyle(.plain)
         .accessibilityIdentifier("DiarySaveEntryButton")
     }
 

@@ -90,9 +90,22 @@ extension View {
 
 /// Horizontal EYFS area selector — light capsule chips with module accent glows.
 struct EYFSAreaChipRow: View {
+    let title: String
     @Binding var selection: EYFSArea?
     let validationMessage: String?
     let showValidation: Bool
+
+    init(
+        title: String = "EYFS Area",
+        selection: Binding<EYFSArea?>,
+        validationMessage: String?,
+        showValidation: Bool
+    ) {
+        self.title = title
+        self._selection = selection
+        self.validationMessage = validationMessage
+        self.showValidation = showValidation
+    }
 
     /// Design-token accent for each EYFS slot.
     private func accent(for area: EYFSArea) -> Color {
@@ -109,7 +122,7 @@ struct EYFSAreaChipRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            DiaryFieldChrome.requiredLabel("EYFS Area")
+            DiaryFieldChrome.requiredLabel(title)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {

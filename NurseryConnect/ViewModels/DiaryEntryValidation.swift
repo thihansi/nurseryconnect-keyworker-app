@@ -20,11 +20,19 @@ enum DiaryEntryValidation {
         let trimmedDetails = draft.details.trimmingCharacters(in: .whitespacesAndNewlines)
         switch draft.entryType {
         case .activity:
-            if trimmedDetails.isEmpty {
-                messages["details"] = "Please describe the activity."
+            if (draft.activityType ?? "").isEmpty {
+                messages["activityType"] = "Select an activity type."
+            }
+            if (draft.activitySetting ?? "").isEmpty {
+                messages["activitySetting"] = "Select where this happened."
             }
             if draft.eyfsArea == nil {
                 messages["eyfsArea"] = "Select an EYFS area."
+            }
+            if trimmedDetails.isEmpty {
+                messages["details"] = "Add developmental observation notes."
+            } else if trimmedDetails.count < 10 {
+                messages["details"] = "Observation notes must be at least 10 characters."
             }
         case .sleep:
             if draft.sleepStart == nil {
@@ -82,8 +90,20 @@ enum DiaryEntryValidation {
             if draft.eyfsArea == nil {
                 messages["eyfsArea"] = "Select an EYFS area."
             }
+            if (draft.milestoneAgeBand ?? "").isEmpty {
+                messages["milestoneAgeBand"] = "Select the age band."
+            }
+            if (draft.milestoneLevel ?? "").isEmpty {
+                messages["milestoneLevel"] = "Select the milestone level."
+            }
             if trimmedDetails.isEmpty {
-                messages["details"] = "Describe the milestone."
+                messages["details"] = "Add the observed evidence."
+            } else if trimmedDetails.count < 15 {
+                messages["details"] = "Evidence must be at least 15 characters."
+            }
+            let milestoneTitle = (draft.milestoneTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if milestoneTitle.isEmpty {
+                messages["milestoneTitle"] = "State the milestone achieved."
             }
         case .departure, .arrival:
             if trimmedDetails.isEmpty {
