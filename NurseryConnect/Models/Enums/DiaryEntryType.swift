@@ -20,4 +20,9 @@ enum DiaryEntryType: String, CaseIterable, Codable, Sendable {
     case milestone
     case departure
     case arrival
+
+    /// Types shown when creating a new diary entry (excludes attendance-only categories).
+    static var formSelectableCases: [DiaryEntryType] {
+        allCases.filter { $0 != .arrival && $0 != .departure }
+    }
 }
