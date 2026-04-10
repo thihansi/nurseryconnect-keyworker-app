@@ -43,10 +43,12 @@ extension View {
                             endPoint: .bottomTrailing
                         )
                     )
+                    .allowsHitTesting(false)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .stroke(Color.white.opacity(0.75), lineWidth: 1)
+                    .allowsHitTesting(false)
             }
     }
 }
