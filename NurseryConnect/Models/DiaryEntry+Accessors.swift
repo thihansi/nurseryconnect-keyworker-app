@@ -46,6 +46,11 @@ extension DiaryEntry {
         return DrinkType(rawValue: drinkTypeRaw)
     }
 
+    /// Decoded meal food labels when persisted.
+    var mealFoodItems: [String] {
+        MealFoodItemsCodec.decode(mealFoodItemsRaw)
+    }
+
     /// Parsed nappy outcome when present.
     var nappyType: NappyChangeType? {
         guard let nappyTypeRaw else { return nil }
