@@ -14,6 +14,7 @@ import Foundation
 enum IncidentStatus: String, CaseIterable, Codable, Sendable {
     case draft
     case submittedForReview
+    case countersigned
     case parentNotified
     case acknowledged
 }
