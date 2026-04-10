@@ -142,56 +142,80 @@ struct AddDiaryEntryView: View {
 
     private var successOverlay: some View {
         ZStack {
-            Color.black.opacity(0.10)
+            // Full screen frosted backdrop
+            Color.black.opacity(0.12)
+                .background(.ultraThinMaterial)
                 .ignoresSafeArea()
 
-            HStack(spacing: 12) {
+            VStack(spacing: 24) {
                 ZStack {
+                    // Outer glow
                     Circle()
-                        .fill(Color(hex: "#00C48C").opacity(0.14))
-                        .frame(width: 44, height: 44)
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 24, weight: .bold))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(Color.white, Color(hex: "#00C48C"))
+                        .fill(Color(hex: "#00C48C").opacity(0.20))
+                        .frame(width: 90, height: 90)
+                        .blur(radius: 12)
+
+                    // Glass circle
+                    Circle()
+                        .fill(.ultraThinMaterial)
+                        .overlay(Circle().fill(Color.white.opacity(0.70)))
+                        .frame(width: 76, height: 76)
+                        .overlay(
+                            Circle()
+                                .stroke(
+                                    LinearGradient(
+                                        colors: [Color.white, Color.white.opacity(0.3)],
+                                        startPoint: .topLeading, endPoint: .bottomTrailing
+                                    ),
+                                    lineWidth: 1.5
+                                )
+                        )
+                        .shadow(color: Color(hex: "#00C48C").opacity(0.25), radius: 15, x: 0, y: 8)
+
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color(hex: "#00C48C"))
                 }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Entry saved")
-                        .font(.headline.weight(.semibold))
+                VStack(spacing: 6) {
+                    Text("Entry Saved")
+                        .font(.title2.weight(.bold))
                         .foregroundStyle(Color(hex: "#252A5A"))
-                    Text("Diary entry has been recorded successfully.")
-                        .font(.caption)
+                    Text("The child's diary has been securely updated.")
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color(hex: "#6B74A8"))
+                        .multilineTextAlignment(.center)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.caption)
-                    .foregroundStyle(Color(hex: "#00C48C"))
-                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .frame(maxWidth: 340)
+            .padding(.horizontal, 32)
+            .padding(.top, 40)
+            .padding(.bottom, 44)
+            .frame(maxWidth: 320)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: 32, style: .continuous)
                     .fill(.ultraThinMaterial)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(Color.white.opacity(0.78))
+                        RoundedRectangle(cornerRadius: 32, style: .continuous)
+                            .fill(Color.white.opacity(0.85))
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .stroke(Color.white.opacity(0.88), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 32, style: .continuous)
+                            .stroke(
+                                LinearGradient(
+                                    colors: [Color.white, Color.white.opacity(0.3)],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing
+                                ),
+                                lineWidth: 1.5
+                            )
                     )
-                    .shadow(color: Color(hex: "#A898FF").opacity(0.18), radius: 20, x: 0, y: 10)
             )
+            .shadow(color: Color(hex: "#A898FF").opacity(0.25), radius: 40, x: 0, y: 20)
+            .transition(.asymmetric(
+                insertion: .scale(scale: 0.85).combined(with: .opacity).animation(.spring(response: 0.45, dampingFraction: 0.7)),
+                removal: .scale(scale: 0.95).combined(with: .opacity).animation(.easeIn(duration: 0.2))
+            ))
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Entry saved. Diary entry has been recorded successfully.")
-            .transition(.move(edge: .top).combined(with: .opacity))
-            .padding(.horizontal, 24)
-            .padding(.top, 60)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .accessibilityLabel("Success: Entry saved. The child's diary has been securely updated.")
         }
     }
 
