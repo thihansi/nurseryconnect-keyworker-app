@@ -28,15 +28,33 @@ struct AttendanceCardView: View {
             contentRow
         }
         .padding(16)
-        .background(
+        .background {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color.primaryTeal.opacity(0.08))
-        )
+                .fill(.ultraThinMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.primaryTeal.opacity(0.16), Color(hex: "#7FDDE5").opacity(0.07)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                )
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.primaryTeal.opacity(0.25), lineWidth: 1)
+                .stroke(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.85), Color.primaryTeal.opacity(0.28)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.1
+                )
         }
-        .shadow(color: Color.primaryTeal.opacity(0.12), radius: 14, x: 0, y: 7)
+        .shadow(color: Color.primaryTeal.opacity(0.16), radius: 18, x: 0, y: 10)
+        .shadow(color: Color.white.opacity(0.32), radius: 3, x: 0, y: -1)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: showCheckInSuccess)
     }
 
@@ -80,7 +98,14 @@ struct AttendanceCardView: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
-            .background(Color.primaryTeal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(
+                LinearGradient(
+                    colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
         }
         .buttonStyle(.plain)
     }
@@ -101,7 +126,14 @@ struct AttendanceCardView: View {
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(Color.primaryTeal, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(
+                        LinearGradient(
+                            colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
                     .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
