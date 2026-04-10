@@ -36,6 +36,8 @@ final class DiaryEntry {
     var fluidIntakeMl: Int?
     /// Drink type raw when `entryType` is meal.
     var drinkTypeRaw: String?
+    /// JSON array of food labels when `entryType` is meal (optional).
+    var mealFoodItemsRaw: String?
     /// Sleep interval start when `entryType` is sleep.
     var sleepStart: Date?
     /// Sleep interval end when `entryType` is sleep.
@@ -58,6 +60,7 @@ final class DiaryEntry {
     ///   - mealConsumptionRaw: Consumption.
     ///   - fluidIntakeMl: Fluids ml.
     ///   - drinkTypeRaw: Drink type.
+    ///   - mealFoodItemsRaw: JSON-encoded food labels for meals.
     ///   - sleepStart: Sleep start.
     ///   - sleepEnd: Sleep end.
     ///   - nappyTypeRaw: Nappy type.
@@ -74,6 +77,7 @@ final class DiaryEntry {
         mealConsumptionRaw: String? = nil,
         fluidIntakeMl: Int? = nil,
         drinkTypeRaw: String? = nil,
+        mealFoodItemsRaw: String? = nil,
         sleepStart: Date? = nil,
         sleepEnd: Date? = nil,
         nappyTypeRaw: String? = nil,
@@ -90,6 +94,7 @@ final class DiaryEntry {
         self.mealConsumptionRaw = mealConsumptionRaw
         self.fluidIntakeMl = fluidIntakeMl
         self.drinkTypeRaw = drinkTypeRaw
+        self.mealFoodItemsRaw = mealFoodItemsRaw
         self.sleepStart = sleepStart
         self.sleepEnd = sleepEnd
         self.nappyTypeRaw = nappyTypeRaw
