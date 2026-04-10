@@ -164,6 +164,9 @@ final class DiaryViewModel: ObservableObject {
             entryTypeRaw: draft.entryType.rawValue,
             details: detailsText,
             eyfsAreaRaw: draft.eyfsArea?.rawValue,
+            activityType: draft.entryType == .activity ? draft.activityType : nil,
+            activitySetting: draft.entryType == .activity ? draft.activitySetting : nil,
+            activityDurationMinutes: draft.entryType == .activity ? draft.activityDurationMinutes : nil,
             moodRatingRaw: draft.moodRating?.rawValue,
             mealSlotRaw: mealSlotRaw,
             mealConsumptionRaw: mealConsumptionRaw,
@@ -173,7 +176,12 @@ final class DiaryViewModel: ObservableObject {
             sleepStart: draft.entryType == .sleep ? draft.sleepStart : nil,
             sleepEnd: draft.entryType == .sleep ? draft.sleepEnd : nil,
             nappyTypeRaw: draft.nappyType?.rawValue,
-            milestoneNextSteps: draft.entryType == .milestone ? draft.milestoneNextSteps : nil
+            milestoneNextSteps: draft.entryType == .milestone ? draft.milestoneNextSteps : nil,
+            milestoneAgeBand: draft.entryType == .milestone ? draft.milestoneAgeBand : nil,
+            milestoneLevel: draft.entryType == .milestone ? draft.milestoneLevel : nil,
+            milestoneTitle: draft.entryType == .milestone
+                ? draft.milestoneTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+                : nil
         )
         modelContext.insert(entry)
         do {
