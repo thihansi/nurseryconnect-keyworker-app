@@ -17,54 +17,49 @@ struct DiaryActivityFieldsView: View {
     let showValidation: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            labeledField(title: "Description") {
-                TextField("What happened?", text: $draft.details, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .lineLimit(5...22)
-                    .foregroundStyle(Color.textPrimary)
-                    .accessibilityIdentifier("DiaryActivityDescription")
-            }
-            if shouldShowError(key: "details") {
-                validationText(for: "details")
-            }
-            eyfsPicker
-            if shouldShowError(key: "eyfsArea") {
-                validationText(for: "eyfsArea")
-            }
-        }
-    }
+        VStack(alignment: .leading, spacing: 22) {
 
-    private var eyfsPicker: some View {
-        Picker("EYFS area", selection: Binding(get: { draft.eyfsArea }, set: { draft.eyfsArea = $0 })) {
-            Text("Select").tag(Optional<EYFSArea>.none)
-            ForEach(EYFSArea.allCases, id: \.self) { area in
-                Text(area.displayTitle).tag(Optional(area))
+            // Description
+            VStack(alignment: .leading, spacing: 10) {
+                DiaryFieldChrome.requiredLabel("Description")
+
+                ZStack(alignment: .topLeading) {
+                    if draft.details.isEmpty {
+                        Text("What happened?")
+                            .foregroundStyle(Color(hex: "#9BA3C8"))
+                            .font(.body)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 14)
+                            .allowsHitTesting(false)
+                    }
+                    TextEditor(text: $draft.details)
+                        .scrollContentBackground(.hidden)
+                        .foregroundStyle(Color(hex: "#252A5A"))
+                        .tint(Color(hex: "#A898FF"))
+                        .frame(minHeight: 120)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                }
+                .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Color(hex: "#C8CCE8"), lineWidth: 1)
+                )
+                .shadow(color: Color(hex: "#A898FF").opacity(0.07), radius: 4, x: 0, y: 2)
+                .accessibilityIdentifier("DiaryActivityDescription")
+
+                DiaryFieldChrome.InlineError(
+                    message: validation["details"],
+                    show: showValidation && validation["details"] != nil
+                )
             }
-        }
-    }
 
-    private func shouldShowError(key: String) -> Bool {
-        showValidation && validation[key] != nil
-    }
-
-    private func validationText(for key: String) -> some View {
-        Group {
-            if let message = validation[key] {
-                Text(message)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.alertRed)
-            }
-        }
-    }
-
-    private func labeledField(title: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textPrimary)
-            content()
+            // EYFS chips
+            EYFSAreaChipRow(
+                selection: Binding(get: { draft.eyfsArea }, set: { draft.eyfsArea = $0 }),
+                validationMessage: validation["eyfsArea"],
+                showValidation: showValidation
+            )
         }
     }
 }
-

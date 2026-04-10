@@ -12,6 +12,28 @@ import Foundation
 
 /// View-specific metadata for mood visuals.
 extension MoodRating {
+    /// SF Symbol for icon-based mood controls (semantically aligned with each mood).
+    var sfSymbolName: String {
+        switch self {
+        case .happy: return "face.smiling.fill"
+        case .settled: return "leaf.fill"
+        case .unsettled: return "wind"
+        case .upset: return "cloud.rain.fill"
+        case .unwell: return "thermometer.medium.fill"
+        }
+    }
+
+    /// Short label explaining the mood for wellbeing pickers (shown under the icon).
+    var wellbeingCaption: String {
+        switch self {
+        case .happy: return "Happy"
+        case .settled: return "Calm & settled"
+        case .unsettled: return "Fussy / restless"
+        case .upset: return "Upset / distressed"
+        case .unwell: return "Unwell / poorly"
+        }
+    }
+
     /// Emoji symbol for quick visual scanning.
     var emoji: String {
         switch self {

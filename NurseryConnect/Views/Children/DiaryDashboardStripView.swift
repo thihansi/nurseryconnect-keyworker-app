@@ -125,7 +125,17 @@ private struct MoodRingView: View {
         ZStack {
             Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 6)
             Circle().trim(from: 0, to: mood?.ringFraction ?? 0).stroke(Color.primaryTeal, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
-            Text(mood?.emoji ?? "—").font(.title3)
+            Group {
+                if let mood {
+                    Image(systemName: mood.sfSymbolName)
+                        .font(.title3)
+                        .foregroundStyle(Color.primaryTeal)
+                } else {
+                    Text("—")
+                        .font(.title3)
+                        .foregroundStyle(Color.secondary)
+                }
+            }
         }.padding(4)
     }
 }

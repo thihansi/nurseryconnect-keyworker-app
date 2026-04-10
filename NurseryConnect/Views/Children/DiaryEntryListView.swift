@@ -96,7 +96,9 @@ private struct DiaryTimelineEntryCard: View {
                     if let meal = entry.mealConsumption { Chip(text: meal.displayTitle, tint: .orange) }
                     if let fluid = entry.fluidIntakeMl { Chip(text: "\(fluid)ml", tint: .cyan) }
                 case .wellbeing:
-                    if let mood = entry.moodRating { Chip(text: "\(mood.emoji) \(mood.displayTitle)", tint: .pink) }
+                    if let mood = entry.moodRating {
+                        Chip(symbolName: mood.sfSymbolName, text: mood.displayTitle, tint: .pink)
+                    }
                 case .milestone:
                     if let area = entry.eyfsArea { Chip(text: area.displayTitle, tint: .purple) }
                     Chip(text: "⭐ Milestone", tint: .yellow)
@@ -112,6 +114,8 @@ private struct DiaryTimelineEntryCard: View {
 
 /// Simple capsule badge used in card footer rows.
 private struct Chip: View {
+    /// Optional SF Symbol rendered before text.
+    var symbolName: String?
     /// Chip label.
     let text: String
     /// Chip tint color.
@@ -119,11 +123,17 @@ private struct Chip: View {
 
     /// Body content.
     var body: some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(tint.opacity(0.15), in: Capsule())
-            .foregroundStyle(tint)
+        HStack(spacing: 4) {
+            if let symbolName {
+                Image(systemName: symbolName)
+                    .font(.caption2.weight(.semibold))
+            }
+            Text(text)
+                .font(.caption2.weight(.semibold))
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(tint.opacity(0.15), in: Capsule())
+        .foregroundStyle(tint)
     }
 }
