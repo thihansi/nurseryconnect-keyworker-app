@@ -30,6 +30,8 @@ struct DiaryEntryDraft {
     var fluidIntakeMl: Int
     /// Drink served with the meal.
     var drinkType: DrinkType?
+    /// Custom drink label when drink type is `.other`.
+    var customDrinkType: String
     /// Sleep start time.
     var sleepStart: Date?
     /// Sleep end time.
@@ -40,6 +42,10 @@ struct DiaryEntryDraft {
     var nappyNotes: String
     /// Follow-up planning for milestones.
     var milestoneNextSteps: String
+    /// Labels for foods eaten (meal entries, not drink-only).
+    var mealFoodItems: [String]
+    /// When true, only drink and fluids are logged (no solid food list or slot/consumption).
+    var mealDrinkOnly: Bool
 
     /// Builds an empty draft for a child and type.
     /// - Parameters:
@@ -61,11 +67,14 @@ struct DiaryEntryDraft {
             mealConsumption: .most,
             fluidIntakeMl: 0,
             drinkType: .water,
+            customDrinkType: "",
             sleepStart: entryType == .sleep ? sleepStartDefault : now,
             sleepEnd: entryType == .sleep ? sleepEndDefault : now,
             nappyType: .wet,
             nappyNotes: "",
-            milestoneNextSteps: ""
+            milestoneNextSteps: "",
+            mealFoodItems: [],
+            mealDrinkOnly: false
         )
     }
 }
