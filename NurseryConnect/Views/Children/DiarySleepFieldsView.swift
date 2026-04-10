@@ -3,7 +3,6 @@
 //  NurseryConnect
 //
 //  Purpose: Field group for sleep diary entry creation.
-//  Light Liquid Glass aesthetic.
 //  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
