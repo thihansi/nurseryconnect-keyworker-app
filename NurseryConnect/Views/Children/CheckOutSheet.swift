@@ -20,7 +20,7 @@ struct CheckOutSheet: View {
     let onConfirm: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             Capsule()
                 .fill(Color.secondary.opacity(0.3))
                 .frame(width: 40, height: 5)
@@ -28,7 +28,7 @@ struct CheckOutSheet: View {
                 .padding(.top, 8)
 
             Text("Check Out — \(childFirstName)")
-                .font(.title3.weight(.bold))
+                .font(.title3.weight(.black))
                 .foregroundStyle(Color.textPrimary)
 
             HStack(spacing: 10) {
@@ -43,12 +43,20 @@ struct CheckOutSheet: View {
                 }
             }
             .padding(12)
-            .background(Color.primaryTeal.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(
+                LinearGradient(
+                    colors: [Color.primaryTeal.opacity(0.18), Color.primaryTeal.opacity(0.08)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Authorised Collectors")
                     .font(.footnote.weight(.semibold))
                 ForEach(collectors) { collector in
+                    let isSelected = draft.selectedCollectorId == collector.id
                     Button(action: { onSelectCollector(collector) }) {
                         HStack {
                             Label(collector.name, systemImage: "person.fill")
@@ -62,9 +70,36 @@ struct CheckOutSheet: View {
                             }
                         }
                         .padding(10)
-                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(.thinMaterial)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .fill(
+                                            LinearGradient(
+                                                colors: isSelected
+                                                    ? [Color.primaryTeal.opacity(0.16), Color.primaryTeal.opacity(0.05)]
+                                                    : [Color.clear, Color.clear],
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            )
+                                        )
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(
+                                            isSelected
+                                                ? Color.primaryTeal.opacity(0.65)
+                                                : Color.white.opacity(0.28),
+                                            lineWidth: isSelected ? 1.2 : 0.9
+                                        )
+                                )
+                        )
+                        .scaleEffect(isSelected ? 1.015 : 1)
+                        .shadow(color: isSelected ? Color.primaryTeal.opacity(0.22) : .clear, radius: 10, x: 0, y: 5)
                     }
                     .buttonStyle(.plain)
+                    .animation(.spring(response: 0.28, dampingFraction: 0.72), value: draft.selectedCollectorId)
                 }
 
                 Button(action: onUseSomeoneElse) {
@@ -121,19 +156,42 @@ struct CheckOutSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .foregroundStyle(.white)
-                    .background(Color.primaryTeal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(
+                        LinearGradient(
+                            colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
             }
             .buttonStyle(.plain)
             .disabled(!draft.isValid)
             .opacity(draft.isValid ? 1 : 0.45)
             .padding(.top, 4)
+            .scaleEffect(draft.isValid ? 1 : 0.985)
+            .animation(.spring(response: 0.28, dampingFraction: 0.75), value: draft.isValid)
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 20)
-        .background(
+        .background {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(.ultraThinMaterial)
-                .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.white.opacity(0.55)))
-        )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .fill(Color.white.opacity(0.58))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.9), Color.primaryTeal.opacity(0.25)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+        }
     }
 }
