@@ -187,3 +187,18 @@ extension BodySide {
         }
     }
 }
+
+// MARK: - AttendanceRelationship
+
+extension AttendanceRelationship {
+    /// Picker/display title for attendance handovers.
+    var displayTitle: String {
+        switch self {
+        case .mother: return "Mother"
+        case .father: return "Father"
+        case .grandparent: return "Grandparent"
+        case .childminder: return "Childminder"
+        case .other: return "Other"
+        }
+    }
+}
