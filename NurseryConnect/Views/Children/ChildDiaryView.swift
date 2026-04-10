@@ -3,6 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Refactored child diary shell with collapsing header and tabbed content.
+//  Created by Thihansi Gunawardena on 2026-04-11.
 //
 
 import SwiftData
@@ -27,9 +28,16 @@ struct ChildDiaryView: View {
 
     @Environment(\.modelContext) private var modelContext
     @StateObject private var viewModel: DiaryViewModel
+    @StateObject private var attendanceViewModel: AttendanceViewModel
     @State private var selectedTab: DiaryTab
     @State private var scrollOffset: CGFloat = 0
     @State private var showAddEntrySheet = false
+    @State private var showCheckInSheet = false
+    @State private var showCheckOutSheet = false
+    @State private var checkInDraft = AttendanceCheckInDraft()
+    @State private var checkOutDraft = AttendanceCheckOutDraft()
+    @State private var capturedCheckInTime = Date()
+    @State private var capturedCheckOutTime = Date()
 
     /// Creates the diary screen for a child.
     /// - Parameters:
@@ -39,6 +47,7 @@ struct ChildDiaryView: View {
         self.child = child
         self.initialSegment = initialSegment
         _viewModel = StateObject(wrappedValue: DiaryViewModel(childId: child.id))
+        _attendanceViewModel = StateObject(wrappedValue: AttendanceViewModel(childId: child.id))
         _selectedTab = State(initialValue: initialSegment == 1 ? .profile : .todaysDiary)
     }
 
@@ -86,6 +95,48 @@ struct ChildDiaryView: View {
         .sheet(isPresented: $showAddEntrySheet, onDismiss: refreshEntries) {
             AddDiaryEntryView(modelContext: modelContext, child: child, initialType: .activity)
         }
+        .sheet(isPresented: $showCheckInSheet) {
+            CheckInSheet(
+                childFirstName: childFirstName,
+                checkInTime: capturedCheckInTime,
+                draft: $checkInDraft
+            ) {
+                if attendanceViewModel.confirmCheckIn(checkInDraft, at: capturedCheckInTime) {
+                    showCheckInSheet = false
+                    checkInDraft = AttendanceCheckInDraft()
+                }
+            }
+            .presentationDetents([.height(470), .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showCheckOutSheet) {
+            CheckOutSheet(
+                childFirstName: childFirstName,
+                checkOutTime: capturedCheckOutTime,
+                collectors: attendanceViewModel.authorisedCollectors,
+                draft: $checkOutDraft,
+                onSelectCollector: { collector in
+                    checkOutDraft.selectedCollectorId = collector.id
+                    checkOutDraft.pickedUpBy = collector.name
+                    checkOutDraft.relationship = AttendanceRelationship(rawValue: collector.relationship) ?? .other
+                    checkOutDraft.customRelationship = checkOutDraft.relationship == .other ? collector.relationship : ""
+                },
+                onUseSomeoneElse: {
+                    checkOutDraft.selectedCollectorId = nil
+                    checkOutDraft.pickedUpBy = ""
+                    checkOutDraft.relationship = .other
+                    checkOutDraft.customRelationship = ""
+                },
+                onConfirm: {
+                    if attendanceViewModel.confirmCheckOut(checkOutDraft, at: capturedCheckOutTime) {
+                        showCheckOutSheet = false
+                        checkOutDraft = AttendanceCheckOutDraft()
+                    }
+                }
+            )
+            .presentationDetents([.height(620), .large])
+            .presentationDragIndicator(.visible)
+        }
     }
 
     /// Conditional content switch between diary and profile tabs.
@@ -95,6 +146,21 @@ struct ChildDiaryView: View {
         case .todaysDiary:
             VStack(spacing: 16) {
                 DiaryDashboardStripView(entries: viewModel.entries, child: child)
+                AttendanceCardView(
+                    record: attendanceViewModel.todaysRecord,
+                    showCheckInSuccess: attendanceViewModel.showCheckInSuccess,
+                    onTapCheckIn: {
+                        capturedCheckInTime = Date()
+                        checkInDraft = AttendanceCheckInDraft()
+                        showCheckInSheet = true
+                    },
+                    onTapCheckOut: {
+                        capturedCheckOutTime = Date()
+                        checkOutDraft = AttendanceCheckOutDraft()
+                        showCheckOutSheet = true
+                    }
+                )
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
                 DiaryEntryListView(entries: viewModel.entries)
                     .padding(.horizontal, LayoutConstants.horizontalPadding)
             }
@@ -135,6 +201,15 @@ struct ChildDiaryView: View {
     private func refreshEntries() {
         viewModel.bind(modelContext: modelContext)
         viewModel.refreshEntries()
+        attendanceViewModel.bind(modelContext: modelContext)
+        attendanceViewModel.refresh()
+    }
+
+    private var childFirstName: String {
+        if !child.preferredName.isEmpty {
+            return child.preferredName
+        }
+        return child.fullName.split(separator: " ").first.map(String.init) ?? child.fullName
     }
 }
 
@@ -178,10 +253,16 @@ private struct ChildDiaryPreviewHost: View {
 
 #Preview("Today's Diary") {
     ChildDiaryPreviewHost(initialSegment: 0)
-        .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
+        .modelContainer(
+            for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self, AuthorisedCollector.self],
+            inMemory: true
+        )
 }
 
 #Preview("Profile") {
     ChildDiaryPreviewHost(initialSegment: 1)
-        .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
+        .modelContainer(
+            for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self, AuthorisedCollector.self],
+            inMemory: true
+        )
 }
