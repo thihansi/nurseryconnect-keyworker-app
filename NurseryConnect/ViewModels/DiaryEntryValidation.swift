@@ -27,24 +27,45 @@ enum DiaryEntryValidation {
                 messages["eyfsArea"] = "Select an EYFS area."
             }
         case .sleep:
+            if draft.sleepStart == nil {
+                messages["sleepStart"] = "Choose a start time."
+            }
+            if draft.sleepEnd == nil {
+                messages["sleepEnd"] = "Choose an end time."
+            }
             if let start = draft.sleepStart, let end = draft.sleepEnd, end <= start {
                 messages["sleepEnd"] = "End time must be after start time."
             }
-            if draft.sleepStart == nil || draft.sleepEnd == nil {
-                messages["sleep"] = "Choose both start and end times."
-            }
         case .meal:
-            if draft.mealSlot == nil {
-                messages["mealSlot"] = "Select a meal slot."
-            }
-            if draft.mealConsumption == nil {
-                messages["mealConsumption"] = "Select how much was eaten."
-            }
-            if draft.drinkType == nil {
-                messages["drinkType"] = "Select a drink type."
-            }
             if draft.fluidIntakeMl < 0 {
                 messages["fluid"] = "Fluid intake cannot be negative."
+            }
+            if draft.mealDrinkOnly {
+                if draft.fluidIntakeMl <= 0 {
+                    messages["fluid"] = "Record fluid intake."
+                }
+            } else {
+                if draft.mealSlot == nil {
+                    messages["mealSlot"] = "Select a meal slot."
+                }
+                if draft.mealConsumption == nil {
+                    messages["mealConsumption"] = "Select how much was eaten."
+                }
+                let trimmedFoods = draft.mealFoodItems
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                if trimmedFoods.isEmpty {
+                    messages["mealFoodItems"] = "Add at least one food."
+                }
+            }
+            if draft.fluidIntakeMl > 0, draft.drinkType == nil {
+                messages["drinkType"] = "Select a drink type."
+            }
+            if draft.fluidIntakeMl > 0, draft.drinkType == .other {
+                let custom = draft.customDrinkType.trimmingCharacters(in: .whitespacesAndNewlines)
+                if custom.isEmpty {
+                    messages["drinkTypeOther"] = "Enter the drink name."
+                }
             }
         case .nappy:
             if draft.nappyType == nil {
@@ -63,10 +84,6 @@ enum DiaryEntryValidation {
             }
             if trimmedDetails.isEmpty {
                 messages["details"] = "Describe the milestone."
-            }
-            let next = draft.milestoneNextSteps.trimmingCharacters(in: .whitespacesAndNewlines)
-            if next.isEmpty {
-                messages["nextSteps"] = "Add suggested next steps."
             }
         case .departure, .arrival:
             if trimmedDetails.isEmpty {
