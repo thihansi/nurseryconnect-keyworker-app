@@ -23,11 +23,16 @@ extension DiaryEntryDraft {
         return "Duration: \(hours)h \(remainder)m"
     }
 
-    /// Detects whether the free-text details mention any recorded allergen keyword.
+    /// Detects whether meal notes or food labels mention any recorded allergen keyword.
     /// - Parameter allergies: Allergy labels recorded on the child profile.
-    /// - Returns: True when the details contain a keyword match.
+    /// - Returns: True when combined free text contains a keyword match.
     func ncMealConflictDetected(allergies: [String]) -> Bool {
-        details.ncContainsAnyAllergyKeyword(allergies: allergies)
+        let foodsText = mealFoodItems
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        let combined = [details, foodsText].joined(separator: " ")
+        return combined.ncContainsAnyAllergyKeyword(allergies: allergies)
     }
 }
 
