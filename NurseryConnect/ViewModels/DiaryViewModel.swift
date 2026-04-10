@@ -94,12 +94,13 @@ final class DiaryViewModel: ObservableObject {
             return false
         }
         let capturedAt = Date()
+        let trimmedDetails = draft.details.trimmingCharacters(in: .whitespacesAndNewlines)
         let combinedNappyDetails: String
         if draft.entryType == .nappy {
             let notes = draft.nappyNotes.trimmingCharacters(in: .whitespacesAndNewlines)
             combinedNappyDetails = notes
         } else {
-            combinedNappyDetails = draft.details.trimmingCharacters(in: .whitespacesAndNewlines)
+            combinedNappyDetails = trimmedDetails
         }
         let detailsText: String
         switch draft.entryType {
@@ -114,8 +115,47 @@ final class DiaryViewModel: ObservableObject {
             } else {
                 detailsText = combinedNappyDetails
             }
+        case .meal:
+            var segments: [String] = []
+            if draft.drinkType == .other {
+                let customDrink = draft.customDrinkType.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !customDrink.isEmpty {
+                    segments.append("Drink: \(customDrink)")
+                }
+            }
+            if draft.mealDrinkOnly {
+                segments.append("Drink only")
+            } else {
+                let foods = draft.mealFoodItems
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                if !foods.isEmpty {
+                    segments.append("Foods: \(foods.joined(separator: ", "))")
+                }
+            }
+            if !trimmedDetails.isEmpty {
+                segments.append(trimmedDetails)
+            }
+            detailsText = segments.joined(separator: "\n\n")
         default:
-            detailsText = draft.details.trimmingCharacters(in: .whitespacesAndNewlines)
+            detailsText = trimmedDetails
+        }
+        let mealSlotRaw: String?
+        let mealConsumptionRaw: String?
+        let mealFoodItemsRaw: String?
+        if draft.entryType == .meal {
+            if draft.mealDrinkOnly {
+                mealSlotRaw = nil
+                mealConsumptionRaw = nil
+            } else {
+                mealSlotRaw = draft.mealSlot?.rawValue
+                mealConsumptionRaw = draft.mealConsumption?.rawValue
+            }
+            mealFoodItemsRaw = MealFoodItemsCodec.encode(draft.mealFoodItems)
+        } else {
+            mealSlotRaw = nil
+            mealConsumptionRaw = nil
+            mealFoodItemsRaw = nil
         }
         let entry = DiaryEntry(
             id: UUID(),
@@ -125,10 +165,11 @@ final class DiaryViewModel: ObservableObject {
             details: detailsText,
             eyfsAreaRaw: draft.eyfsArea?.rawValue,
             moodRatingRaw: draft.moodRating?.rawValue,
-            mealSlotRaw: draft.mealSlot?.rawValue,
-            mealConsumptionRaw: draft.mealConsumption?.rawValue,
+            mealSlotRaw: mealSlotRaw,
+            mealConsumptionRaw: mealConsumptionRaw,
             fluidIntakeMl: draft.entryType == .meal ? draft.fluidIntakeMl : nil,
-            drinkTypeRaw: draft.drinkType?.rawValue,
+            drinkTypeRaw: draft.entryType == .meal ? draft.drinkType?.rawValue : nil,
+            mealFoodItemsRaw: mealFoodItemsRaw,
             sleepStart: draft.entryType == .sleep ? draft.sleepStart : nil,
             sleepEnd: draft.entryType == .sleep ? draft.sleepEnd : nil,
             nappyTypeRaw: draft.nappyType?.rawValue,
