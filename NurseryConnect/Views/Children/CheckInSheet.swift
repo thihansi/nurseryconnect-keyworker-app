@@ -17,7 +17,7 @@ struct CheckInSheet: View {
     let onConfirm: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             Capsule()
                 .fill(Color.secondary.opacity(0.3))
                 .frame(width: 40, height: 5)
@@ -25,7 +25,7 @@ struct CheckInSheet: View {
                 .padding(.top, 8)
 
             Text("Check In — \(childFirstName)")
-                .font(.title3.weight(.bold))
+                .font(.title3.weight(.black))
                 .foregroundStyle(Color.textPrimary)
 
             HStack(spacing: 10) {
@@ -40,7 +40,14 @@ struct CheckInSheet: View {
                 }
             }
             .padding(12)
-            .background(Color.primaryTeal.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(
+                LinearGradient(
+                    colors: [Color.primaryTeal.opacity(0.18), Color.primaryTeal.opacity(0.08)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Dropped off by *")
@@ -77,19 +84,42 @@ struct CheckInSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .foregroundStyle(.white)
-                    .background(Color.primaryTeal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(
+                        LinearGradient(
+                            colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    )
             }
             .buttonStyle(.plain)
             .disabled(!draft.isValid)
             .opacity(draft.isValid ? 1 : 0.45)
             .padding(.top, 4)
+            .scaleEffect(draft.isValid ? 1 : 0.985)
+            .animation(.spring(response: 0.28, dampingFraction: 0.75), value: draft.isValid)
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 20)
-        .background(
+        .background {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(.ultraThinMaterial)
-                .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.white.opacity(0.55)))
-        )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .fill(Color.white.opacity(0.58))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.9), Color.primaryTeal.opacity(0.25)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1
+                        )
+                )
+        }
     }
 }
