@@ -32,10 +32,11 @@ struct ChildDiaryView: View {
     @State private var selectedTab: DiaryTab
     @State private var scrollOffset: CGFloat = 0
     @State private var showAddEntrySheet = false
-    @State private var showCheckInSheet = false
-    @State private var showCheckOutSheet = false
+    @State private var showCheckInPage = false
+    @State private var showCheckOutPage = false
     @State private var checkInDraft = AttendanceCheckInDraft()
     @State private var checkOutDraft = AttendanceCheckOutDraft()
+    @State private var sheetCollectors: [AuthorisedCollector] = []
     @State private var capturedCheckInTime = Date()
     @State private var capturedCheckOutTime = Date()
 
@@ -95,11 +96,12 @@ struct ChildDiaryView: View {
         .sheet(isPresented: $showAddEntrySheet, onDismiss: refreshEntries) {
             AddDiaryEntryView(modelContext: modelContext, child: child, initialType: .activity)
         }
-        .sheet(isPresented: $showCheckInSheet) {
+        .navigationDestination(isPresented: $showCheckInPage) {
             CheckInSheet(
                 childFirstName: childFirstName,
                 checkInTime: capturedCheckInTime,
-                collectors: attendanceViewModel.authorisedCollectors,
+                collectors: sheetCollectors,
+                showsDragHandle: false,
                 draft: $checkInDraft,
                 onSelectCollector: { collector in
                     checkInDraft.isUsingSomeoneElse = false
@@ -108,25 +110,29 @@ struct ChildDiaryView: View {
                     checkInDraft.droppedOffBy = collector.name
                 },
                 onUseSomeoneElse: {
-                    checkInDraft.isUsingSomeoneElse = true
-                    checkInDraft.selectedCollectorId = nil
-                    checkInDraft.selectedCollectorRelationship = nil
-                    checkInDraft.droppedOffBy = ""
+                    let shouldUseSomeoneElse = !checkInDraft.isUsingSomeoneElse
+                    checkInDraft.isUsingSomeoneElse = shouldUseSomeoneElse
+                    if shouldUseSomeoneElse {
+                        checkInDraft.selectedCollectorId = nil
+                        checkInDraft.selectedCollectorRelationship = nil
+                        checkInDraft.droppedOffBy = ""
+                    }
                 }
             ) {
                 if attendanceViewModel.confirmCheckIn(checkInDraft, at: capturedCheckInTime) {
-                    showCheckInSheet = false
+                    showCheckInPage = false
                     checkInDraft = AttendanceCheckInDraft()
                 }
             }
-            .presentationDetents([.height(470), .large])
-            .presentationDragIndicator(.visible)
+            .navigationTitle("Check In")
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .sheet(isPresented: $showCheckOutSheet) {
+        .navigationDestination(isPresented: $showCheckOutPage) {
             CheckOutSheet(
                 childFirstName: childFirstName,
                 checkOutTime: capturedCheckOutTime,
-                collectors: attendanceViewModel.authorisedCollectors,
+                collectors: sheetCollectors,
+                showsDragHandle: false,
                 draft: $checkOutDraft,
                 onSelectCollector: { collector in
                     checkOutDraft.isUsingSomeoneElse = false
@@ -136,21 +142,24 @@ struct ChildDiaryView: View {
                     checkOutDraft.unauthorisedPickupReason = ""
                 },
                 onUseSomeoneElse: {
-                    checkOutDraft.isUsingSomeoneElse = true
-                    checkOutDraft.selectedCollectorId = nil
-                    checkOutDraft.selectedCollectorRelationship = nil
-                    checkOutDraft.pickedUpBy = ""
-                    checkOutDraft.unauthorisedPickupReason = ""
+                    let shouldUseSomeoneElse = !checkOutDraft.isUsingSomeoneElse
+                    checkOutDraft.isUsingSomeoneElse = shouldUseSomeoneElse
+                    if shouldUseSomeoneElse {
+                        checkOutDraft.selectedCollectorId = nil
+                        checkOutDraft.selectedCollectorRelationship = nil
+                        checkOutDraft.pickedUpBy = ""
+                        checkOutDraft.unauthorisedPickupReason = ""
+                    }
                 },
                 onConfirm: {
                     if attendanceViewModel.confirmCheckOut(checkOutDraft, at: capturedCheckOutTime) {
-                        showCheckOutSheet = false
+                        showCheckOutPage = false
                         checkOutDraft = AttendanceCheckOutDraft()
                     }
                 }
             )
-            .presentationDetents([.height(620), .large])
-            .presentationDragIndicator(.visible)
+            .navigationTitle("Check Out")
+            .navigationBarTitleDisplayMode(.inline)
         }
         .alert("Parent Notified", isPresented: $attendanceViewModel.showMockParentNotificationAlert) {
             Button("OK", role: .cancel) {}
@@ -170,16 +179,20 @@ struct ChildDiaryView: View {
                     record: attendanceViewModel.todaysRecord,
                     showCheckInSuccess: attendanceViewModel.showCheckInSuccess,
                     onTapCheckIn: {
+                        attendanceViewModel.bind(modelContext: modelContext)
                         attendanceViewModel.refresh()
+                        sheetCollectors = fetchAuthorisedCollectors()
                         capturedCheckInTime = Date()
                         checkInDraft = AttendanceCheckInDraft()
-                        showCheckInSheet = true
+                        showCheckInPage = true
                     },
                     onTapCheckOut: {
+                        attendanceViewModel.bind(modelContext: modelContext)
                         attendanceViewModel.refresh()
+                        sheetCollectors = fetchAuthorisedCollectors()
                         capturedCheckOutTime = Date()
                         checkOutDraft = AttendanceCheckOutDraft()
-                        showCheckOutSheet = true
+                        showCheckOutPage = true
                     }
                 )
                 .padding(.horizontal, LayoutConstants.horizontalPadding)
@@ -225,6 +238,7 @@ struct ChildDiaryView: View {
         viewModel.refreshEntries()
         attendanceViewModel.bind(modelContext: modelContext)
         attendanceViewModel.refresh()
+        sheetCollectors = fetchAuthorisedCollectors()
     }
 
     private var childFirstName: String {
@@ -232,6 +246,17 @@ struct ChildDiaryView: View {
             return child.preferredName
         }
         return child.fullName.split(separator: " ").first.map(String.init) ?? child.fullName
+    }
+
+    private func fetchAuthorisedCollectors() -> [AuthorisedCollector] {
+        let childId = child.id
+        let descriptor = FetchDescriptor<AuthorisedCollector>(
+            predicate: #Predicate { collector in
+                collector.childId == childId
+            },
+            sortBy: [SortDescriptor(\AuthorisedCollector.name, order: .forward)]
+        )
+        return (try? modelContext.fetch(descriptor)) ?? []
     }
 }
 
