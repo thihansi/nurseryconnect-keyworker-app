@@ -99,7 +99,20 @@ struct ChildDiaryView: View {
             CheckInSheet(
                 childFirstName: childFirstName,
                 checkInTime: capturedCheckInTime,
-                draft: $checkInDraft
+                collectors: attendanceViewModel.authorisedCollectors,
+                draft: $checkInDraft,
+                onSelectCollector: { collector in
+                    checkInDraft.isUsingSomeoneElse = false
+                    checkInDraft.selectedCollectorId = collector.id
+                    checkInDraft.selectedCollectorRelationship = collector.relationship
+                    checkInDraft.droppedOffBy = collector.name
+                },
+                onUseSomeoneElse: {
+                    checkInDraft.isUsingSomeoneElse = true
+                    checkInDraft.selectedCollectorId = nil
+                    checkInDraft.selectedCollectorRelationship = nil
+                    checkInDraft.droppedOffBy = ""
+                }
             ) {
                 if attendanceViewModel.confirmCheckIn(checkInDraft, at: capturedCheckInTime) {
                     showCheckInSheet = false
@@ -116,16 +129,18 @@ struct ChildDiaryView: View {
                 collectors: attendanceViewModel.authorisedCollectors,
                 draft: $checkOutDraft,
                 onSelectCollector: { collector in
+                    checkOutDraft.isUsingSomeoneElse = false
                     checkOutDraft.selectedCollectorId = collector.id
+                    checkOutDraft.selectedCollectorRelationship = collector.relationship
                     checkOutDraft.pickedUpBy = collector.name
-                    checkOutDraft.relationship = AttendanceRelationship(rawValue: collector.relationship) ?? .other
-                    checkOutDraft.customRelationship = checkOutDraft.relationship == .other ? collector.relationship : ""
+                    checkOutDraft.unauthorisedPickupReason = ""
                 },
                 onUseSomeoneElse: {
+                    checkOutDraft.isUsingSomeoneElse = true
                     checkOutDraft.selectedCollectorId = nil
+                    checkOutDraft.selectedCollectorRelationship = nil
                     checkOutDraft.pickedUpBy = ""
-                    checkOutDraft.relationship = .other
-                    checkOutDraft.customRelationship = ""
+                    checkOutDraft.unauthorisedPickupReason = ""
                 },
                 onConfirm: {
                     if attendanceViewModel.confirmCheckOut(checkOutDraft, at: capturedCheckOutTime) {
@@ -136,6 +151,11 @@ struct ChildDiaryView: View {
             )
             .presentationDetents([.height(620), .large])
             .presentationDragIndicator(.visible)
+        }
+        .alert("Parent Notified", isPresented: $attendanceViewModel.showMockParentNotificationAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(attendanceViewModel.lastMockParentNotificationMessage)
         }
     }
 
@@ -150,11 +170,13 @@ struct ChildDiaryView: View {
                     record: attendanceViewModel.todaysRecord,
                     showCheckInSuccess: attendanceViewModel.showCheckInSuccess,
                     onTapCheckIn: {
+                        attendanceViewModel.refresh()
                         capturedCheckInTime = Date()
                         checkInDraft = AttendanceCheckInDraft()
                         showCheckInSheet = true
                     },
                     onTapCheckOut: {
+                        attendanceViewModel.refresh()
                         capturedCheckOutTime = Date()
                         checkOutDraft = AttendanceCheckOutDraft()
                         showCheckOutSheet = true
