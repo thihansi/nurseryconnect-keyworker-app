@@ -31,6 +31,12 @@ final class AttendanceRecord {
     var pickedUpBy: String?
     /// Relationship of collecting person to the child.
     var pickedUpByRelationship: String?
+    /// Indicates collection was completed by someone not on the authorised list.
+    var wasUnauthorisedPickup: Bool = false
+    /// Required safeguarding reason when pickup was unauthorised.
+    var unauthorisedPickupReason: String?
+    /// Timestamp when the app simulated notifying the parent.
+    var parentNotificationSimulatedAt: Date?
     /// Optional handover notes for either side of the handover.
     var handoverNotes: String?
 
@@ -44,6 +50,9 @@ final class AttendanceRecord {
         droppedOffByRelationship: String,
         pickedUpBy: String? = nil,
         pickedUpByRelationship: String? = nil,
+        wasUnauthorisedPickup: Bool = false,
+        unauthorisedPickupReason: String? = nil,
+        parentNotificationSimulatedAt: Date? = nil,
         handoverNotes: String? = nil
     ) {
         self.id = id
@@ -55,6 +64,9 @@ final class AttendanceRecord {
         self.droppedOffByRelationship = droppedOffByRelationship
         self.pickedUpBy = pickedUpBy
         self.pickedUpByRelationship = pickedUpByRelationship
+        self.wasUnauthorisedPickup = wasUnauthorisedPickup
+        self.unauthorisedPickupReason = unauthorisedPickupReason
+        self.parentNotificationSimulatedAt = parentNotificationSimulatedAt
         self.handoverNotes = handoverNotes
     }
 }
