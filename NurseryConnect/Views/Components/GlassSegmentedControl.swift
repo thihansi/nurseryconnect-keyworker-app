@@ -18,7 +18,7 @@ enum DiaryTab: String, CaseIterable {
 
 // MARK: - GlassSegmentedControl
 
-/// Capsule segmented control styled with glass material.
+/// Capsule segmented control styled with clean neutral surfaces.
 struct GlassSegmentedControl: View {
     /// External selection binding.
     @Binding var selection: DiaryTab
@@ -32,14 +32,18 @@ struct GlassSegmentedControl: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(selection == tab ? Color.white : Color.secondary)
                         .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(selection == tab ? Color.primaryTeal : Color.clear, in: Capsule())
+                        .background(selection == tab ? Color(hex: "#534AB7") : Color.clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .background(.ultraThinMaterial, in: Capsule())
+        .background(Color.white, in: Capsule())
+        .overlay {
+            Capsule()
+                .stroke(Color.black.opacity(0.06), lineWidth: 0.5)
+        }
         .animation(.spring(response: 0.3), value: selection)
     }
 }
