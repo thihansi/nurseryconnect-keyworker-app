@@ -29,21 +29,31 @@ struct GlassSegmentedControl: View {
             ForEach(DiaryTab.allCases, id: \.self) { tab in
                 Button(action: { selection = tab }) {
                     Text(tab.rawValue)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(selection == tab ? Color.white : Color.secondary)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(selection == tab ? Color.white : Color.ncTextTertiary)
                         .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(selection == tab ? Color(hex: "#534AB7") : Color.clear, in: Capsule())
+                        .background(
+                            selection == tab
+                                ? LinearGradient(
+                                    colors: [Color.ncPrimary, Color.ncPrimaryPressed],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                                : LinearGradient(colors: [.clear, .clear], startPoint: .top, endPoint: .bottom),
+                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(Color.white, in: Capsule())
+        .padding(3)
+        .frame(maxWidth: .infinity, minHeight: 46)
+        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
-            Capsule()
-                .stroke(Color.black.opacity(0.06), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.85), lineWidth: 1)
         }
+        .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
         .animation(.spring(response: 0.3), value: selection)
     }
 }

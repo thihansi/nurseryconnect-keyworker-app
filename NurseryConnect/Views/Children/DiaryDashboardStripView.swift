@@ -46,8 +46,8 @@ struct DiaryDashboardStripView: View {
         }()
         return DashboardSummaryCard(
             icon: "face.smiling",
-            iconBackground: Color(hex: "#F8EDF8"),
-            iconForeground: Color(hex: "#A355BF"),
+            iconBackground: Color.ncMoodAccent,
+            iconForeground: Color(hex: "#E6B000"),
             label: "MOOD",
             value: moodTitle,
             sublabel: sublabel
@@ -67,8 +67,8 @@ struct DiaryDashboardStripView: View {
         let sublabel = naps > 0 ? "\(naps) nap\(naps == 1 ? "" : "s") logged" : "No naps today"
         return DashboardSummaryCard(
             icon: "moon.zzz",
-            iconBackground: Color(hex: "#E8F8F4"),
-            iconForeground: Color(hex: "#2B9B86"),
+            iconBackground: Color.ncSleepAccent,
+            iconForeground: Color(hex: "#3DBFFF"),
             label: "SLEEP TODAY",
             value: value,
             sublabel: sublabel
@@ -89,8 +89,8 @@ struct DiaryDashboardStripView: View {
         }()
         return DashboardSummaryCard(
             icon: "fork.knife",
-            iconBackground: Color(hex: "#FFF2DD"),
-            iconForeground: Color(hex: "#B57A22"),
+            iconBackground: Color.ncMealsAccent,
+            iconForeground: Color(hex: "#FF7A3D"),
             label: "LAST MEAL",
             value: value,
             sublabel: sublabel
@@ -104,8 +104,8 @@ struct DiaryDashboardStripView: View {
         let sublabel = activityEntries.first?.eyfsArea?.displayTitle ?? "No activities today"
         return DashboardSummaryCard(
             icon: "figure.play",
-            iconBackground: Color(hex: "#EAF0FF"),
-            iconForeground: Color(hex: "#4D63C8"),
+            iconBackground: Color.ncActivitiesAccent,
+            iconForeground: Color(hex: "#00AA7A"),
             label: "ACTIVITIES",
             value: value,
             sublabel: sublabel
@@ -122,35 +122,39 @@ private struct DashboardSummaryCard: View {
     let sublabel: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(iconBackground)
-                .frame(width: 28, height: 28)
+        HStack(spacing: 9) {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(iconBackground.opacity(0.15))
+                .frame(width: 36, height: 36)
                 .overlay {
                     Image(systemName: icon)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(iconForeground)
                 }
-            Text(label)
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(1.0)
-                .foregroundStyle(Color.secondary)
-            Text(value)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Color.primary)
-                .lineLimit(1)
-            Text(sublabel)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(Color.secondary)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1.2)
+                    .foregroundStyle(Color.ncTextTertiary)
+                    .textCase(.uppercase)
+                Text(value)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Color.ncTextPrimary)
+                    .lineLimit(1)
+                Text(sublabel)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(Color.ncTextTertiary)
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Color(hex: "#FCFBFF"), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(.vertical, 10)
+        .padding(.horizontal, 11)
+        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color(hex: "#DDD9FA"), lineWidth: 0.7)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.85), lineWidth: 1)
         }
+        .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
     }
 }

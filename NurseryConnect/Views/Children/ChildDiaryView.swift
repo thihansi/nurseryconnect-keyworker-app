@@ -15,7 +15,7 @@ import SwiftUI
 struct ChildDiaryView: View {
     /// Bottom clearance so diary controls stay above the root floating tab bar.
     private enum Layout {
-        static let fabSize: CGFloat = 56
+        static let fabSize: CGFloat = 52
         static let fabTrailingPadding: CGFloat = 20
         static let fabBottomPadding: CGFloat = 124
         static let scrollBottomInset: CGFloat = 150
@@ -71,7 +71,7 @@ struct ChildDiaryView: View {
                 .padding(.bottom, Layout.scrollBottomInset)
             }
             .coordinateSpace(name: "scroll")
-            .background { diaryBackgroundLayer }
+            .background(Color.ncBackgroundCanvas)
             .onPreferenceChange(ScrollOffsetKey.self) { value in
                 scrollOffset = value
             }
@@ -184,12 +184,13 @@ struct ChildDiaryView: View {
             VStack(spacing: Layout.cardSpacing) {
                 DiaryDashboardStripView(entries: viewModel.entries, child: child)
                 Text("DIARY ENTRIES")
-                    .font(.system(size: 11, weight: .semibold))
-                    .tracking(1.1)
-                    .foregroundStyle(Color.secondary)
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(1.4)
+                    .foregroundStyle(Color.ncTextTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, LayoutConstants.horizontalPadding)
                     .padding(.top, 2)
+                    .padding(.bottom, 6)
                 DiaryEntryListView(entries: viewModel.entries)
                     .padding(.horizontal, LayoutConstants.horizontalPadding)
             }
@@ -203,10 +204,16 @@ struct ChildDiaryView: View {
     private var addEntryButton: some View {
         Button(action: { showAddEntrySheet = true }) {
             Circle()
-                .fill(Color(hex: "#534AB7"))
+                .fill(
+                    LinearGradient(
+                        colors: [Color.ncPrimary, Color.ncPrimaryPressed],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
                 .frame(width: Layout.fabSize, height: Layout.fabSize)
                 .overlay {
-                    Circle().stroke(Color.white.opacity(0.4), lineWidth: 1)
+                    Circle().stroke(Color.white.opacity(0.85), lineWidth: 1)
                 }
                 .overlay {
                     Image(systemName: "plus")
@@ -218,52 +225,6 @@ struct ChildDiaryView: View {
         .padding(.bottom, Layout.fabBottomPadding)
         .accessibilityLabel("Add Entry")
         .accessibilityIdentifier("DiaryAddEntryButton")
-    }
-
-    private var diaryBackgroundLayer: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color(hex: "#EEF0FF")
-
-                LinearGradient(
-                    colors: [
-                        Color(hex: "#F4F5FF").opacity(0.92),
-                        Color(hex: "#EEF0FF").opacity(0.82)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [Color(hex: "#FF8AC6").opacity(0.22), .clear],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: 170
-                        )
-                    )
-                    .frame(width: 320, height: 320)
-                    .blur(radius: 62)
-                    .position(x: geo.size.width * 0.15, y: geo.size.height * 0.12)
-                    .allowsHitTesting(false)
-
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [Color(hex: "#A898FF").opacity(0.20), .clear],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: 190
-                        )
-                    )
-                    .frame(width: 360, height: 360)
-                    .blur(radius: 68)
-                    .position(x: geo.size.width * 0.88, y: geo.size.height * 0.32)
-                    .allowsHitTesting(false)
-            }
-            .ignoresSafeArea()
-        }
     }
 
     /// Binds model context and primes the first fetch.

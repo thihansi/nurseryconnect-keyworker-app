@@ -116,8 +116,8 @@ private struct FloatingTabBar: View {
     let incidentBadgeCount: Int
 
     // Design tokens
-    private let activeColor   = Color(hex: "#A898FF")   // brand.primary.default
-    private let inactiveColor = Color(hex: "#8E96B8")   // muted gray — inactive tabs
+    private let activeColor = Color.ncPrimary
+    private let inactiveColor = Color.ncTextTertiary
 
     var body: some View {
         HStack(spacing: 0) {
@@ -128,41 +128,14 @@ private struct FloatingTabBar: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 10)
         .background {
-            // Frosted glass pill background
-            Capsule()
-                .fill(.ultraThinMaterial)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.white.opacity(0.80))
                 .overlay {
-                    Capsule().fill(Color.white.opacity(0.55))
-                }
-                // Top-edge highlight border
-                .overlay(alignment: .top) {
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.80), Color.clear],
-                                startPoint: .top,
-                                endPoint: .init(x: 0.5, y: 0.5)
-                            )
-                        )
-                        .frame(height: 1)
-                        .padding(.horizontal, 12)
-                }
-                .overlay {
-                    Capsule()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.75), Color.white.opacity(0.20)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(Color.white.opacity(0.85), lineWidth: 1)
                 }
         }
-        // Layered shadow — lifted glass pill (lavender glow + depth)
-        .shadow(color: Color(hex: "#A898FF").opacity(0.18), radius: 28, x: 0, y: -4)
-        .shadow(color: Color.black.opacity(0.10), radius: 16, x: 0, y: 8)
-        .shadow(color: Color.black.opacity(0.05), radius: 6, x: 0, y: 2)
+        .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
         .padding(.horizontal, 28)
         .padding(.bottom, 24)
     }
@@ -199,7 +172,8 @@ private struct FloatingTabBar: View {
                 }
 
                 Text(tab.label)
-                    .font(.system(size: 10, weight: isActive ? .semibold : .medium, design: .rounded))
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(0.8)
                     .foregroundStyle(isActive ? activeColor : inactiveColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)

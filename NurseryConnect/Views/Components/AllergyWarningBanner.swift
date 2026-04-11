@@ -21,23 +21,23 @@ struct AllergyWarningBanner: View {
         } else {
             HStack(spacing: 12) {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color(hex: "#FFE3E3"))
+                    .fill(Color.ncIncidentsAccent.opacity(0.20))
                     .frame(width: 28, height: 28)
                     .overlay {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color(hex: "#CE4A4A"))
+                            .foregroundStyle(Color(hex: "#FF6057"))
                             .accessibilityHidden(true)
                     }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Allergy alert")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color(hex: "#A43B3B"))
+                        .foregroundStyle(Color(hex: "#FF6057"))
                         .textCase(.uppercase)
-                        .tracking(0.8)
+                        .tracking(1.2)
                     Text(allergies.joined(separator: ", "))
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color(hex: "#7E2F2F"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color(hex: "#FF3829"))
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -45,11 +45,11 @@ struct AllergyWarningBanner: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(Color(hex: "#FFF6F6"))
+            .background(Color.ncIncidentsAccent.opacity(0.12))
             .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous)
-                    .stroke(Color(hex: "#F2CACA"), lineWidth: 0.8)
+                    .stroke(Color.ncIncidentsAccent.opacity(0.35), lineWidth: 1)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text("Allergies: \(allergies.joined(separator: ", "))"))

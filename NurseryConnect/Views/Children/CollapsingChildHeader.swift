@@ -62,10 +62,10 @@ struct CollapsingChildHeaderView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(child.fullName)
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(Color.ncTextPrimary)
                     Text(preferredNameText)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(Color.ncTextSecondary)
                     roomBadge
                 }
                 Spacer(minLength: 0)
@@ -75,10 +75,10 @@ struct CollapsingChildHeaderView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Today")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(Color.ncTextSecondary)
                     Text(todayDateText)
                         .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(Color.ncTextPrimary)
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 7) {
@@ -91,11 +91,12 @@ struct CollapsingChildHeaderView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color(hex: "#DBD9F5"), lineWidth: 0.7)
+                .stroke(Color.white.opacity(0.85), lineWidth: 1)
         }
+        .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
         .accessibilityIdentifier("ChildDiaryHeaderCard")
     }
 
@@ -104,8 +105,8 @@ struct CollapsingChildHeaderView: View {
             .font(.system(size: 10, weight: .semibold))
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(Color(hex: "#EEEDFE"), in: Capsule())
-            .foregroundStyle(Color(hex: "#534AB7"))
+            .background(Color(hex: "#E4DEFF"), in: Capsule())
+            .foregroundStyle(Color(hex: "#6B46FF"))
     }
 
     private var preferredNameText: String {
@@ -115,9 +116,12 @@ struct CollapsingChildHeaderView: View {
     private var avatarView: some View {
         Text(initialsText)
             .font(.system(size: 17, weight: .bold))
-            .foregroundStyle(Color(hex: "#534AB7"))
+            .foregroundStyle(Color(hex: "#8B6EFF"))
             .frame(width: 40, height: 40)
-            .background(Color(hex: "#EEEDFE"), in: Circle())
+            .background(
+                LinearGradient.ncBrandGradient.opacity(0.18),
+                in: Circle()
+            )
     }
 
     private var attendanceBadge: some View {
@@ -134,6 +138,10 @@ struct CollapsingChildHeaderView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(status.backgroundColor, in: Capsule())
+        .overlay {
+            Capsule()
+                .stroke(status.borderColor, lineWidth: 1)
+        }
     }
 
     @ViewBuilder
@@ -145,17 +153,17 @@ struct CollapsingChildHeaderView: View {
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color(hex: "#5A50C8"), in: Capsule())
+                    .background(LinearGradient.ncBrandGradient, in: Capsule())
             }
             .buttonStyle(.plain)
         } else if attendanceRecord?.checkOutTime == nil {
             Button(action: onTapCheckOut) {
                 Label("Check Out", systemImage: "door.left.hand.open")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color(hex: "#E36AA4"), in: Capsule())
+                    .background(Color(hex: "#00C48C"), in: Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -182,24 +190,27 @@ struct CollapsingChildHeaderView: View {
         if let checkOut = attendanceRecord?.checkOutTime {
             return AttendanceStatus(
                 text: "Checked out \u{00B7} \(checkOut.ncFormattedShortTime())",
-                dotColor: Color(hex: "#8F96B3"),
-                textColor: Color(hex: "#606985"),
-                backgroundColor: Color(hex: "#EEF1FF")
+                dotColor: Color(hex: "#9BA3C8"),
+                textColor: Color(hex: "#9BA3C8"),
+                backgroundColor: Color(hex: "#F2F3FC"),
+                borderColor: Color(hex: "#E0E4FF")
             )
         }
         if let checkIn = attendanceRecord?.checkInTime {
             return AttendanceStatus(
                 text: "Checked in \u{00B7} \(checkIn.ncFormattedShortTime())",
-                dotColor: Color(hex: "#1FCB9B"),
-                textColor: Color(hex: "#108B6A"),
-                backgroundColor: Color(hex: "#E7FBF4")
+                dotColor: Color(hex: "#00C48C"),
+                textColor: Color(hex: "#00C48C"),
+                backgroundColor: Color(hex: "#C6FFE8"),
+                borderColor: Color(hex: "#93FFCF")
             )
         }
         return AttendanceStatus(
             text: "Not yet checked in",
-            dotColor: Color(hex: "#9AA3C0"),
-            textColor: Color(hex: "#69728F"),
-            backgroundColor: Color(hex: "#EEF1FF")
+            dotColor: Color(hex: "#9BA3C8"),
+            textColor: Color(hex: "#9BA3C8"),
+            backgroundColor: Color(hex: "#F2F3FC"),
+            borderColor: Color(hex: "#E0E4FF")
         )
     }
 }
@@ -209,4 +220,5 @@ private struct AttendanceStatus {
     let dotColor: Color
     let textColor: Color
     let backgroundColor: Color
+    let borderColor: Color
 }
