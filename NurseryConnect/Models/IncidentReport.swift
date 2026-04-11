@@ -38,6 +38,14 @@ final class IncidentReport {
     var statusRaw: String
     /// When the parent was notified, if applicable.
     var parentNotifiedAt: Date?
+    /// When the manager countersigned this incident.
+    var countersignedAt: Date?
+    /// Name of manager/countersigner.
+    var countersignerName: String?
+    /// When parent/guardian acknowledged receipt.
+    var acknowledgedAt: Date?
+    /// Stored flag for operational queries.
+    var isOftedEscalationRequired: Bool
     /// Tap markers drawn on the body map.
     @Relationship(deleteRule: .cascade, inverse: \BodyMapMarker.incidentReport)
     var markers: [BodyMapMarker]
@@ -70,6 +78,10 @@ final class IncidentReport {
         witnesses: [String],
         statusRaw: String,
         parentNotifiedAt: Date? = nil,
+        countersignedAt: Date? = nil,
+        countersignerName: String? = nil,
+        acknowledgedAt: Date? = nil,
+        isOftedEscalationRequired: Bool = false,
         markers: [BodyMapMarker] = []
     ) {
         self.id = id
@@ -84,6 +96,10 @@ final class IncidentReport {
         self.witnesses = witnesses
         self.statusRaw = statusRaw
         self.parentNotifiedAt = parentNotifiedAt
+        self.countersignedAt = countersignedAt
+        self.countersignerName = countersignerName
+        self.acknowledgedAt = acknowledgedAt
+        self.isOftedEscalationRequired = isOftedEscalationRequired
         self.markers = markers
     }
 }
