@@ -91,7 +91,7 @@ struct CollapsingChildHeaderView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
-        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(Color.white.opacity(0.85), lineWidth: 1)
@@ -163,7 +163,7 @@ struct CollapsingChildHeaderView: View {
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color(hex: "#00C48C"), in: Capsule())
+                    .background(Color(hex: "#FF8880"), in: Capsule())
             }
             .buttonStyle(.plain)
         }
