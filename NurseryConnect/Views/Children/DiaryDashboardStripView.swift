@@ -2,7 +2,7 @@
 //  DiaryDashboardStripView.swift
 //  NurseryConnect
 //
-//  Purpose: Horizontal diary metric strip with glass summary cards.
+//  Purpose: Dashboard summary cards for today's diary entries.
 //  Created by Thihansi Gunawardena on 2026-04-09.
 //
 
@@ -10,151 +10,147 @@ import SwiftUI
 
 // MARK: - DiaryDashboardStripView
 
-/// Horizontal strip of today's diary summary metrics.
+/// Grid summary of today's diary metrics.
 struct DiaryDashboardStripView: View {
     /// Source entries for metrics.
     let entries: [DiaryEntry]
     /// Child profile (reserved for future personalization).
     let child: Child
 
-    /// Main strip body.
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 12) {
-                MoodSummaryCard(entries: entries)
-                MealConsumptionCard(entries: entries)
-                ActivityCountCard(entries: entries)
-                LastNappyCard(entries: entries)
-                SleepCard(entries: entries)
+        LazyVGrid(columns: columns, spacing: 10) {
+            moodCard
+            sleepCard
+            lastMealCard
+            activitiesCard
+        }
+        .padding(.horizontal, LayoutConstants.horizontalPadding)
+    }
+
+    private var columns: [GridItem] {
+        [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    }
+
+    private var sortedEntries: [DiaryEntry] {
+        entries.sorted { $0.timestamp > $1.timestamp }
+    }
+
+    private var moodCard: some View {
+        let latestWellbeing = sortedEntries.first { $0.entryType == .wellbeing }
+        let moodTitle = latestWellbeing?.moodRating?.displayTitle ?? "Not logged"
+        let sublabel: String = {
+            if let timestamp = latestWellbeing?.timestamp {
+                return "Last check \u{00B7} \(timestamp.ncFormattedShortTime())"
             }
-            .padding(.horizontal, 16)
-        }
+            return "No entries today"
+        }()
+        return DashboardSummaryCard(
+            icon: "face.smiling",
+            iconBackground: Color(hex: "#F8EDF8"),
+            iconForeground: Color(hex: "#A355BF"),
+            label: "MOOD",
+            value: moodTitle,
+            sublabel: sublabel
+        )
     }
-}
 
-// MARK: - Dashboard Cards
-
-/// Mood ring card.
-private struct MoodSummaryCard: View {
-    let entries: [DiaryEntry]
-    private var mood: MoodRating? { entries.sorted { $0.timestamp > $1.timestamp }.first { $0.moodRating != nil }?.moodRating }
-    var body: some View { DashboardCard(title: "Mood Today") { MoodRingView(mood: mood) } }
-}
-
-/// Meal card with vertical consumption bar.
-private struct MealConsumptionCard: View {
-    let entries: [DiaryEntry]
-    private var mealEntry: DiaryEntry? { entries.sorted { $0.timestamp > $1.timestamp }.first { $0.entryType == .meal } }
-    private var fraction: CGFloat {
-        guard let consumption = mealEntry?.mealConsumption else { return 0 }
-        switch consumption {
-        case .all: return 1.0
-        case .most: return 0.8
-        case .half: return 0.5
-        case .little: return 0.3
-        case .none, .refused: return 0.0
-        }
-    }
-    private var caption: String {
-        let meal = mealEntry?.mealSlot?.displayTitle ?? "No meal"
-        if let fluids = mealEntry?.fluidIntakeMl { return "\(meal) · \(fluids)ml" }
-        return meal
-    }
-    var body: some View { DashboardCard(title: caption) { VerticalFractionBar(fraction: fraction) } }
-}
-
-/// Activity count card.
-private struct ActivityCountCard: View {
-    let entries: [DiaryEntry]
-    private var count: Int { entries.filter { $0.entryType == .activity }.count }
-    var body: some View {
-        DashboardCard(title: "Activities") {
-            VStack(spacing: 2) {
-                Text("\(count)").font(.title.bold())
-                Image(systemName: "figure.run").foregroundStyle(.secondary)
+    private var sleepCard: some View {
+        let sleepEntries = sortedEntries.filter { $0.entryType == .sleep }
+        let totalMinutes = sleepEntries.reduce(0) { partial, entry in
+            guard let start = entry.sleepStart, let end = entry.sleepEnd, end > start else {
+                return partial
             }
+            return partial + Int(end.timeIntervalSince(start) / 60)
         }
+        let value = totalMinutes > 0 ? "\(totalMinutes / 60)h \(totalMinutes % 60)m" : "\u{2014}"
+        let naps = sleepEntries.count
+        let sublabel = naps > 0 ? "\(naps) nap\(naps == 1 ? "" : "s") logged" : "No naps today"
+        return DashboardSummaryCard(
+            icon: "moon.zzz",
+            iconBackground: Color(hex: "#E8F8F4"),
+            iconForeground: Color(hex: "#2B9B86"),
+            label: "SLEEP TODAY",
+            value: value,
+            sublabel: sublabel
+        )
     }
-}
 
-/// Last nappy recency card.
-private struct LastNappyCard: View {
-    let entries: [DiaryEntry]
-    private var latest: DiaryEntry? { entries.sorted { $0.timestamp > $1.timestamp }.first { $0.entryType == .nappy } }
-    var body: some View {
-        DashboardCard(title: "Last Nappy") {
-            VStack(spacing: 4) {
-                Image(systemName: "clock").foregroundStyle(.secondary)
-                Text(latest?.timestamp.timeAgoShort() ?? "None logged").font(.caption.weight(.semibold))
+    private var lastMealCard: some View {
+        let mealEntry = sortedEntries.first { $0.entryType == .meal }
+        let value = mealEntry?.mealSlot?.displayTitle ?? "Not logged"
+        let sublabel: String = {
+            guard let mealEntry else { return "No meals today" }
+            let drinkText = mealEntry.drinkType?.displayTitle ?? "Drink"
+            let fluidText = mealEntry.fluidIntakeMl.map { "\($0)ml" } ?? "\u{2014}"
+            if let consumption = mealEntry.mealConsumption {
+                return "\(consumption.displayTitle) eaten \u{00B7} \(drinkText) \u{00B7} \(fluidText)"
             }
-        }
+            return "\(drinkText) \u{00B7} \(fluidText)"
+        }()
+        return DashboardSummaryCard(
+            icon: "fork.knife",
+            iconBackground: Color(hex: "#FFF2DD"),
+            iconForeground: Color(hex: "#B57A22"),
+            label: "LAST MEAL",
+            value: value,
+            sublabel: sublabel
+        )
+    }
+
+    private var activitiesCard: some View {
+        let activityEntries = sortedEntries.filter { $0.entryType == .activity }
+        let count = activityEntries.count
+        let value = count > 0 ? "\(count) logged" : "None today"
+        let sublabel = activityEntries.first?.eyfsArea?.displayTitle ?? "No activities today"
+        return DashboardSummaryCard(
+            icon: "figure.play",
+            iconBackground: Color(hex: "#EAF0FF"),
+            iconForeground: Color(hex: "#4D63C8"),
+            label: "ACTIVITIES",
+            value: value,
+            sublabel: sublabel
+        )
     }
 }
 
-/// Sleep duration summary card.
-private struct SleepCard: View {
-    let entries: [DiaryEntry]
-    private var totalMinutes: Int { entries.filter { $0.entryType == .sleep }.reduce(0) { $0 + max(0, Int(($1.sleepEnd ?? $1.timestamp).timeIntervalSince($1.sleepStart ?? $1.timestamp) / 60)) } }
-    private var fraction: Double { min(Double(totalMinutes) / 120.0, 1.0) }
-    private var label: String { "Sleep · \(totalMinutes / 60)h \(totalMinutes % 60)m" }
-    var body: some View { DashboardCard(title: label) { SleepArcView(fraction: fraction) } }
-}
+private struct DashboardSummaryCard: View {
+    let icon: String
+    let iconBackground: Color
+    let iconForeground: Color
+    let label: String
+    let value: String
+    let sublabel: String
 
-// MARK: - Card Building Blocks
-
-/// Shared glass card wrapper.
-private struct DashboardCard<Content: View>: View {
-    let title: String
-    @ViewBuilder let content: () -> Content
     var body: some View {
-        VStack(spacing: 8) {
-            content().frame(height: 50)
-            Text(title).font(.caption).lineLimit(2).multilineTextAlignment(.center)
-        }
-        .padding(10)
-        .frame(width: 120, height: 90)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.6), lineWidth: 1) }
-    }
-}
-
-/// Mood ring content.
-private struct MoodRingView: View {
-    let mood: MoodRating?
-    var body: some View {
-        ZStack {
-            Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 6)
-            Circle().trim(from: 0, to: mood?.ringFraction ?? 0).stroke(Color.primaryTeal, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
-            Group {
-                if let mood {
-                    Image(systemName: mood.sfSymbolName)
-                        .font(.title3)
-                        .foregroundStyle(Color.primaryTeal)
-                } else {
-                    Text("—")
-                        .font(.title3)
-                        .foregroundStyle(Color.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(iconBackground)
+                .frame(width: 28, height: 28)
+                .overlay {
+                    Image(systemName: icon)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(iconForeground)
                 }
-            }
-        }.padding(4)
-    }
-}
-
-/// Fraction bar content.
-private struct VerticalFractionBar: View {
-    let fraction: CGFloat
-    var body: some View {
-        RoundedRectangle(cornerRadius: 8)
-            .fill(Color.secondary.opacity(0.15))
-            .frame(width: 26, height: 50)
-            .overlay(alignment: .bottom) { RoundedRectangle(cornerRadius: 8).fill(Color.primaryTeal).frame(width: 26, height: max(0, 50 * fraction)) }
-    }
-}
-
-/// Sleep arc content.
-private struct SleepArcView: View {
-    let fraction: Double
-    var body: some View {
-        Circle().trim(from: 0, to: fraction).stroke(Color.blue, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90)).padding(8)
+            Text(label)
+                .font(.system(size: 10, weight: .semibold))
+                .tracking(1.0)
+                .foregroundStyle(Color.secondary)
+            Text(value)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+            Text(sublabel)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Color.secondary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Color(hex: "#FCFBFF"), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color(hex: "#DDD9FA"), lineWidth: 0.7)
+        }
     }
 }
