@@ -88,13 +88,15 @@ final class IncidentViewModel: ObservableObject {
         switch listFilter {
         case .all:
             return incidents
+        case .overdue:
+            return incidents.filter { $0.isParentNotificationOverdue }
         case .awaitingReview:
             return incidents.filter {
                 $0.incidentStatus == .submittedForReview ||
                     $0.incidentStatus == .countersigned ||
                     $0.incidentStatus == .parentNotified
             }
-        case .acknowledged:
+        case .resolved:
             return incidents.filter { $0.incidentStatus == .acknowledged }
         }
     }

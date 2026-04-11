@@ -14,10 +14,12 @@ import SwiftUI
 /// Root application type configuring persistence and the main tab interface.
 @main
 struct NurseryConnectApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     /// Shared SwiftData container for all persisted entities.
     private let modelContainer: ModelContainer
     /// Indicates disk-backed persistence failed and fallback is active.
     private let isUsingInMemoryFallback: Bool
+    @State private var showSplash = true
 
     /// Creates the app, building an in-memory or on-disk container.
     init() {
@@ -48,15 +50,29 @@ struct NurseryConnectApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootTabView()
-                .modelContainer(modelContainer)
-                .task {
-                    guard !isUsingInMemoryFallback else {
-                        return
+            ZStack {
+                RootTabView()
+                    .task {
+                        guard !isUsingInMemoryFallback else {
+                            return
+                        }
+                        let context = ModelContext(modelContainer)
+                        await SeedDataService.seedIfNeeded(modelContext: context)
                     }
-                    let context = ModelContext(modelContainer)
-                    await SeedDataService.seedIfNeeded(modelContext: context)
+
+                if showSplash {
+                    SplashView {
+                        showSplash = false
+                    }
+                    .transition(.opacity)
+                    .zIndex(1)
                 }
+            }
+            .modelContainer(modelContainer)
+            .onChange(of: scenePhase) { _, newPhase in
+                guard newPhase == .active else { return }
+                showSplash = true
+            }
         }
     }
 }

@@ -45,7 +45,9 @@ final class IncidentReport {
     /// When parent/guardian acknowledged receipt.
     var acknowledgedAt: Date?
     /// Stored flag for operational queries.
-    var isOfstedEscalationRequired: Bool
+    // Keep legacy persisted property name for SwiftData compatibility.
+    // Renaming this breaks lightweight migration and can trigger in-memory fallback.
+    var isOftedEscalationRequired: Bool
     /// Tap markers drawn on the body map.
     @Relationship(deleteRule: .cascade, inverse: \BodyMapMarker.incidentReport)
     var markers: [BodyMapMarker]
@@ -99,7 +101,7 @@ final class IncidentReport {
         self.countersignedAt = countersignedAt
         self.countersignerName = countersignerName
         self.acknowledgedAt = acknowledgedAt
-        self.isOfstedEscalationRequired = isOfstedEscalationRequired
+        self.isOftedEscalationRequired = isOfstedEscalationRequired
         self.markers = markers
     }
 }

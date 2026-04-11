@@ -2,10 +2,13 @@
 //  IncidentStatisticsStripView.swift
 //  NurseryConnect
 //
+//  Purpose: Premium glassy stat cards using the app's pastel design-token palette.
 //  Created by Thihansi Gunawardena on 2026-04-11.
 //
 
 import SwiftUI
+
+// MARK: - IncidentStatisticsStripView
 
 struct IncidentStatisticsStripView: View {
     let total: Int
@@ -19,61 +22,128 @@ struct IncidentStatisticsStripView: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                StatChip(title: "Total", icon: "list.bullet", count: total, tone: .neutral, action: onTapTotal)
-                StatChip(title: "Overdue", icon: "exclamationmark.triangle.fill", count: overdue, tone: .danger, action: onTapOverdue)
-                StatChip(title: "Awaiting", icon: "clock.fill", count: awaitingReview, tone: .neutral, action: onTapAwaitingReview)
-                StatChip(title: "Resolved", icon: "checkmark.circle.fill", count: resolved, tone: .neutral, action: onTapResolved)
+            HStack(spacing: 12) {
+                // Total — soft slate/lavender
+                GlassStatCard(
+                    icon: "list.bullet.clipboard",
+                    count: total,
+                    label: "Total",
+                    gradientColors: [Color.ncTextTertiary, Color.ncDiaryAccent],
+                    action: onTapTotal
+                )
+                // Overdue — soft coral (ncIncidentsAccent)
+                GlassStatCard(
+                    icon: "exclamationmark.octagon.fill",
+                    count: overdue,
+                    label: "Overdue",
+                    gradientColors: [Color.ncIncidentsAccent, Color.ncIncidentsAccent.opacity(0.6)],
+                    action: onTapOverdue
+                )
+                // Awaiting — soft lavender (ncPrimary)
+                GlassStatCard(
+                    icon: "clock.badge.exclamationmark.fill",
+                    count: awaitingReview,
+                    label: "Awaiting",
+                    gradientColors: [Color.ncPrimary, Color.ncDiaryAccent],
+                    action: onTapAwaitingReview
+                )
+                // Resolved — soft mint/green
+                GlassStatCard(
+                    icon: "checkmark.seal.fill",
+                    count: resolved,
+                    label: "Resolved",
+                    gradientColors: [Color.ncStatusSuccess, Color.ncActivitiesAccent.opacity(0.8)],
+                    action: onTapResolved
+                )
             }
+            .padding(.vertical, 2)
         }
     }
 }
 
-private struct StatChip: View {
-    enum Tone { case neutral, danger }
+// MARK: - GlassStatCard
 
-    let title: String
+private struct GlassStatCard: View {
     let icon: String
     let count: Int
-    let tone: Tone
+    let label: String
+    let gradientColors: [Color]
     let action: () -> Void
+
+    @State private var pressed = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
+            VStack(alignment: .leading, spacing: 10) {
+                // Icon badge
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: gradientColors,
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 36, height: 36)
+                        .shadow(
+                            color: gradientColors.first?.opacity(0.30) ?? .clear,
+                            radius: 6, x: 0, y: 3
+                        )
+
+                    Image(systemName: icon)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+
+                // Count
                 Text("\(count)")
-                    .font(.system(.subheadline, design: .rounded, weight: .bold))
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.ncTextPrimary)
                     .contentTransition(.numericText())
-                Text(title)
-                    .font(.system(.caption, design: .default, weight: .medium))
-                    .foregroundStyle(.secondary)
+
+                // Label
+                Text(label.uppercased())
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .kerning(0.8)
+                    .foregroundStyle(Color.ncTextSecondary)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(backgroundColor, in: Capsule())
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
+            .frame(width: 100, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.ncSurfacePrimary.opacity(0.88))
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    )
+            }
             .overlay {
-                Capsule().stroke(borderColor, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.90), gradientColors.first?.opacity(0.18) ?? .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
             }
-            .foregroundStyle(foregroundColor)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(title) \(count)")
+            .shadow(color: gradientColors.first?.opacity(0.10) ?? .clear, radius: 10, x: 0, y: 4)
+            .shadow(color: Color.black.opacity(0.04), radius: 4, x: 0, y: 2)
+            .scaleEffect(pressed ? 0.96 : 1.0)
         }
         .buttonStyle(.plain)
-    }
-
-    private var foregroundColor: Color {
-        tone == .danger ? .alertRed : .textPrimary
-    }
-
-    private var backgroundColor: Color {
-        tone == .danger ? Color.alertRed.opacity(0.08) : Color.gray.opacity(0.08)
-    }
-
-    private var borderColor: Color {
-        tone == .danger ? Color.alertRed.opacity(0.28) : Color.gray.opacity(0.25)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(label) \(count)")
+        ._onButtonGesture(
+            pressing: { isPressing in
+                withAnimation(.spring(response: 0.2, dampingFraction: 0.7)) {
+                    pressed = isPressing
+                }
+            },
+            perform: {}
+        )
     }
 }

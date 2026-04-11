@@ -105,14 +105,48 @@ struct NewIncidentReportView: View {
             Spacer()
 
             if incidentViewModel.wizardStep < totalSteps - 1 {
-                NCButton(title: "Next", icon: "arrow.right", variant: .ncPrimary, isDisabled: !incidentViewModel.canAdvanceFromCurrentStep()) {
+                Button {
                     UISelectionFeedbackGenerator().selectionChanged()
                     incidentViewModel.advanceStep(totalSteps: totalSteps)
                 }
+                label: {
+                    HStack(spacing: Spacing.sm) {
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 14, weight: .semibold))
+                        Text("Next")
+                            .font(.ncSubheadline)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 48)
+                    .padding(.horizontal, Spacing.lg)
+                    .foregroundStyle(.white)
+                    .background(
+                        LinearGradient(
+                            colors: nextEnabled
+                                ? [Color(hex: "#7B68EE"), Color(hex: "#5A4FCF")]
+                                : [Color(hex: "#B8B0F7"), Color(hex: "#A9A2F0")],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
+                            .stroke(Color.white.opacity(nextEnabled ? 0.28 : 0.18), lineWidth: 1)
+                    }
+                    .shadow(color: Color(hex: "#7B68EE").opacity(nextEnabled ? 0.32 : 0.12), radius: 10, x: 0, y: 4)
+                }
+                .buttonStyle(.plain)
+                .disabled(!nextEnabled)
+                .opacity(nextEnabled ? 1 : 0.9)
                 .frame(maxWidth: 180)
                 .accessibilityIdentifier("IncidentWizardNext")
             }
         }
+    }
+
+    private var nextEnabled: Bool {
+        incidentViewModel.canAdvanceFromCurrentStep()
     }
 
     private var childNameLabel: String {

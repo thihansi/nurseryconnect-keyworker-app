@@ -14,7 +14,8 @@ import Foundation
 enum IncidentListFilter: String, CaseIterable, Identifiable {
     case all
     case awaitingReview
-    case acknowledged
+    case overdue
+    case resolved
 
     /// Conforms to `Identifiable` for pickers.
     var id: String { rawValue }
@@ -24,7 +25,8 @@ enum IncidentListFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: return "All"
         case .awaitingReview: return "Awaiting Review"
-        case .acknowledged: return "Acknowledged"
+        case .overdue: return "Overdue"
+        case .resolved: return "Resolved"
         }
     }
 }

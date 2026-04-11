@@ -18,6 +18,13 @@ enum IncidentSeverity: String {
 }
 
 extension IncidentReport {
+    /// Canonical spelling for use in app logic.
+    /// Backed by legacy persisted property for schema compatibility.
+    var isOfstedEscalationRequired: Bool {
+        get { isOftedEscalationRequired }
+        set { isOftedEscalationRequired = newValue }
+    }
+
     /// Parsed incident category.
     var incidentCategory: IncidentCategory? {
         IncidentCategory(rawValue: incidentCategoryRaw)

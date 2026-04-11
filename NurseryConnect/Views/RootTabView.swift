@@ -170,10 +170,19 @@ private struct FloatingTabBar: View {
         } label: {
             VStack(spacing: 4) {
                 ZStack(alignment: .topTrailing) {
+                    // Active icon glow
+                    if isActive {
+                        Image(systemName: tab.icon)
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(activeColor)
+                            .blur(radius: 6)
+                            .opacity(0.55)
+                    }
+
                     Image(systemName: tab.icon)
                         .font(.system(size: 20, weight: isActive ? .semibold : .medium))
                         .foregroundStyle(isActive ? activeColor : inactiveColor)
-                        .scaleEffect(isActive ? 1.04 : 1.0)
+                        .scaleEffect(isActive ? 1.06 : 1.0)
                         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isActive)
 
                     // Incident badge dot
