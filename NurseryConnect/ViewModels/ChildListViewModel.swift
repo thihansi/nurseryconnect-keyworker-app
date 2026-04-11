@@ -180,25 +180,31 @@ final class ChildListViewModel: ObservableObject {
             predicate: predicate,
             sortBy: [SortDescriptor(\DiaryEntry.timestamp, order: .reverse)]
         )
+        let attendancePredicate = #Predicate<AttendanceRecord> { record in
+            record.date >= start && record.date < end
+        }
+        let attendanceDescriptor = FetchDescriptor<AttendanceRecord>(
+            predicate: attendancePredicate,
+            sortBy: [SortDescriptor(\AttendanceRecord.date, order: .reverse)]
+        )
             do {
                 let entries = try modelContext.fetch(descriptor)
+                let attendanceRecords = try modelContext.fetch(attendanceDescriptor)
                 var latestPerChild: [UUID: DiaryEntry] = [:]
                 var countPerChild: [UUID: Int] = [:]
-                var latestAttendanceTimestamp: [UUID: Date] = [:]
                 var attendanceState: [UUID: Bool] = [:]
                 var activityBuckets: [UUID: [ActivityType: ActivityAggregate]] = [:]
+
+                for record in attendanceRecords {
+                    // Present only when checked in and not yet checked out.
+                    let isCheckedIn = (record.checkInTime != nil) && (record.checkOutTime == nil)
+                    attendanceState[record.childId] = isCheckedIn
+                }
 
                 for entry in entries {
                     countPerChild[entry.childId, default: 0] += 1
                     if latestPerChild[entry.childId] == nil {
                         latestPerChild[entry.childId] = entry
-                    }
-                    if let type = entry.entryType, type == .arrival || type == .departure {
-                        let previousTimestamp = latestAttendanceTimestamp[entry.childId]
-                        if previousTimestamp.map({ entry.timestamp > $0 }) ?? true {
-                            latestAttendanceTimestamp[entry.childId] = entry.timestamp
-                            attendanceState[entry.childId] = type == .arrival
-                        }
                     }
                     if let mapped = Self.mapDiaryEntryToActivityType(entry) {
                         var dict = activityBuckets[entry.childId] ?? [:]
@@ -213,7 +219,9 @@ final class ChildListViewModel: ObservableObject {
                 }
 
                 var output: [UUID: ChildDailySummary] = [:]
-                for (childId, count) in countPerChild {
+                let childIds = Set(countPerChild.keys).union(attendanceState.keys)
+                for childId in childIds {
+                    let count = countPerChild[childId] ?? 0
                     output[childId] = ChildDailySummary(
                         entryCount: count,
                         latestEntry: latestPerChild[childId],
