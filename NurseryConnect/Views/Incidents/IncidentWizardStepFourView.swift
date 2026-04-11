@@ -2,7 +2,7 @@
 //  IncidentWizardStepFourView.swift
 //  NurseryConnect
 //
-//  Purpose: Wizard step 4 (review, regulatory notice, submit/draft actions).
+//  Purpose: Wizard step 4 (review, regulatory notice, submit action).
 //  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
@@ -22,8 +22,6 @@ struct IncidentWizardStepFourView: View {
     @State private var showLearnMore = false
 
     let onSubmit: () -> Void
-    let onSaveDraft: () -> Void
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
@@ -70,10 +68,6 @@ struct IncidentWizardStepFourView: View {
                     onSubmit()
                 }
                 .accessibilityIdentifier("IncidentSubmitReview")
-
-                NCButton(title: "Save as Draft", icon: "tray.and.arrow.down", variant: .ncSecondary) {
-                    onSaveDraft()
-                }
             }
             .padding(.horizontal, Spacing.lg)
             .padding(.bottom, Spacing.xl)
@@ -131,8 +125,7 @@ struct IncidentWizardStepFourView: View {
                 witnessSummary: "None recorded",
                 submitIssues: $issues,
                 didAttemptSubmit: $attempted,
-                onSubmit: {},
-                onSaveDraft: {}
+                onSubmit: {}
             )
             .environmentObject(IncidentViewModel())
         }

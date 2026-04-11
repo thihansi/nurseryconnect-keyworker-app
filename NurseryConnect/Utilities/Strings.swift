@@ -24,8 +24,6 @@ enum Strings {
         static let heroGreetingNight = "Hello"
         static let searchPlaceholder = "Search children…"
         static let complianceFooter = "Viewing assigned children only · UK GDPR Data Minimisation"
-        static let unsubmittedIncidentTitle = "Unsubmitted Incident"
-        static let unsubmittedIncidentMessage = "A draft incident report is pending review"
         static let lastUpdatedPrefix = "Last updated"
         static let presentLabel = "present"
         static let updatedJustNow = "Updated just now"
@@ -41,7 +39,6 @@ enum Strings {
 
     // MARK: Accessibility
     enum A11y {
-        static let goToUnsubmittedIncident = "Go to unsubmitted incident report"
         static let photographyConsentNotGiven = "Photography consent not given"
         static let timestampComplianceInfo = "Timestamp compliance information"
     }

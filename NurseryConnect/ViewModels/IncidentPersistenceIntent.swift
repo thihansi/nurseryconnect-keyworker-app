@@ -10,10 +10,8 @@ import Foundation
 
 // MARK: - IncidentPersistenceIntent
 
-/// Whether the wizard should save quietly or escalate for review.
+/// Incident persistence action.
 enum IncidentPersistenceIntent {
-    /// Saves as a draft with minimal required fields.
-    case saveDraft
     /// Submits for manager review with full validation.
     case submitForReview
 }

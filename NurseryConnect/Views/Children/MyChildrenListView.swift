@@ -86,7 +86,6 @@ struct MyChildrenListView: View {
                     heroHeaderCard
                     searchBar
                     filterChips
-                    staleIncidentBanner
                     contentSection
                     complianceFooter
                     absentTodayGhostButton
@@ -118,9 +117,6 @@ struct MyChildrenListView: View {
                 }.value
             }
             .toolbarBackground(.hidden, for: .navigationBar)
-            .onAppear {
-                incidentViewModel.updateStaleDraftBanner()
-            }
             .onChange(of: navigationPath.count) { oldCount, newCount in
                 if newCount < oldCount {
                     childListViewModel.recomputeAggregatesFromStore()
@@ -344,55 +340,6 @@ struct MyChildrenListView: View {
             .padding(.vertical, 4)
             .padding(.horizontal, 4)
             .padding(.trailing, 20)
-        }
-    }
-
-    // MARK: - Stale Incident Banner
-
-    @ViewBuilder
-    private var staleIncidentBanner: some View {
-        if incidentViewModel.showDraftStaleBanner {
-            Button {
-                selectedRootTab = 1
-            } label: {
-                HStack(spacing: 10) {
-                    ZStack {
-                        Circle()
-                            .fill(Color(hex: "#FF8880").opacity(0.16))
-                            .frame(minWidth: 34, minHeight: 34)
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color(hex: "#FF8880"))
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Strings.ChildList.unsubmittedIncidentTitle)
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(Color(hex: "#FF8880"))
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(Strings.ChildList.unsubmittedIncidentMessage)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(Color(hex: "#FF8880").opacity(0.75))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Color(hex: "#FF8880").opacity(0.50))
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color(hex: "#FF8880").opacity(0.07))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(Color(hex: "#FF8880").opacity(0.30), lineWidth: 1)
-                        }
-                }
-                .shadow(color: Color(hex: "#FF8880").opacity(0.14), radius: 12, y: 4)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Strings.A11y.goToUnsubmittedIncident)
         }
     }
 

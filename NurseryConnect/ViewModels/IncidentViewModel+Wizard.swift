@@ -87,34 +87,6 @@ extension IncidentViewModel {
         return success ? [:] : ["submit": "Unable to submit right now. Please try again."]
     }
 
-    /// Hydrates the wizard from an existing draft report.
-    /// - Parameter report: Draft row loaded from SwiftData.
-    func loadDraftForEditing(_ report: IncidentReport) {
-        guard report.incidentStatus == .draft else {
-            return
-        }
-        editingReportId = report.id
-        reportAnchorTime = report.reportedAt
-        selectedChildId = report.childId
-        selectedCategory = report.incidentCategory
-        incidentLocation = report.incidentLocation
-        incidentDescription = report.incidentDescription
-        immediateActionTaken = report.immediateActionTaken
-        witnessNames = report.witnesses.isEmpty ? [""] : report.witnesses
-        markerDrafts = report.markers.enumerated().map { index, marker in
-            let side = marker.bodySide ?? .front
-            return BodyMapMarkerDraft(
-                id: marker.id,
-                xPosition: marker.xPosition,
-                yPosition: marker.yPosition,
-                side: side,
-                note: marker.note,
-                displayIndex: index + 1
-            )
-        }
-        wizardStep = 0
-    }
-
     /// Appends a blank witness row.
     func addWitnessRow() {
         witnessNames.append("")

@@ -18,6 +18,7 @@ struct IncidentWizardStepOneView: View {
     @State private var showComplianceNote = false
     @State private var showChildSheet = false
     @State private var showCategorySheet = false
+    @State private var childSearchText = ""
 
     var body: some View {
         ScrollView {
@@ -54,13 +55,26 @@ struct IncidentWizardStepOneView: View {
                         .foregroundStyle(Color.textSecondary)
                 }
 
-                NCTextFormField(
-                    title: "Location",
-                    icon: "mappin.and.ellipse",
-                    placeholder: "Location (e.g. Garden area)",
-                    text: $incidentViewModel.incidentLocation
-                )
-                    .accessibilityIdentifier("IncidentLocationField")
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Label("Location", systemImage: "mappin.and.ellipse")
+                        .font(.ncCaption)
+                        .foregroundStyle(Color.textSecondary)
+                    TextField("Location (e.g. Garden area)", text: $incidentViewModel.incidentLocation)
+                        .textInputAutocapitalization(.sentences)
+                        .disableAutocorrection(false)
+                        .font(.ncBody)
+                        .padding(.horizontal, Spacing.md)
+                        .padding(.vertical, 12)
+                        .background(Color(.secondarySystemBackground))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
+                                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
+                        .accessibilityIdentifier("IncidentLocationField")
+                }
+                .padding(Spacing.lg)
+                .ncGlassCard()
 
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .center, spacing: Spacing.sm) {
@@ -85,31 +99,57 @@ struct IncidentWizardStepOneView: View {
         }
         .sheet(isPresented: $showChildSheet) {
             NavigationStack {
-                List(childListViewModel.children, id: \.id) { child in
-                    Button {
-                        incidentViewModel.selectedChildId = child.id
-                        showChildSheet = false
-                    } label: {
-                        HStack {
-                            Text(child.preferredName)
-                            Spacer()
-                            if incidentViewModel.selectedChildId == child.id {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(Color.primaryTeal)
+                ScrollView {
+                    VStack(spacing: Spacing.sm) {
+                        ForEach(filteredChildren, id: \.id) { child in
+                            Button {
+                                incidentViewModel.selectedChildId = child.id
+                                showChildSheet = false
+                            } label: {
+                                HStack(spacing: Spacing.md) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(child.preferredName)
+                                            .font(.ncSubheadline)
+                                            .foregroundStyle(Color.textPrimary)
+                                        if child.fullName != child.preferredName {
+                                            Text(child.fullName)
+                                                .font(.ncCaption)
+                                                .foregroundStyle(Color.textSecondary)
+                                        }
+                                    }
+                                    Spacer()
+                                    if incidentViewModel.selectedChildId == child.id {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundStyle(Color.primaryTeal)
+                                    }
+                                }
+                                .padding(Spacing.lg)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color(.systemBackground))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
+                                        .stroke(Color.gray.opacity(0.15), lineWidth: 1)
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                             }
+                            .buttonStyle(.plain)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .padding(.horizontal, Spacing.lg)
+                    .padding(.top, Spacing.md)
+                    .padding(.bottom, Spacing.xl)
                 }
                 .navigationTitle("Select Child")
                 .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $childSearchText, prompt: "Search child")
+                .background(Color(.systemGroupedBackground))
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        NCButton(title: "Close", icon: nil, variant: .ncGhost) { showChildSheet = false }
+                        Button("Close") { showChildSheet = false }
                     }
                 }
             }
-            .presentationDetents([.medium, .large])
+            .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showCategorySheet) {
@@ -134,7 +174,7 @@ struct IncidentWizardStepOneView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        NCButton(title: "Close", icon: nil, variant: .ncGhost) { showCategorySheet = false }
+                        Button("Close") { showCategorySheet = false }
                     }
                 }
             }
@@ -164,6 +204,15 @@ struct IncidentWizardStepOneView: View {
 
     private var selectedCategoryTitle: String {
         bindingCategory.wrappedValue?.displayTitle ?? ""
+    }
+
+    private var filteredChildren: [Child] {
+        let search = childSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !search.isEmpty else { return childListViewModel.children }
+        return childListViewModel.children.filter { child in
+            child.preferredName.localizedCaseInsensitiveContains(search) ||
+                child.fullName.localizedCaseInsensitiveContains(search)
+        }
     }
 }
 

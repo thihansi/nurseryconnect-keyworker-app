@@ -30,7 +30,7 @@ enum LaunchArguments {
 /// Fixed keyworker identity for this offline MVP build.
 enum AppConstants {
     /// Display name for the assumed signed-in practitioner.
-    static let currentKeyworkerName = "Sarah Mitchell"
+    static let currentKeyworkerName = "Sadanaki Gunawardena"
 }
 
 // MARK: - LayoutConstants

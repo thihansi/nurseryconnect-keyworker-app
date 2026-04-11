@@ -20,6 +20,7 @@ struct IncidentDetailView: View {
     @State private var showAcknowledgeConfirmation = false
     @State private var showPDFPreview = false
     @State private var showRiddorInfo = false
+    @State private var actionErrorMessage: String?
 
     var body: some View {
         Group {
@@ -47,13 +48,6 @@ struct IncidentDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 detailHeader(report)
-                if report.incidentStatus == .draft {
-                    NavigationLink {
-                        NewIncidentReportView(resumeReport: report)
-                    } label: {
-                        NCButton(title: "Continue editing draft", icon: "pencil", variant: .ncSecondary) {}
-                    }
-                }
                 if report.incidentStatus == .acknowledged {
                     Text("✓ Acknowledged")
                         .font(.subheadline.weight(.semibold))
@@ -100,23 +94,56 @@ struct IncidentDetailView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("Reported")
-                            .font(.caption.weight(.semibold))
+                            .font(.system(.headline, design: .rounded, weight: .semibold))
                             .foregroundStyle(Color.textSecondary)
                         Spacer()
                         TimestampComplianceInfoButton()
                     }
                     HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: "clock.fill")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(Color.primaryTeal)
-                            .frame(width: LayoutConstants.minimumTapTarget, height: LayoutConstants.minimumTapTarget)
-                            .accessibilityHidden(true)
+                        ZStack {
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color(hex: "#A898FF").opacity(0.3), Color(hex: "#A898FF").opacity(0.1)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .frame(width: 44, height: 44)
+                            Circle()
+                                .stroke(Color(hex: "#A898FF").opacity(0.48), lineWidth: 1)
+                                .frame(width: 44, height: 44)
+                            Image(systemName: "clock.fill")
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundStyle(Color(hex: "#8E86FF"))
+                        }
+                        .accessibilityHidden(true)
                         Text(report.reportedAt.ncFormattedDateTime())
-                            .font(.body)
+                            .font(.system(.title3, design: .rounded, weight: .semibold))
                             .foregroundStyle(Color.textPrimary)
                     }
-                    .padding(LayoutConstants.horizontalPadding)
-                    .ncCardStyle()
+                    .padding(Spacing.lg)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.white.opacity(0.36), Color.white.opacity(0.18)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    )
+                    .overlay(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .fill(Color(hex: "#A898FF").opacity(0.42))
+                            .frame(width: 4)
+                            .padding(.vertical, 12)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                            .stroke(Color.white.opacity(0.72), lineWidth: 1)
+                    }
+                    .ncSoftShadow()
                 }
                 InfoCardView(title: "Reporter", content: report.keyworkerName, icon: "person.crop.circle").modifier(Glassify())
                 InfoCardView(title: "Description", content: report.incidentDescription, icon: "text.alignleft").modifier(Glassify())
@@ -138,7 +165,11 @@ struct IncidentDetailView: View {
                             .font(.caption.italic())
                             .foregroundStyle(Color.textSecondary)
                         Button {
-                            _ = incidentViewModel.countersignReport(report: report)
+                            do {
+                                try incidentViewModel.countersignReportOrThrow(report: report)
+                            } catch {
+                                actionErrorMessage = error.localizedDescription
+                            }
                         } label: {
                             Label("Simulate Manager Countersignature", systemImage: "person.badge.checkmark")
                                 .font(.headline.weight(.semibold))
@@ -156,7 +187,11 @@ struct IncidentDetailView: View {
                 }
                 if report.incidentStatus == .countersigned {
                     Button {
-                        _ = incidentViewModel.markParentNotified(report: report)
+                        do {
+                            try incidentViewModel.markParentNotifiedOrThrow(report: report)
+                        } catch {
+                            actionErrorMessage = error.localizedDescription
+                        }
                     } label: {
                         Text("Parent Notified")
                             .font(.headline.weight(.semibold))
@@ -211,12 +246,24 @@ struct IncidentDetailView: View {
             }
             .padding(.horizontal, Spacing.lg)
             .padding(.top, Spacing.sm)
-            .padding(.bottom, 96)
+            .padding(.bottom, Spacing.md)
             .background(.ultraThinMaterial)
+        }
+        .alert("Could not update incident", isPresented: Binding(
+            get: { actionErrorMessage != nil },
+            set: { if !$0 { actionErrorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(actionErrorMessage ?? "Please try again.")
         }
         .confirmationDialog("Mark parent acknowledgement?", isPresented: $showAcknowledgeConfirmation, titleVisibility: .visible) {
             Button("Confirm acknowledgement") {
-                _ = incidentViewModel.acknowledgeReport(report: report)
+                do {
+                    try incidentViewModel.acknowledgeReportOrThrow(report: report)
+                } catch {
+                    actionErrorMessage = error.localizedDescription
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -230,53 +277,119 @@ struct IncidentDetailView: View {
     private func detailHeader(_ report: IncidentReport) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(report.childName)
-                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .font(.system(.title2, design: .default, weight: .bold))
                 .foregroundStyle(Color.textPrimary)
             Text("\(report.keyworkerName) · \(report.reportedAt.ncFormattedDateTime())")
-                .font(.ncCaption)
+                .font(.system(.caption, design: .default, weight: .regular))
                 .foregroundStyle(Color.textSecondary)
             if let status = report.incidentStatus {
-                HStack(spacing: Spacing.sm) {
-                    Image(systemName: "checkmark.seal.fill")
-                    Text(status.displayTitle)
-                        .font(.ncSubheadline)
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, Spacing.md)
-                .frame(height: 36)
-                .background(StatusBadgeView(status: status))
-                .clipShape(Capsule())
+                statusChip(for: status)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.lg)
-        .padding(.vertical, Spacing.lg)
-        .ncGlassCard(radius: 0)
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Color(.systemBackground))
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .stroke(Color.gray.opacity(0.15), lineWidth: 1)
+        }
+        .ncSoftShadow()
+    }
+
+    private func statusChip(for status: IncidentStatus) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: statusIcon(for: status))
+                .font(.system(size: 12, weight: .bold))
+            Text(status.displayTitle)
+                .font(.system(.caption, design: .default, weight: .semibold))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(statusColor(for: status), in: Capsule())
+    }
+
+    private func statusColor(for status: IncidentStatus) -> Color {
+        if resolvedReport?.isParentNotificationOverdue == true {
+            return .alertRed
+        }
+        switch status {
+        case .submittedForReview:
+            return .blue
+        case .countersigned:
+            return .blue
+        case .parentNotified:
+            return .blue
+        case .acknowledged:
+            return .successGreen
+        }
+    }
+
+    private func statusIcon(for status: IncidentStatus) -> String {
+        switch status {
+        case .submittedForReview:
+            return "paperplane.fill"
+        case .countersigned:
+            return "person.badge.checkmark"
+        case .parentNotified:
+            return "bell.fill"
+        case .acknowledged:
+            return "checkmark.seal.fill"
+        }
     }
 
     private func infoGrid(_ report: IncidentReport) -> some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: Spacing.sm) {
-            gridCell("Child", report.childName)
-            gridCell("Category", report.incidentCategory?.displayTitle ?? "—")
-            gridCell("Location", report.incidentLocation)
-            gridCell("Reporter", report.keyworkerName)
+            gridCell("Child", report.childName, icon: "person.fill", tint: Color(hex: "#A898FF"))
+            gridCell("Category", report.incidentCategory?.displayTitle ?? "—", icon: "shield.lefthalf.filled", tint: Color(hex: "#8E86FF"))
+            gridCell("Location", report.incidentLocation, icon: "mappin.and.ellipse", tint: Color(hex: "#6DD0FF"))
+            gridCell("Reporter", report.keyworkerName, icon: "person.crop.circle.fill", tint: Color(hex: "#FF8AC6"))
         }
         .padding(Spacing.md)
-        .ncGlassCard()
+        .background(
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.34), Color.white.opacity(0.16)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .stroke(Color.white.opacity(0.72), lineWidth: 1)
+        }
+        .ncSoftShadow()
     }
 
-    private func gridCell(_ title: String, _ value: String) -> some View {
+    private func gridCell(_ title: String, _ value: String, icon: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).ncLabelStyle()
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(tint)
+                Text(title).ncLabelStyle(color: tint.opacity(0.85))
+            }
             Text(value)
-                .font(.ncBody)
+                .font(.system(.title3, design: .rounded, weight: .semibold))
                 .foregroundStyle(Color.textPrimary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.9)
         }
-        .padding(Spacing.sm)
+        .padding(Spacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                .fill(Color.white.opacity(0.28))
+        )
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.inner).stroke(Color.textTertiary.opacity(0.15), lineWidth: 1)
+            RoundedRectangle(cornerRadius: Radius.inner, style: .continuous)
+                .stroke(Color.white.opacity(0.5), lineWidth: 1)
         }
+        .shadow(color: tint.opacity(0.08), radius: 8, x: 0, y: 4)
     }
 }
 

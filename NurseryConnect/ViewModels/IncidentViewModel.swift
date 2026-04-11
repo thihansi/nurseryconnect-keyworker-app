@@ -21,8 +21,6 @@ final class IncidentViewModel: ObservableObject {
     @Published private(set) var incidents: [IncidentReport] = []
     /// Active list segmentation.
     @Published var listFilter: IncidentListFilter = .all
-    /// True when a draft is older than the regulatory reminder window.
-    @Published var showDraftStaleBanner = false
 
     // MARK: Wizard
 
@@ -71,10 +69,17 @@ final class IncidentViewModel: ObservableObject {
         )
         do {
             incidents = try modelContext.fetch(descriptor)
+            var didMigrateLegacyDrafts = false
+            for report in incidents where report.statusRaw == "draft" {
+                report.statusRaw = IncidentStatus.submittedForReview.rawValue
+                didMigrateLegacyDrafts = true
+            }
+            if didMigrateLegacyDrafts {
+                try modelContext.save()
+            }
         } catch {
             incidents = []
         }
-        updateStaleDraftBanner()
     }
 
     /// Applies the selected list filter.
@@ -83,12 +88,14 @@ final class IncidentViewModel: ObservableObject {
         switch listFilter {
         case .all:
             return incidents
-        case .draft:
-            return incidents.filter { $0.incidentStatus == .draft }
-        case .submitted:
-            return incidents.filter { $0.incidentStatus == .submittedForReview || $0.incidentStatus == .countersigned }
-        case .parentNotified:
-            return incidents.filter { $0.incidentStatus == .parentNotified || $0.incidentStatus == .acknowledged }
+        case .awaitingReview:
+            return incidents.filter {
+                $0.incidentStatus == .submittedForReview ||
+                    $0.incidentStatus == .countersigned ||
+                    $0.incidentStatus == .parentNotified
+            }
+        case .acknowledged:
+            return incidents.filter { $0.incidentStatus == .acknowledged }
         }
     }
 
@@ -96,28 +103,12 @@ final class IncidentViewModel: ObservableObject {
         incidents.filter { $0.isParentNotificationOverdue }.count
     }
 
-    /// Counts draft incidents for the tab badge.
-    /// - Returns: Draft-only count.
-    func draftBadgeCount() -> Int {
-        incidents.filter { $0.incidentStatus == .draft }.count
-    }
-
-    /// Detects drafts older than one hour for the regulatory banner.
-    /// - Returns: True when at least one stale draft exists.
-    func draftExceedsOneHour(now: Date = Date()) -> Bool {
-        let windowSeconds = LayoutConstants.draftIncidentStaleHours * 60 * 60
-        let threshold = now.addingTimeInterval(-windowSeconds)
-        return incidents.contains { report in
-            guard report.incidentStatus == .draft else {
-                return false
-            }
-            return report.reportedAt < threshold
-        }
-    }
-
-    /// Refreshes the banner flag from persisted incidents.
-    func updateStaleDraftBanner() {
-        showDraftStaleBanner = draftExceedsOneHour()
+    /// Counts incidents pending completion for the tab badge.
+    func pendingBadgeCount() -> Int {
+        incidents.filter { report in
+            guard let status = report.incidentStatus else { return false }
+            return status == .submittedForReview || status == .countersigned || status == .parentNotified
+        }.count
     }
     // Wizard, persistence, and export helpers live in `IncidentViewModel+Wizard` and `IncidentViewModel+Persistence`.
 }

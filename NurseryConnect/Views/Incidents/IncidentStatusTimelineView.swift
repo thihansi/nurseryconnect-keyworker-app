@@ -18,21 +18,48 @@ struct IncidentStatusTimelineView: View {
     let countersignedAt: Date?
     let parentNotifiedAt: Date?
     let acknowledgedAt: Date?
-    @State private var pulse = false
+    @State private var animateCurrent = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            Text("Status timeline")
-                .font(.ncSubheadline)
-            IncidentStatusStepRow(title: "Draft", symbol: "pencil", state: state(for: .draft), timestamp: submittedAt, showConnector: true)
-            IncidentStatusStepRow(title: "Submitted", symbol: "paperplane.fill", state: state(for: .submittedForReview), timestamp: submittedAt, showConnector: true)
-            IncidentStatusStepRow(title: "Countersigned", symbol: "person.badge.checkmark", state: state(for: .countersigned), timestamp: countersignedAt, showConnector: true)
-            IncidentStatusStepRow(title: "Parent notified", symbol: "bell.fill", state: state(for: .parentNotified), timestamp: parentNotifiedAt, showConnector: true)
-            IncidentStatusStepRow(title: "Acknowledged", symbol: "checkmark.seal.fill", state: state(for: .acknowledged), timestamp: acknowledgedAt, showConnector: false)
+        VStack(alignment: .leading, spacing: Spacing.lg) {
+            HStack {
+                Text("Status timeline")
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .foregroundStyle(Color.textPrimary)
+                Spacer()
+                Label("Live workflow", systemImage: "sparkles")
+                    .font(.system(.caption, design: .rounded, weight: .semibold))
+                    .padding(.horizontal, Spacing.sm)
+                    .padding(.vertical, 6)
+                    .background(Color.primaryTeal.opacity(0.12), in: Capsule())
+                    .foregroundStyle(Color.primaryTeal)
+            }
+
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                ForEach(Array(statusSteps.enumerated()), id: \.offset) { index, step in
+                    IncidentStatusStepRow(
+                        title: step.title,
+                        symbol: step.symbol,
+                        state: state(for: step.status),
+                        timestamp: step.timestamp,
+                        showConnector: index < statusSteps.count - 1,
+                        isAnimatedCurrent: state(for: step.status) == .current && animateCurrent
+                    )
+                }
+            }
+            .padding(Spacing.md)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
+                    .fill(Color.white.opacity(0.28))
+            )
         }
-        .padding()
+        .padding(Spacing.lg)
         .ncGlassCard()
-        .onAppear { pulse = true }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+                animateCurrent = true
+            }
+        }
     }
 
     /// Maps statuses to a stable ordering for display completeness.
@@ -41,16 +68,14 @@ struct IncidentStatusTimelineView: View {
             return 0
         }
         switch status {
-        case .draft:
-            return 1
         case .submittedForReview:
-            return 2
+            return 1
         case .countersigned:
-            return 3
+            return 2
         case .parentNotified:
-            return 4
+            return 3
         case .acknowledged:
-            return 5
+            return 4
         }
     }
 
@@ -60,6 +85,15 @@ struct IncidentStatusTimelineView: View {
         if current > targetRank { return .completed }
         if current == targetRank { return .current }
         return .pending
+    }
+
+    private var statusSteps: [(title: String, symbol: String, status: IncidentStatus, timestamp: Date?)] {
+        [
+            ("Submitted", "paperplane.fill", .submittedForReview, submittedAt),
+            ("Countersigned", "person.badge.checkmark", .countersigned, countersignedAt),
+            ("Parent notified", "bell.fill", .parentNotified, parentNotifiedAt),
+            ("Acknowledged", "checkmark.seal.fill", .acknowledged, acknowledgedAt)
+        ]
     }
 }
 
@@ -71,6 +105,7 @@ private struct IncidentStatusStepRow: View {
     let state: IncidentStatusNodeState
     let timestamp: Date?
     let showConnector: Bool
+    let isAnimatedCurrent: Bool
 
     var body: some View {
         HStack(alignment: .top, spacing: Spacing.md) {
@@ -78,53 +113,87 @@ private struct IncidentStatusStepRow: View {
                 ZStack {
                     Circle()
                         .fill(fillColor)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 34, height: 34)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(borderColor, lineWidth: state == .current ? 2 : 0)
+                        }
+                        .shadow(color: glowColor, radius: state == .current ? 10 : 0, x: 0, y: 0)
+                        .scaleEffect(state == .current && isAnimatedCurrent ? 1.06 : 1.0)
                     Image(systemName: symbol)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(iconColor)
                 }
                 if showConnector {
                     connector
-                        .frame(width: 2, height: 26)
+                        .frame(width: 3, height: 36)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+                HStack(spacing: Spacing.sm) {
                     Text(title)
                         .font(state == .current ? .ncSubheadline : .ncBody)
                         .foregroundStyle(Color.textPrimary)
+
+                    if state == .current {
+                        Text("Current")
+                            .font(.system(.caption2, design: .rounded, weight: .semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(Color.primaryTeal.opacity(0.14), in: Capsule())
+                            .foregroundStyle(Color.primaryTeal)
+                    }
                 }
                 if let timestamp {
                     Text(timestamp.ncFormattedDateTime())
                         .font(.ncCaption)
-                        .foregroundStyle(Color.textTertiary)
+                        .foregroundStyle(state == .current ? Color.textSecondary : Color.textTertiary)
                 }
             }
+            Spacer(minLength: 0)
         }
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder
     private var connector: some View {
         if state == .pending {
             Rectangle()
-                .fill(Color(.systemGray4))
+                .fill(Color.textTertiary.opacity(0.35))
                 .mask {
-                    Rectangle().stroke(style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+                    Rectangle()
+                        .stroke(style: StrokeStyle(lineWidth: 2, dash: [4, 5]))
                 }
         } else {
-            Rectangle().fill(Color.primaryTeal.opacity(0.6))
+            LinearGradient(
+                colors: [Color.primaryTeal.opacity(0.75), Color.primaryTeal.opacity(0.25)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
     }
 
     private var fillColor: Color {
         switch state {
-        case .completed, .current: return .primaryTeal
-        case .pending: return Color(.systemGray4)
+        case .completed:
+            return .primaryTeal
+        case .current:
+            return Color(hex: "#8E86FF")
+        case .pending:
+            return Color(.systemGray5)
         }
     }
 
     private var iconColor: Color {
         state == .pending ? .textTertiary : .white
+    }
+
+    private var borderColor: Color {
+        state == .current ? Color.white.opacity(0.9) : .clear
+    }
+
+    private var glowColor: Color {
+        state == .current ? Color.primaryTeal.opacity(0.45) : .clear
     }
 }
 
@@ -137,5 +206,6 @@ private enum IncidentStatusNodeState {
 #Preview {
     IncidentStatusTimelineView(status: .submittedForReview, submittedAt: Date(), countersignedAt: nil, parentNotifiedAt: nil, acknowledgedAt: nil)
         .padding()
+        .background(Color.ncBackgroundCanvas)
 }
 

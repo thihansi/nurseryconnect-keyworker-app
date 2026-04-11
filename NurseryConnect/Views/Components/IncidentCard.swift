@@ -16,74 +16,88 @@ struct IncidentCard: View {
     let report: IncidentReport
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
-                Label(report.childName, systemImage: "person.fill")
-                    .font(.ncSubheadline)
+                Text(report.childName)
+                    .font(.system(.headline, design: .default, weight: .medium))
                     .foregroundStyle(Color.textPrimary)
                     .lineLimit(1)
                 Spacer(minLength: Spacing.sm)
-                if let status = report.incidentStatus {
-                    StatusBadgeView(status: status)
-                }
+                statusBadge
             }
 
             HStack(spacing: Spacing.sm) {
                 Label(report.incidentLocation, systemImage: "mappin")
                 Text("·")
-                Label(timeLineText, systemImage: "clock")
+                Text(timeLineText)
             }
-            .font(.ncCaption)
+            .font(.system(.caption, design: .default, weight: .regular))
             .foregroundStyle(Color.textSecondary)
 
             Text(report.incidentCategory?.displayTitle ?? "Category")
-                .font(.ncBody)
+                .font(.system(.title3, design: .default, weight: .bold))
                 .foregroundStyle(Color.textPrimary)
 
             Divider().opacity(0.4)
 
             HStack {
-                if report.incidentStatus != .parentNotified && report.incidentStatus != .acknowledged {
-                    ComplianceTimerView(
-                        reportedAt: report.reportedAt,
-                        parentNotifiedAt: report.parentNotifiedAt,
-                        acknowledgedAt: report.acknowledgedAt,
-                        compact: true
-                    )
-                } else {
-                    Label("Complete", systemImage: "checkmark.circle.fill")
-                        .font(.ncCaption)
-                        .foregroundStyle(Color.successGreen)
-                }
+                Text(relativeReportedText)
+                    .font(.system(.caption, design: .default, weight: .medium))
+                    .foregroundStyle(Color.textSecondary)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.textTertiary)
             }
         }
-        .padding(Spacing.lg)
+        .padding(16)
         .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-        .ncCardShadow()
         .overlay(alignment: .leading) {
             Rectangle()
-                .fill(severityColor)
+                .fill(statusColor)
                 .frame(width: 4)
-                .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .ncCardShadow()
     }
 
-    private var severityColor: Color {
-        switch report.severity {
-        case .low: return .successGreen
-        case .moderate: return .warningAmber
-        case .high: return .orange
-        case .critical: return .alertRed
-        }
+    private var statusBadge: some View {
+        Text(statusLabel)
+            .font(.system(.caption, design: .default, weight: .semibold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .foregroundStyle(.white)
+            .background(statusColor, in: Capsule())
     }
 
     private var timeLineText: String {
         report.reportedAt.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    private var relativeReportedText: String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        return "Reported \(formatter.localizedString(for: report.reportedAt, relativeTo: Date()))"
+    }
+
+    private var statusLabel: String {
+        if report.isParentNotificationOverdue {
+            return "Overdue"
+        }
+        if report.incidentStatus == .acknowledged {
+            return "Resolved"
+        }
+        return "Submitted"
+    }
+
+    private var statusColor: Color {
+        if report.isParentNotificationOverdue {
+            return .alertRed
+        }
+        if report.incidentStatus == .acknowledged {
+            return .successGreen
+        }
+        return .blue
     }
 }
 

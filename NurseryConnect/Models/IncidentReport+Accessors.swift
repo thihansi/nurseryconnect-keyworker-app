@@ -29,9 +29,10 @@ extension IncidentReport {
     }
 
     var requiresOfstedEscalation: Bool {
-        guard let incidentCategory else {
-            return false
+        if isOfstedEscalationRequired {
+            return true
         }
+        guard let incidentCategory else { return false }
         switch incidentCategory {
         case .safeguardingConcern, .allergicReaction, .accidentFirstAid, .medicalIncident:
             return true

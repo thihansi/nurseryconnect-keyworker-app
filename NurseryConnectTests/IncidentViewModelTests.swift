@@ -72,43 +72,26 @@ final class IncidentViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.incidents.first?.incidentStatus, .submittedForReview)
     }
 
-    /// Confirms drafts can be saved with minimal mandatory selections.
-    func testCreateReportSavesDraft() throws {
+    func testPendingBadgeCount_onlyCountsUnresolvedStatuses() throws {
         let (context, child) = try makeContextWithChild()
         let viewModel = IncidentViewModel()
         viewModel.bind(modelContext: context)
-        viewModel.resetWizard()
-        viewModel.selectedChildId = child.id
-        viewModel.selectedCategory = .accidentMinor
-
-        XCTAssertTrue(viewModel.createReport())
-        XCTAssertEqual(viewModel.incidents.first?.incidentStatus, .draft)
-    }
-
-    /// Flags stale drafts older than one hour for banner logic.
-    func testDraftExceedsOneHour() throws {
-        let (context, child) = try makeContextWithChild()
-        let viewModel = IncidentViewModel()
-        viewModel.bind(modelContext: context)
-        let oldDate = Date().addingTimeInterval(-(60 * 60 + 60))
-        let draft = IncidentReport(
-            id: UUID(),
-            childId: child.id,
-            childName: child.fullName,
-            keyworkerName: AppConstants.currentKeyworkerName,
-            reportedAt: oldDate,
-            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue,
-            incidentLocation: "Hall",
-            incidentDescription: "TBC",
-            immediateActionTaken: "TBC",
-            witnesses: [],
-            statusRaw: IncidentStatus.draft.rawValue
+        let submitted = IncidentReport(
+            id: UUID(), childId: child.id, childName: child.fullName, keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue, incidentLocation: "Room",
+            incidentDescription: "A", immediateActionTaken: "B", witnesses: [], statusRaw: IncidentStatus.submittedForReview.rawValue
         )
-        context.insert(draft)
+        let acknowledged = IncidentReport(
+            id: UUID(), childId: child.id, childName: child.fullName, keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue, incidentLocation: "Room",
+            incidentDescription: "A", immediateActionTaken: "B", witnesses: [], statusRaw: IncidentStatus.acknowledged.rawValue
+        )
+        context.insert(submitted)
+        context.insert(acknowledged)
         try context.save()
         viewModel.refresh()
 
-        XCTAssertTrue(viewModel.draftExceedsOneHour(now: Date()))
+        XCTAssertEqual(viewModel.pendingBadgeCount(), 1)
     }
 
     /// Simulates the detail action which marks parent notification and updates status.
@@ -154,7 +137,7 @@ final class IncidentViewModelTests: XCTestCase {
             incidentDescription: "Loose item spotted",
             immediateActionTaken: "Removed hazard",
             witnesses: ["Witness A"],
-            statusRaw: IncidentStatus.draft.rawValue
+            statusRaw: IncidentStatus.submittedForReview.rawValue
         )
         context.insert(report)
         try context.save()
@@ -265,5 +248,49 @@ final class IncidentViewModelTests: XCTestCase {
         )
         let data = IncidentPDFGenerator.generate(report: report)
         XCTAssertFalse(data.isEmpty)
+    }
+
+    func test_markParentNotified_failsFromSubmittedStatus() throws {
+        let (context, child) = try makeContextWithChild()
+        let viewModel = IncidentViewModel()
+        viewModel.bind(modelContext: context)
+        let report = IncidentReport(
+            id: UUID(), childId: child.id, childName: child.fullName, keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue, incidentLocation: "Room",
+            incidentDescription: "D", immediateActionTaken: "I", witnesses: [], statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        context.insert(report)
+        try context.save()
+
+        XCTAssertFalse(viewModel.markParentNotified(report: report))
+        XCTAssertEqual(report.incidentStatus, .submittedForReview)
+    }
+
+    func test_acknowledge_failsWhenNotParentNotified() throws {
+        let (context, child) = try makeContextWithChild()
+        let viewModel = IncidentViewModel()
+        viewModel.bind(modelContext: context)
+        let report = IncidentReport(
+            id: UUID(), childId: child.id, childName: child.fullName, keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue, incidentLocation: "Room",
+            incidentDescription: "D", immediateActionTaken: "I", witnesses: [], statusRaw: IncidentStatus.countersigned.rawValue
+        )
+        context.insert(report)
+        try context.save()
+
+        XCTAssertFalse(viewModel.acknowledgeReport(report: report))
+        XCTAssertEqual(report.incidentStatus, .countersigned)
+    }
+
+    func test_pdfGeneration_containsCoreHeadings() throws {
+        let report = IncidentReport(
+            id: UUID(), childId: UUID(), childName: "A", keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue, incidentLocation: "Room",
+            incidentDescription: "D", immediateActionTaken: "I", witnesses: [], statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        let data = IncidentPDFGenerator.generate(report: report)
+        let text = String(data: data, encoding: .isoLatin1) ?? ""
+        XCTAssertTrue(text.contains("INCIDENT / ACCIDENT REPORT"))
+        XCTAssertTrue(text.contains("LEGAL COMPLIANCE NOTICE"))
     }
 }

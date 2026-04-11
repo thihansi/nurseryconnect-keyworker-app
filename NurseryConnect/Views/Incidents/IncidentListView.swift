@@ -14,6 +14,7 @@ import SwiftUI
 /// Tab listing incidents for review and follow-up.
 struct IncidentListView: View {
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
+    @State private var showNewIncident = false
 
     var body: some View {
         let rows = incidentViewModel.filteredIncidents()
@@ -23,38 +24,43 @@ struct IncidentListView: View {
                     IncidentStatisticsStripView(
                         total: incidentViewModel.incidents.count,
                         overdue: incidentViewModel.overdueCount,
-                        draft: incidentViewModel.incidents.filter { $0.incidentStatus == .draft }.count,
-                        resolved: incidentViewModel.incidents.filter { $0.incidentStatus == .acknowledged }.count
+                        awaitingReview: incidentViewModel.incidents.filter {
+                            $0.incidentStatus == .submittedForReview || $0.incidentStatus == .countersigned || $0.incidentStatus == .parentNotified
+                        }.count,
+                        resolved: incidentViewModel.incidents.filter { $0.incidentStatus == .acknowledged }.count,
+                        onTapTotal: { incidentViewModel.listFilter = .all },
+                        onTapOverdue: { incidentViewModel.listFilter = .awaitingReview },
+                        onTapAwaitingReview: { incidentViewModel.listFilter = .awaitingReview },
+                        onTapResolved: { incidentViewModel.listFilter = .acknowledged }
                     )
 
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: Spacing.sm) {
+                        HStack(spacing: 10) {
                             ForEach(IncidentListFilter.allCases) { filter in
                                 Button {
                                     incidentViewModel.listFilter = filter
                                 } label: {
-                                    Text(filter.title)
-                                        .font(.ncLabel)
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.8)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 8)
-                                        .background(
-                                            Capsule()
-                                                .fill(incidentViewModel.listFilter == filter ? Color.primaryTeal : Color.primaryTeal.opacity(0.12))
-                                        )
-                                        .foregroundStyle(incidentViewModel.listFilter == filter ? Color.white : Color.primaryTeal)
+                                    FilterChip(
+                                        title: filter.title,
+                                        isSelected: incidentViewModel.listFilter == filter
+                                    )
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
                     }
 
-                    NavigationLink {
-                        NewIncidentReportView(resumeReport: nil)
+                    Button {
+                        showNewIncident = true
                     } label: {
-                        NCButton(title: "Report New Incident", icon: "plus.circle.fill", variant: .ncPrimary) {}
+                        Label("Report New Incident", systemImage: "plus.circle.fill")
+                            .font(.system(.headline, design: .rounded, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .foregroundStyle(.white)
+                            .background(Color.primaryTeal, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
+                    .buttonStyle(.plain)
 
                     if rows.isEmpty {
                         EmptyStateView(
@@ -91,6 +97,9 @@ struct IncidentListView: View {
         .navigationTitle("Incident Reports")
         .navigationBarTitleDisplayMode(.large)
         .tint(.primaryTeal)
+        .navigationDestination(isPresented: $showNewIncident) {
+            NewIncidentReportView()
+        }
     }
 }
 
@@ -98,18 +107,16 @@ private extension IncidentListView {
     var emptyStateIcon: String {
         switch incidentViewModel.listFilter {
         case .all: return "exclamationmark.shield"
-        case .draft: return "hourglass"
-        case .submitted: return "tray"
-        case .parentNotified: return "checkmark.circle"
+        case .awaitingReview: return "tray"
+        case .acknowledged: return "checkmark.seal"
         }
     }
 
     var emptyStateTitle: String {
         switch incidentViewModel.listFilter {
         case .all: return "No incidents recorded"
-        case .draft: return "No saved drafts"
-        case .submitted: return "No incidents awaiting action"
-        case .parentNotified: return "All incidents are up to date"
+        case .awaitingReview: return "No incidents awaiting review"
+        case .acknowledged: return "No acknowledged reports yet"
         }
     }
 
@@ -117,13 +124,34 @@ private extension IncidentListView {
         switch incidentViewModel.listFilter {
         case .all:
             return "Tap 'Report New Incident' if you need to log an accident, near miss, or safeguarding concern."
-        case .draft:
-            return "Incidents you save for later will appear here."
-        case .submitted:
-            return "Submitted and countersigned incidents will appear here."
-        case .parentNotified:
-            return "Great work!"
+        case .awaitingReview:
+            return "Incidents moving through review and parent notification appear here."
+        case .acknowledged:
+            return "Reports acknowledged by parents will appear here."
         }
+    }
+}
+
+private struct FilterChip: View {
+    let title: String
+    let isSelected: Bool
+
+    var body: some View {
+        Text(title)
+            .font(.system(.subheadline, design: .default, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .foregroundStyle(isSelected ? Color.white : Color.primaryTeal)
+            .background(
+                Capsule()
+                    .fill(isSelected ? Color.primaryTeal : Color.primaryTeal.opacity(0.08))
+            )
+            .overlay {
+                Capsule()
+                    .stroke(isSelected ? Color.clear : Color.primaryTeal.opacity(0.35), lineWidth: 1)
+            }
     }
 }
 

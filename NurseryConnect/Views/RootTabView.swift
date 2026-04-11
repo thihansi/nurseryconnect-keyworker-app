@@ -91,19 +91,17 @@ struct RootTabView: View {
                 await SeedDataService.seedIfNeeded(modelContext: modelContext)
                 childListViewModel.refresh()
                 incidentViewModel.refresh()
-                incidentViewModel.updateStaleDraftBanner()
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
             childListViewModel.refresh()
             incidentViewModel.refresh()
-            incidentViewModel.updateStaleDraftBanner()
         }
     }
 
     private var draftBadgeValue: Int {
-        let count = incidentViewModel.draftBadgeCount()
+        let count = incidentViewModel.pendingBadgeCount()
         return count > 0 ? count : 0
     }
 }
@@ -125,17 +123,38 @@ private struct FloatingTabBar: View {
                 tabButton(for: tab)
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color.white.opacity(0.80))
+                .fill(.ultraThinMaterial)
                 .overlay {
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(Color.white.opacity(0.85), lineWidth: 1)
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.72), Color.white.opacity(0.22)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.9
+                        )
+                }
+                .overlay(alignment: .top) {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.32), Color.white.opacity(0.0)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .frame(height: 15)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
         }
-        .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
+        .compositingGroup()
+        .shadow(color: Color.black.opacity(0.10), radius: 18, x: 0, y: 8)
+        .shadow(color: Color.white.opacity(0.25), radius: 5, x: 0, y: -2)
         .padding(.horizontal, 28)
         .padding(.bottom, 24)
     }
@@ -152,9 +171,9 @@ private struct FloatingTabBar: View {
             VStack(spacing: 4) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: tab.icon)
-                        .font(.system(size: 20, weight: isActive ? .semibold : .regular))
+                        .font(.system(size: 20, weight: isActive ? .semibold : .medium))
                         .foregroundStyle(isActive ? activeColor : inactiveColor)
-                        .scaleEffect(isActive ? 1.05 : 1.0)
+                        .scaleEffect(isActive ? 1.04 : 1.0)
                         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isActive)
 
                     // Incident badge dot
@@ -172,9 +191,9 @@ private struct FloatingTabBar: View {
                 }
 
                 Text(tab.label)
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 9, weight: .semibold))
                     .tracking(0.8)
-                    .foregroundStyle(isActive ? activeColor : inactiveColor)
+                    .foregroundStyle(isActive ? activeColor : inactiveColor.opacity(0.92))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }

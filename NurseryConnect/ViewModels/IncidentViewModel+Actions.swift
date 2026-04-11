@@ -12,35 +12,65 @@ import SwiftData
 // MARK: - IncidentViewModel + Actions
 
 extension IncidentViewModel {
+    enum IncidentTransitionError: LocalizedError {
+        case invalidTransition
+        case missingContext
+        case saveFailed
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidTransition:
+                return "This action is not available for the report's current status."
+            case .missingContext:
+                return "Unable to access data context."
+            case .saveFailed:
+                return "Could not save changes. Please try again."
+            }
+        }
+    }
+
+    private func canTransition(from: IncidentStatus?, to target: IncidentStatus) -> Bool {
+        switch (from, target) {
+        case (.submittedForReview, .countersigned),
+             (.countersigned, .parentNotified),
+             (.parentNotified, .acknowledged):
+            return true
+        default:
+            return false
+        }
+    }
     /// Simulates parent notification for a submitted incident.
     /// - Parameter report: Target incident.
     /// - Returns: True when persistence succeeds.
     @discardableResult
     func markParentNotified(report: IncidentReport) -> Bool {
-        guard let modelContext else {
-            return false
-        }
-        guard report.incidentStatus == .countersigned else {
-            return false
+        (try? markParentNotifiedOrThrow(report: report)) != nil
+    }
+
+    func markParentNotifiedOrThrow(report: IncidentReport) throws {
+        guard let modelContext else { throw IncidentTransitionError.missingContext }
+        guard canTransition(from: report.incidentStatus, to: .parentNotified) else {
+            throw IncidentTransitionError.invalidTransition
         }
         report.parentNotifiedAt = Date()
         report.statusRaw = IncidentStatus.parentNotified.rawValue
         do {
             try modelContext.save()
             refresh()
-            return true
         } catch {
-            return false
+            throw IncidentTransitionError.saveFailed
         }
     }
 
     @discardableResult
     func countersignReport(report: IncidentReport, countersignerName: String = "Room Leader (Simulated)") -> Bool {
-        guard let modelContext else {
-            return false
-        }
-        guard report.incidentStatus == .submittedForReview else {
-            return false
+        (try? countersignReportOrThrow(report: report, countersignerName: countersignerName)) != nil
+    }
+
+    func countersignReportOrThrow(report: IncidentReport, countersignerName: String = "Room Leader (Simulated)") throws {
+        guard let modelContext else { throw IncidentTransitionError.missingContext }
+        guard canTransition(from: report.incidentStatus, to: .countersigned) else {
+            throw IncidentTransitionError.invalidTransition
         }
         report.countersignedAt = Date()
         report.countersignerName = countersignerName
@@ -48,28 +78,28 @@ extension IncidentViewModel {
         do {
             try modelContext.save()
             refresh()
-            return true
         } catch {
-            return false
+            throw IncidentTransitionError.saveFailed
         }
     }
 
     @discardableResult
     func acknowledgeReport(report: IncidentReport) -> Bool {
-        guard let modelContext else {
-            return false
-        }
-        guard report.incidentStatus == .parentNotified else {
-            return false
+        (try? acknowledgeReportOrThrow(report: report)) != nil
+    }
+
+    func acknowledgeReportOrThrow(report: IncidentReport) throws {
+        guard let modelContext else { throw IncidentTransitionError.missingContext }
+        guard canTransition(from: report.incidentStatus, to: .acknowledged) else {
+            throw IncidentTransitionError.invalidTransition
         }
         report.acknowledgedAt = Date()
         report.statusRaw = IncidentStatus.acknowledged.rawValue
         do {
             try modelContext.save()
             refresh()
-            return true
         } catch {
-            return false
+            throw IncidentTransitionError.saveFailed
         }
     }
 }

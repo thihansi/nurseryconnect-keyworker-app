@@ -15,7 +15,7 @@ extension IncidentViewModel {
             guard report.childId == childId, let status = report.incidentStatus else {
                 return false
             }
-            return status == .draft || status == .submittedForReview
+            return status == .submittedForReview || status == .countersigned || status == .parentNotified
         }
     }
 }

@@ -23,11 +23,12 @@ extension IncidentViewModel {
         } else {
             notified = "Not recorded"
         }
-        let witnessBlock = report.witnesses.joined(separator: ", ")
+        let witnessBlock = report.witnesses.isEmpty ? "None recorded" : report.witnesses.joined(separator: ", ")
         let markerBlock = report.markers.enumerated().map { index, marker in
             let side = marker.bodySide?.displayTitle ?? "Side"
             return "\(index + 1). \(side) @ (\(formatCoordinate(marker.xPosition)), \(formatCoordinate(marker.yPosition))) — \(marker.note)"
         }.joined(separator: "\n")
+        let safeMarkerBlock = markerBlock.isEmpty ? "No markers recorded" : markerBlock
         return """
         Incident report
         Child: \(report.childName)
@@ -46,7 +47,7 @@ extension IncidentViewModel {
         Witnesses: \(witnessBlock)
 
         Body markers:
-        \(markerBlock)
+        \(safeMarkerBlock)
 
         Parent notified at: \(notified)
         """

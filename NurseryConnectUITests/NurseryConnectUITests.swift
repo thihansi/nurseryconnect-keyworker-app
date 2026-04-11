@@ -100,7 +100,7 @@ final class NurseryConnectUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No assigned children"].waitForExistence(timeout: 5))
 
         app.tabBars.buttons["Incidents"].tap()
-        XCTAssertTrue(app.staticTexts["No incidents match this filter"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No incidents recorded"].waitForExistence(timeout: 5))
     }
 
     /// Confirms the Profile tab is visible in root navigation.
@@ -112,7 +112,7 @@ final class NurseryConnectUITests: XCTestCase {
     func test_acknowledgeButtonAppearsForParentNotifiedIncident() throws {
         app.launch()
         app.tabBars.buttons["Incidents"].tap()
-        let first = app.cells.element(boundBy: 0)
+        let first = app.scrollViews["IncidentReportsList"].buttons.element(boundBy: 0)
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.tap()
         XCTAssertTrue(app.buttons["Mark as Parent Acknowledged"].waitForExistence(timeout: 5))
@@ -132,9 +132,9 @@ final class NurseryConnectUITests: XCTestCase {
     func test_shareButtonExists_inIncidentDetail() throws {
         app.launch()
         app.tabBars.buttons["Incidents"].tap()
-        let first = app.cells.element(boundBy: 0)
+        let first = app.scrollViews["IncidentReportsList"].buttons.element(boundBy: 0)
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.tap()
-        XCTAssertTrue(app.buttons["Share PDF"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["View Incident PDF"].waitForExistence(timeout: 5))
     }
 }

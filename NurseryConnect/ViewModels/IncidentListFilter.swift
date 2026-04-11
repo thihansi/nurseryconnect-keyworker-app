@@ -13,9 +13,8 @@ import Foundation
 /// High-level filters for incident reporting queues.
 enum IncidentListFilter: String, CaseIterable, Identifiable {
     case all
-    case draft
-    case submitted
-    case parentNotified
+    case awaitingReview
+    case acknowledged
 
     /// Conforms to `Identifiable` for pickers.
     var id: String { rawValue }
@@ -24,9 +23,8 @@ enum IncidentListFilter: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .all: return "All"
-        case .draft: return "Draft"
-        case .submitted: return "Submitted"
-        case .parentNotified: return "Parent Notified"
+        case .awaitingReview: return "Awaiting Review"
+        case .acknowledged: return "Acknowledged"
         }
     }
 }

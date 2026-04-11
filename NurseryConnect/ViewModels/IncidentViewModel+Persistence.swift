@@ -20,26 +20,13 @@ extension IncidentViewModel {
         guard let modelContext else {
             return false
         }
-        if intent == .submitForReview {
-            let issues = validateRequiredFields()
-            if !issues.isEmpty {
-                return false
-            }
-        } else {
-            var draftIssues: [String: String] = [:]
-            if selectedChildId == nil {
-                draftIssues["child"] = "Select a child before saving a draft."
-            }
-            if selectedCategory == nil {
-                draftIssues["category"] = "Select a category before saving a draft."
-            }
-            if !draftIssues.isEmpty {
-                return false
-            }
+        let issues = validateRequiredFields()
+        if !issues.isEmpty {
+            return false
         }
         let childName = resolvedChildName(in: modelContext) ?? "Unknown child"
         let witnesses = sanitizedWitnesses()
-        let status: IncidentStatus = intent == .submitForReview ? .submittedForReview : .draft
+        let status: IncidentStatus = .submittedForReview
         if let editingReportId {
             return updateExistingReport(
                 id: editingReportId,
@@ -56,13 +43,6 @@ extension IncidentViewModel {
                 modelContext: modelContext
             )
         }
-    }
-
-    /// Persists a new or updated incident as **draft** (assignment-facing alias).
-    /// - Returns: True when the save succeeds.
-    @discardableResult
-    func createReport() -> Bool {
-        persistWizard(intent: .saveDraft)
     }
 
     /// Submits the wizard for manager review with full validation.
@@ -125,7 +105,7 @@ private extension IncidentViewModel {
             witnesses: witnesses,
             statusRaw: status.rawValue,
             parentNotifiedAt: nil,
-            isOftedEscalationRequired: category.isSeriousIncident,
+            isOfstedEscalationRequired: category.isSeriousIncident,
             markers: []
         )
         modelContext.insert(report)
@@ -162,7 +142,7 @@ private extension IncidentViewModel {
             report.childName = childName
             if let category = selectedCategory {
                 report.incidentCategoryRaw = category.rawValue
-                report.isOftedEscalationRequired = category.isSeriousIncident
+                report.isOfstedEscalationRequired = category.isSeriousIncident
             }
             report.incidentLocation = incidentLocation.trimmingCharacters(in: .whitespacesAndNewlines)
             report.incidentDescription = incidentDescription.trimmingCharacters(in: .whitespacesAndNewlines)

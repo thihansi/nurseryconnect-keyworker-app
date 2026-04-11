@@ -14,8 +14,6 @@ import UIKit
 
 /// Guided flow for drafting or submitting incidents.
 struct NewIncidentReportView: View {
-    /// Optional draft being resumed from detail.
-    let resumeReport: IncidentReport?
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @EnvironmentObject private var childListViewModel: ChildListViewModel
     @Environment(\.dismiss) private var dismiss
@@ -23,34 +21,45 @@ struct NewIncidentReportView: View {
     @State private var submitIssues: [String: String] = [:]
     @State private var didAttemptSubmit = false
     @State private var showSuccessOverlay = false
+    @State private var isKeyboardVisible = false
 
     private let totalSteps = 4
-    private let tabBarClearance: CGFloat = 92
-
     var body: some View {
-        VStack(spacing: Spacing.md) {
-            FormStepIndicator(currentStep: incidentViewModel.wizardStep, totalSteps: totalSteps)
-                .padding(.top, 8)
-            stepContent
-                .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.horizontal, LayoutConstants.horizontalPadding)
-        .background(Color.softBackground)
-        .safeAreaInset(edge: .bottom) {
-            navigationControls
-                .padding(.top, 8)
-                .padding(.bottom, tabBarClearance)
-                .background(Color.softBackground)
+        GeometryReader { proxy in
+            VStack(spacing: Spacing.md) {
+                FormStepIndicator(currentStep: incidentViewModel.wizardStep, totalSteps: totalSteps)
+                    .padding(.top, 8)
+                stepContent
+                    .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.horizontal, LayoutConstants.horizontalPadding)
+            .background(Color.softBackground)
+            .safeAreaInset(edge: .bottom) {
+                if !isKeyboardVisible {
+                    navigationControls
+                        .padding(.top, 8)
+                        .padding(.bottom, proxy.safeAreaInsets.bottom + Spacing.md)
+                        .background(Color.softBackground)
+                }
+            }
         }
         .navigationTitle("New Incident")
         .navigationBarTitleDisplayMode(.inline)
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
             childListViewModel.refresh()
-            if let resumeReport {
-                incidentViewModel.loadDraftForEditing(resumeReport)
-            } else {
-                incidentViewModel.resetWizard()
+            incidentViewModel.resetWizard()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isKeyboardVisible = true
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isKeyboardVisible = false
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: incidentViewModel.wizardStep)
@@ -79,8 +88,7 @@ struct NewIncidentReportView: View {
                 witnessSummary: witnessSummary,
                 submitIssues: $submitIssues,
                 didAttemptSubmit: $didAttemptSubmit,
-                onSubmit: handleSubmit,
-                onSaveDraft: handleSaveDraft
+                onSubmit: handleSubmit
             )
         }
     }
@@ -137,19 +145,11 @@ struct NewIncidentReportView: View {
         }
     }
 
-    /// Saves a draft via view model and dismisses when successful.
-    private func handleSaveDraft() {
-        let saved = incidentViewModel.createReport()
-        if saved {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            dismiss()
-        }
-    }
 }
 
 #Preview {
     NavigationStack {
-        NewIncidentReportView(resumeReport: nil)
+        NewIncidentReportView()
     }
     .environmentObject(IncidentViewModel())
     .environmentObject(ChildListViewModel())

@@ -153,7 +153,7 @@ enum SeedDataService {
             incidentDescription: "Minor trip on uneven paving; grazed knee cleaned and plaster applied.",
             immediateActionTaken: "First aid administered, comfort given, play supervised closely afterwards.",
             witnesses: ["Alex Reed"],
-            statusRaw: IncidentStatus.draft.rawValue,
+            statusRaw: IncidentStatus.submittedForReview.rawValue,
             parentNotifiedAt: nil,
             markers: []
         )

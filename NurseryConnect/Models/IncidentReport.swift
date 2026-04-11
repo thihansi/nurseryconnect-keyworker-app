@@ -45,7 +45,7 @@ final class IncidentReport {
     /// When parent/guardian acknowledged receipt.
     var acknowledgedAt: Date?
     /// Stored flag for operational queries.
-    var isOftedEscalationRequired: Bool
+    var isOfstedEscalationRequired: Bool
     /// Tap markers drawn on the body map.
     @Relationship(deleteRule: .cascade, inverse: \BodyMapMarker.incidentReport)
     var markers: [BodyMapMarker]
@@ -81,7 +81,7 @@ final class IncidentReport {
         countersignedAt: Date? = nil,
         countersignerName: String? = nil,
         acknowledgedAt: Date? = nil,
-        isOftedEscalationRequired: Bool = false,
+        isOfstedEscalationRequired: Bool = false,
         markers: [BodyMapMarker] = []
     ) {
         self.id = id
@@ -99,7 +99,7 @@ final class IncidentReport {
         self.countersignedAt = countersignedAt
         self.countersignerName = countersignerName
         self.acknowledgedAt = acknowledgedAt
-        self.isOftedEscalationRequired = isOftedEscalationRequired
+        self.isOfstedEscalationRequired = isOfstedEscalationRequired
         self.markers = markers
     }
 }
