@@ -20,7 +20,6 @@ struct ChildProfileTabView: View {
     @State private var collectorName = ""
     @State private var collectorRelationship: AttendanceRelationship = .mother
     @State private var collectorCustomRelationship = ""
-    @State private var collectorPhoneNumber = ""
 
     init(child: Child) {
         self.child = child
@@ -89,11 +88,6 @@ struct ChildProfileTabView: View {
                             Text(displayRelationship(collector.relationship))
                                 .font(.footnote)
                                 .foregroundStyle(Color.textSecondary)
-                            if let phone = collector.phoneNumber, !phone.isEmpty {
-                                Text(phone)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
                         }
                         Spacer()
                         Button(role: .destructive) {
@@ -133,11 +127,6 @@ struct ChildProfileTabView: View {
                     .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
-            TextField("Phone Number (optional)", text: $collectorPhoneNumber)
-                .keyboardType(.phonePad)
-                .padding(10)
-                .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
             Button(action: addCollector) {
                 Text("Add Authorised Collector")
                     .font(.subheadline.weight(.semibold))
@@ -169,20 +158,17 @@ struct ChildProfileTabView: View {
 
     private func addCollector() {
         guard canAddCollector else { return }
-        let phone = collectorPhoneNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         let collector = AuthorisedCollector(
             id: UUID(),
             childId: child.id,
             name: collectorName.trimmingCharacters(in: .whitespacesAndNewlines),
-            relationship: collectorRelationshipValue,
-            phoneNumber: phone.isEmpty ? nil : phone
+            relationship: collectorRelationshipValue
         )
         modelContext.insert(collector)
         try? modelContext.save()
         collectorName = ""
         collectorRelationship = .mother
         collectorCustomRelationship = ""
-        collectorPhoneNumber = ""
     }
 
     private func removeCollector(_ collector: AuthorisedCollector) {
