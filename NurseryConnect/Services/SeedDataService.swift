@@ -13,6 +13,7 @@ import SwiftData
 
 /// Populates realistic children, diary rows, and one incident for demos.
 enum SeedDataService {
+    private typealias SeedCollectorSpec = (name: String, relationship: AttendanceRelationship)
     // MARK: Seed identifiers
 
     /// Stable id for the first seeded child (sample diary rows attach here).
@@ -37,8 +38,11 @@ enum SeedDataService {
         if args.contains(LaunchArguments.skipSampleSeed) {
             return
         }
+        let existingChildrenDescriptor = FetchDescriptor<Child>()
+        let existingChildrenCount = (try? modelContext.fetchCount(existingChildrenDescriptor)) ?? 0
+        let hasExistingChildren = existingChildrenCount > 0
         let defaults = UserDefaults.standard
-        if defaults.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData) {
+        if defaults.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData) && hasExistingChildren {
             return
         }
         guard let diaryChildId = diarySampleChildId, let incidentChildId = incidentSampleChildId else {
@@ -46,27 +50,27 @@ enum SeedDataService {
         }
         let calendar = Calendar.current
 
-        let specs: [(fullName: String, preferredName: String, dob: DateComponents, roomName: String, hex: String, allergies: [String], dietaryNotes: String, consent: Bool)] = [
-            ("Thihansi Gunawardena", "Thihansi", DateComponents(year: 2022, month: 6, day: 12), "Teddy Bear Room", "#FF8AC6", [], "Vegetarian diet preferred", true),
-            ("Suhansi Sansiluni", "Suhansi", DateComponents(year: 2021, month: 9, day: 3), "Bunny Room", "#5EFFC0", ["Dairy"], "Dairy-free meals required", true),
-            ("Dinara Dulakshi", "Dinara", DateComponents(year: 2022, month: 1, day: 25), "Panda Room", "#B0BAFF", ["Peanuts"], "Nut-free diet", false),
-            ("Saneli Neleesa", "Saneli", DateComponents(year: 2021, month: 4, day: 8), "Butterfly Room", "#A898FF", [], "Eats well, no restrictions", true),
-            ("Thedeesha Perera", "Thedeesha", DateComponents(year: 2022, month: 7, day: 19), "Duckling Room", "#FFD740", ["Eggs"], "Egg-free diet", true),
-            ("Udeesha Fernando", "Udeesha", DateComponents(year: 2021, month: 11, day: 30), "Teddy Bear Room", "#FFA06E", [], "Halal diet", true),
-            ("Sudeesha Wickramasinghe", "Sudeesha", DateComponents(year: 2022, month: 2, day: 14), "Bunny Room", "#5EFFC0", ["Fish"], "Avoid fish products", false),
-            ("Nethmi Jayasinghe", "Nethmi", DateComponents(year: 2021, month: 10, day: 5), "Panda Room", "#EEF0FF", [], "Balanced diet", true),
-            ("Kavindi Senanayake", "Kavindi", DateComponents(year: 2022, month: 5, day: 22), "Butterfly Room", "#8B6EFF", ["Gluten"], "Gluten-free meals", true),
-            ("Methuli Bandara", "Methuli", DateComponents(year: 2021, month: 8, day: 11), "Duckling Room", "#FFE880", [], "No restrictions", true),
-            ("Chenuli Halgamuge", "Chenuli", DateComponents(year: 2022, month: 3, day: 17), "Teddy Bear Room", "#FFB3DC", ["Peanuts", "Dairy"], "Nut & dairy-free diet", true),
-            ("Ranahansi Perera", "Ranahansi", DateComponents(year: 2021, month: 12, day: 9), "Bunny Room", "#93FFCF", ["Eggs", "Fish"], "Avoid egg & fish products", true),
-            ("Nelini Akeesa", "Nelini", DateComponents(year: 2022, month: 6, day: 28), "Panda Room", "#C8CFFF", [], "Vegetarian", true),
-            ("Hesandi Wijesinghe", "Hesandi", DateComponents(year: 2021, month: 2, day: 2), "Butterfly Room", "#C9BFFF", ["Gluten", "Dairy"], "Gluten & dairy-free meals", true),
-            ("Yasandi Kulathunga", "Yasandi", DateComponents(year: 2022, month: 9, day: 21), "Duckling Room", "#FFF3C2", [], "Eats well", true),
-            ("Dinuki Rathnayake", "Dinuki", DateComponents(year: 2022, month: 4, day: 15), "Teddy Bear Room", "#FF8AC6", ["Soy", "Nuts"], "Soy & nut-free diet", false),
-            ("Pabasara Ekanayake", "Pabasara", DateComponents(year: 2021, month: 7, day: 6), "Bunny Room", "#5EFFC0", [], "Balanced diet", true),
-            ("Sanduni Madushika", "Sanduni", DateComponents(year: 2022, month: 1, day: 19), "Panda Room", "#E0E4FF", ["Shellfish", "Fish"], "Seafood-free diet", true),
-            ("Imandi Silva", "Imandi", DateComponents(year: 2022, month: 8, day: 27), "Butterfly Room", "#A898FF", ["Eggs"], "Egg-free diet", true),
-            ("Tharushi Fernando", "Tharushi", DateComponents(year: 2021, month: 11, day: 10), "Duckling Room", "#FFD740", ["Peanuts", "Gluten"], "Nut & gluten-free meals", true),
+        let specs: [(fullName: String, preferredName: String, dob: DateComponents, roomName: String, hex: String, allergies: [String], dietaryNotes: String, consent: Bool, collectors: [SeedCollectorSpec])] = [
+            ("Thihansi Gunawardena", "Thihansi", DateComponents(year: 2022, month: 6, day: 12), "Teddy Bear Room", "#FF8AC6", [], "Vegetarian diet preferred", true, [("Nadeesha Gunawardena", .mother), ("Prasanna Gunawardena", .father), ("Somawathi Gunawardena", .grandparent)]),
+            ("Suhansi Sansiluni", "Suhansi", DateComponents(year: 2021, month: 9, day: 3), "Bunny Room", "#5EFFC0", ["Dairy"], "Dairy-free meals required", true, [("Nimali Sansiluni", .mother), ("Chathura Sansiluni", .father), ("Malkanthi Sansiluni", .grandparent)]),
+            ("Dinara Dulakshi", "Dinara", DateComponents(year: 2022, month: 1, day: 25), "Panda Room", "#B0BAFF", ["Peanuts"], "Nut-free diet", false, [("Kumari Dulakshi", .mother), ("Dinesh Dulakshi", .father), ("Ranjani Dulakshi", .grandparent)]),
+            ("Saneli Neleesa", "Saneli", DateComponents(year: 2021, month: 4, day: 8), "Butterfly Room", "#A898FF", [], "Eats well, no restrictions", true, [("Sandamali Neleesa", .mother), ("Nuwan Neleesa", .father), ("Karunawathi Neleesa", .grandparent)]),
+            ("Thedeesha Perera", "Thedeesha", DateComponents(year: 2022, month: 7, day: 19), "Duckling Room", "#FFD740", ["Eggs"], "Egg-free diet", true, [("Harshani Perera", .mother), ("Ruwan Perera", .father), ("Lalitha Perera", .grandparent)]),
+            ("Udeesha Fernando", "Udeesha", DateComponents(year: 2021, month: 11, day: 30), "Teddy Bear Room", "#FFA06E", [], "Halal diet", true, [("Dilani Fernando", .mother), ("Ashan Fernando", .father), ("Sunethra Fernando", .grandparent)]),
+            ("Sudeesha Wickramasinghe", "Sudeesha", DateComponents(year: 2022, month: 2, day: 14), "Bunny Room", "#5EFFC0", ["Fish"], "Avoid fish products", false, [("Ishani Wickramasinghe", .mother), ("Kusal Wickramasinghe", .father), ("Kusum Wickramasinghe", .grandparent)]),
+            ("Nethmi Jayasinghe", "Nethmi", DateComponents(year: 2021, month: 10, day: 5), "Panda Room", "#EEF0FF", [], "Balanced diet", true, [("Tharanga Jayasinghe", .mother), ("Niroshan Jayasinghe", .father), ("Jayanthi Jayasinghe", .grandparent)]),
+            ("Kavindi Senanayake", "Kavindi", DateComponents(year: 2022, month: 5, day: 22), "Butterfly Room", "#8B6EFF", ["Gluten"], "Gluten-free meals", true, [("Madhavi Senanayake", .mother), ("Hasitha Senanayake", .father), ("Nanda Senanayake", .grandparent)]),
+            ("Methuli Bandara", "Methuli", DateComponents(year: 2021, month: 8, day: 11), "Duckling Room", "#FFE880", [], "No restrictions", true, [("Nirosha Bandara", .mother), ("Dilhara Bandara", .father), ("Mallika Bandara", .grandparent)]),
+            ("Chenuli Halgamuge", "Chenuli", DateComponents(year: 2022, month: 3, day: 17), "Teddy Bear Room", "#FFB3DC", ["Peanuts", "Dairy"], "Nut & dairy-free diet", true, [("Ruvini Halgamuge", .mother), ("Shehan Halgamuge", .father), ("Padmini Halgamuge", .grandparent)]),
+            ("Ranahansi Perera", "Ranahansi", DateComponents(year: 2021, month: 12, day: 9), "Bunny Room", "#93FFCF", ["Eggs", "Fish"], "Avoid egg & fish products", true, [("Dilrukshi Perera", .mother), ("Ravindra Perera", .father), ("Kusala Perera", .grandparent)]),
+            ("Nelini Akeesa", "Nelini", DateComponents(year: 2022, month: 6, day: 28), "Panda Room", "#C8CFFF", [], "Vegetarian", true, [("Sewwandi Akeesa", .mother), ("Thushara Akeesa", .father), ("Chandra Akeesa", .grandparent)]),
+            ("Hesandi Wijesinghe", "Hesandi", DateComponents(year: 2021, month: 2, day: 2), "Butterfly Room", "#C9BFFF", ["Gluten", "Dairy"], "Gluten & dairy-free meals", true, [("Imesha Wijesinghe", .mother), ("Kasun Wijesinghe", .father), ("Kanchana Wijesinghe", .grandparent)]),
+            ("Yasandi Kulathunga", "Yasandi", DateComponents(year: 2022, month: 9, day: 21), "Duckling Room", "#FFF3C2", [], "Eats well", true, [("Vindya Kulathunga", .mother), ("Ramesh Kulathunga", .father), ("Somalatha Kulathunga", .grandparent)]),
+            ("Dinuki Rathnayake", "Dinuki", DateComponents(year: 2022, month: 4, day: 15), "Teddy Bear Room", "#FF8AC6", ["Soy", "Nuts"], "Soy & nut-free diet", false, [("Dulani Rathnayake", .mother), ("Sampath Rathnayake", .father), ("Rathnawali Rathnayake", .grandparent)]),
+            ("Pabasara Ekanayake", "Pabasara", DateComponents(year: 2021, month: 7, day: 6), "Bunny Room", "#5EFFC0", [], "Balanced diet", true, [("Upeksha Ekanayake", .mother), ("Harsha Ekanayake", .father), ("Deepa Ekanayake", .grandparent)]),
+            ("Sanduni Madushika", "Sanduni", DateComponents(year: 2022, month: 1, day: 19), "Panda Room", "#E0E4FF", ["Shellfish", "Fish"], "Seafood-free diet", true, [("Nilusha Madushika", .mother), ("Kavinda Madushika", .father), ("Sirimathi Madushika", .grandparent)]),
+            ("Imandi Silva", "Imandi", DateComponents(year: 2022, month: 8, day: 27), "Butterfly Room", "#A898FF", ["Eggs"], "Egg-free diet", true, [("Nethmi Silva", .mother), ("Malith Silva", .father), ("Anoma Silva", .grandparent)]),
+            ("Tharushi Fernando", "Tharushi", DateComponents(year: 2021, month: 11, day: 10), "Duckling Room", "#FFD740", ["Peanuts", "Gluten"], "Nut & gluten-free meals", true, [("Nadeeka Fernando", .mother), ("Charith Fernando", .father), ("Dhanawathi Fernando", .grandparent)]),
         ]
 
         guard specs.count == seededChildCount else { return }
@@ -88,6 +92,16 @@ enum SeedDataService {
                 hasPhotographyConsent: spec.consent
             )
             modelContext.insert(child)
+            for collector in spec.collectors {
+                modelContext.insert(
+                    AuthorisedCollector(
+                        id: UUID(),
+                        childId: childId,
+                        name: collector.name,
+                        relationship: collector.relationship.rawValue
+                    )
+                )
+            }
             if childId == incidentChildId {
                 incidentChildFullName = spec.fullName
             }
@@ -153,4 +167,5 @@ enum SeedDataService {
             modelContext.rollback()
         }
     }
+
 }
