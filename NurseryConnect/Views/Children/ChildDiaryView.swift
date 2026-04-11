@@ -96,15 +96,17 @@ struct ChildDiaryView: View {
                 Spacer(minLength: 0)
             }
 
-            VStack {
-                Spacer(minLength: 0)
-                HStack {
+            if selectedTab == .todaysDiary {
+                VStack {
                     Spacer(minLength: 0)
-                    addEntryButton
+                    HStack {
+                        Spacer(minLength: 0)
+                        addEntryButton
+                    }
                 }
             }
         }
-        .navigationTitle(child.preferredName)
+        .navigationTitle(navigationTitleText)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         .onAppear(perform: refreshEntries)
@@ -189,7 +191,7 @@ struct ChildDiaryView: View {
         switch selectedTab {
         case .todaysDiary:
             VStack(spacing: Layout.cardSpacing) {
-                DiaryDashboardStripView(entries: viewModel.entries, child: child)
+                DiaryDashboardStripView(entries: viewModel.entries)
                 Text("DIARY ENTRIES")
                     .font(.system(size: 10, weight: .bold))
                     .tracking(1.4)
@@ -266,6 +268,13 @@ struct ChildDiaryView: View {
             return child.preferredName
         }
         return child.fullName.split(separator: " ").first.map(String.init) ?? child.fullName
+    }
+
+    private var navigationTitleText: String {
+        if !child.preferredName.isEmpty {
+            return child.preferredName
+        }
+        return childFirstName
     }
 
     private func fetchAuthorisedCollectors() -> [AuthorisedCollector] {
