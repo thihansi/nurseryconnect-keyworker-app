@@ -71,7 +71,7 @@ struct ChildDiaryView: View {
                 .padding(.bottom, Layout.scrollBottomInset)
             }
             .coordinateSpace(name: "scroll")
-            .background(Color(hex: "#F2F2F7"))
+            .background { diaryBackgroundLayer }
             .onPreferenceChange(ScrollOffsetKey.self) { value in
                 scrollOffset = value
             }
@@ -218,6 +218,52 @@ struct ChildDiaryView: View {
         .padding(.bottom, Layout.fabBottomPadding)
         .accessibilityLabel("Add Entry")
         .accessibilityIdentifier("DiaryAddEntryButton")
+    }
+
+    private var diaryBackgroundLayer: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color(hex: "#EEF0FF")
+
+                LinearGradient(
+                    colors: [
+                        Color(hex: "#F4F5FF").opacity(0.92),
+                        Color(hex: "#EEF0FF").opacity(0.82)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [Color(hex: "#FF8AC6").opacity(0.22), .clear],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 170
+                        )
+                    )
+                    .frame(width: 320, height: 320)
+                    .blur(radius: 62)
+                    .position(x: geo.size.width * 0.15, y: geo.size.height * 0.12)
+                    .allowsHitTesting(false)
+
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [Color(hex: "#A898FF").opacity(0.20), .clear],
+                            center: .center,
+                            startRadius: 0,
+                            endRadius: 190
+                        )
+                    )
+                    .frame(width: 360, height: 360)
+                    .blur(radius: 68)
+                    .position(x: geo.size.width * 0.88, y: geo.size.height * 0.32)
+                    .allowsHitTesting(false)
+            }
+            .ignoresSafeArea()
+        }
     }
 
     /// Binds model context and primes the first fetch.
