@@ -43,6 +43,7 @@ struct RootTabView: View {
     @StateObject private var incidentViewModel = IncidentViewModel()
     @State private var selectedTab: AppTab = .myChildren
     @State private var myChildrenNavigationPath = NavigationPath()
+    @State private var hasRunInitialSeedSync = false
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -84,6 +85,14 @@ struct RootTabView: View {
         .onAppear {
             childListViewModel.bind(modelContext: modelContext)
             incidentViewModel.bind(modelContext: modelContext)
+            guard !hasRunInitialSeedSync else { return }
+            hasRunInitialSeedSync = true
+            Task { @MainActor in
+                await SeedDataService.seedIfNeeded(modelContext: modelContext)
+                childListViewModel.refresh()
+                incidentViewModel.refresh()
+                incidentViewModel.updateStaleDraftBanner()
+            }
         }
         .onChange(of: scenePhase) { _, newPhase in
             guard newPhase == .active else { return }
