@@ -51,6 +51,10 @@ extension IncidentViewModel {
         Parent notified at: \(notified)
         """
     }
+
+    func generatePDF(for report: IncidentReport) -> Data {
+        IncidentPDFGenerator.generate(report: report)
+    }
 }
 
 private extension IncidentViewModel {

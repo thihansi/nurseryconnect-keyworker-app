@@ -15,13 +15,8 @@ extension View {
     /// - Returns: Modified view.
     func ncCardStyle() -> some View {
         background(Color.cardBackground)
-            .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
-            .shadow(
-                color: Color.black.opacity(ShadowConstants.cardOpacity),
-                radius: ShadowConstants.cardRadius,
-                x: 0,
-                y: ShadowConstants.cardYOffset
-            )
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .ncCardShadow()
     }
 }
 
@@ -31,7 +26,7 @@ extension View {
     /// Liquid Glass panel: ultra-thin material, soft highlight, and bright rim (matches child list cards).
     /// - Parameter radius: Corner radius for the rounded rectangle.
     /// - Returns: Modified view.
-    func ncGlassCard(radius: CGFloat = 24) -> some View {
+    func ncGlassCard(radius: CGFloat = Radius.card) -> some View {
         self
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay {
@@ -50,5 +45,6 @@ extension View {
                     .stroke(Color.white.opacity(0.75), lineWidth: 1)
                     .allowsHitTesting(false)
             }
+            .ncSoftShadow()
     }
 }

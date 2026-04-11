@@ -19,6 +19,13 @@ struct IncidentListView: View {
         let rows = incidentViewModel.filteredIncidents()
         List {
             Section {
+                IncidentStatisticsStripView(
+                    total: incidentViewModel.incidents.count,
+                    overdue: incidentViewModel.overdueCount,
+                    draft: incidentViewModel.incidents.filter { $0.incidentStatus == .draft }.count,
+                    resolved: incidentViewModel.incidents.filter { $0.incidentStatus == .acknowledged }.count
+                )
+                .listRowBackground(Color.clear)
                 Picker("Filter", selection: $incidentViewModel.listFilter) {
                     ForEach(IncidentListFilter.allCases) { filter in
                         Text(filter.title).tag(filter)
@@ -32,17 +39,7 @@ struct IncidentListView: View {
                 NavigationLink {
                     NewIncidentReportView(resumeReport: nil)
                 } label: {
-                    Text("Report New Incident")
-                        .font(.headline.weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: LayoutConstants.minimumTapTarget)
-                        .background(Color.primaryTeal)
-                        .foregroundStyle(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
+                    NCButton(title: "Report New Incident", icon: "plus.circle.fill", variant: .ncPrimary) {}
                 }
                 .accessibilityIdentifier("ReportNewIncidentButton")
                 .listRowInsets(EdgeInsets(
@@ -57,9 +54,9 @@ struct IncidentListView: View {
             if rows.isEmpty {
                 Section {
                     EmptyStateView(
-                        icon: "exclamationmark.triangle",
-                        title: "No incidents match this filter",
-                        message: "Create a report whenever safety or wellbeing concerns arise."
+                        icon: emptyStateIcon,
+                        title: emptyStateTitle,
+                        message: emptyStateMessage
                     )
                     .listRowBackground(Color.clear)
                 }
@@ -79,6 +76,31 @@ struct IncidentListView: View {
                         ))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
+                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                            Button {
+                                // Navigation available by tapping row.
+                            } label: {
+                                Label("View Details", systemImage: "eye")
+                            }
+                            .tint(.blue)
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if report.incidentStatus == .draft {
+                                Button(role: .destructive) {
+                                    // Draft delete to be implemented with model context action.
+                                } label: {
+                                    Label("Delete Draft", systemImage: "trash")
+                                }
+                            }
+                            if report.incidentStatus == .countersigned {
+                                Button {
+                                    _ = incidentViewModel.markParentNotified(report: report)
+                                } label: {
+                                    Label("Mark Parent Notified", systemImage: "bell")
+                                }
+                                .tint(.warningAmber)
+                            }
+                        }
                     }
                 }
             }
@@ -89,8 +111,42 @@ struct IncidentListView: View {
         .accessibilityIdentifier("IncidentReportsList")
         .navigationTitle("Incident Reports")
         .navigationBarTitleDisplayMode(.large)
+        .tint(.primaryTeal)
         .onAppear {
             incidentViewModel.refresh()
+        }
+    }
+}
+
+private extension IncidentListView {
+    var emptyStateIcon: String {
+        switch incidentViewModel.listFilter {
+        case .all: return "exclamationmark.shield"
+        case .draft: return "hourglass"
+        case .submitted: return "tray"
+        case .parentNotified: return "checkmark.circle"
+        }
+    }
+
+    var emptyStateTitle: String {
+        switch incidentViewModel.listFilter {
+        case .all: return "No incidents recorded"
+        case .draft: return "No saved drafts"
+        case .submitted: return "No incidents awaiting action"
+        case .parentNotified: return "All incidents are up to date"
+        }
+    }
+
+    var emptyStateMessage: String {
+        switch incidentViewModel.listFilter {
+        case .all:
+            return "Tap 'Report New Incident' if you need to log an accident, near miss, or safeguarding concern."
+        case .draft:
+            return "Incidents you save for later will appear here."
+        case .submitted:
+            return "Submitted and countersigned incidents will appear here."
+        case .parentNotified:
+            return "Great work!"
         }
     }
 }

@@ -160,6 +160,15 @@ extension IncidentCategory {
             return "Illness or medical episode requiring documentation."
         }
     }
+
+    var isSeriousIncident: Bool {
+        switch self {
+        case .safeguardingConcern, .allergicReaction, .accidentFirstAid, .medicalIncident:
+            return true
+        case .accidentMinor, .nearMiss:
+            return false
+        }
+    }
 }
 
 // MARK: - IncidentStatus
@@ -170,6 +179,7 @@ extension IncidentStatus {
         switch self {
         case .draft: return "Draft"
         case .submittedForReview: return "Submitted"
+        case .countersigned: return "Countersigned"
         case .parentNotified: return "Parent notified"
         case .acknowledged: return "Acknowledged"
         }

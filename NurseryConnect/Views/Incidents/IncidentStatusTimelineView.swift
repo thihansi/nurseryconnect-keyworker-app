@@ -14,18 +14,25 @@ import SwiftUI
 struct IncidentStatusTimelineView: View {
     /// Current incident status.
     let status: IncidentStatus?
+    let submittedAt: Date?
+    let countersignedAt: Date?
+    let parentNotifiedAt: Date?
+    let acknowledgedAt: Date?
+    @State private var pulse = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             Text("Status timeline")
-                .font(.headline.weight(.semibold))
-            IncidentStatusStepRow(title: "Draft", isComplete: statusRank(status) >= statusRank(.draft))
-            IncidentStatusStepRow(title: "Submitted", isComplete: statusRank(status) >= statusRank(.submittedForReview))
-            IncidentStatusStepRow(title: "Parent notified", isComplete: statusRank(status) >= statusRank(.parentNotified))
-            IncidentStatusStepRow(title: "Acknowledged", isComplete: statusRank(status) >= statusRank(.acknowledged))
+                .font(.ncSubheadline)
+            IncidentStatusStepRow(title: "Draft", symbol: "pencil", state: state(for: .draft), timestamp: submittedAt, showConnector: true)
+            IncidentStatusStepRow(title: "Submitted", symbol: "paperplane.fill", state: state(for: .submittedForReview), timestamp: submittedAt, showConnector: true)
+            IncidentStatusStepRow(title: "Countersigned", symbol: "person.badge.checkmark", state: state(for: .countersigned), timestamp: countersignedAt, showConnector: true)
+            IncidentStatusStepRow(title: "Parent notified", symbol: "bell.fill", state: state(for: .parentNotified), timestamp: parentNotifiedAt, showConnector: true)
+            IncidentStatusStepRow(title: "Acknowledged", symbol: "checkmark.seal.fill", state: state(for: .acknowledged), timestamp: acknowledgedAt, showConnector: false)
         }
         .padding()
-        .ncCardStyle()
+        .ncGlassCard()
+        .onAppear { pulse = true }
     }
 
     /// Maps statuses to a stable ordering for display completeness.
@@ -38,11 +45,21 @@ struct IncidentStatusTimelineView: View {
             return 1
         case .submittedForReview:
             return 2
-        case .parentNotified:
+        case .countersigned:
             return 3
-        case .acknowledged:
+        case .parentNotified:
             return 4
+        case .acknowledged:
+            return 5
         }
+    }
+
+    private func state(for target: IncidentStatus) -> IncidentStatusNodeState {
+        let current = statusRank(status)
+        let targetRank = statusRank(target)
+        if current > targetRank { return .completed }
+        if current == targetRank { return .current }
+        return .pending
     }
 }
 
@@ -50,22 +67,75 @@ struct IncidentStatusTimelineView: View {
 
 private struct IncidentStatusStepRow: View {
     let title: String
-    let isComplete: Bool
+    let symbol: String
+    let state: IncidentStatusNodeState
+    let timestamp: Date?
+    let showConnector: Bool
 
     var body: some View {
-        HStack {
-            Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isComplete ? Color.successGreen : Color.textSecondary)
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: Spacing.md) {
+            VStack(spacing: 0) {
+                ZStack {
+                    Circle()
+                        .fill(fillColor)
+                        .frame(width: 32, height: 32)
+                    Image(systemName: symbol)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(iconColor)
+                }
+                if showConnector {
+                    connector
+                        .frame(width: 2, height: 26)
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(state == .current ? .ncSubheadline : .ncBody)
+                        .foregroundStyle(Color.textPrimary)
+                }
+                if let timestamp {
+                    Text(timestamp.ncFormattedDateTime())
+                        .font(.ncCaption)
+                        .foregroundStyle(Color.textTertiary)
+                }
+            }
         }
+    }
+
+    @ViewBuilder
+    private var connector: some View {
+        if state == .pending {
+            Rectangle()
+                .fill(Color(.systemGray4))
+                .mask {
+                    Rectangle().stroke(style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+                }
+        } else {
+            Rectangle().fill(Color.primaryTeal.opacity(0.6))
+        }
+    }
+
+    private var fillColor: Color {
+        switch state {
+        case .completed, .current: return .primaryTeal
+        case .pending: return Color(.systemGray4)
+        }
+    }
+
+    private var iconColor: Color {
+        state == .pending ? .textTertiary : .white
     }
 }
 
+private enum IncidentStatusNodeState {
+    case completed
+    case current
+    case pending
+}
+
 #Preview {
-    IncidentStatusTimelineView(status: .submittedForReview)
+    IncidentStatusTimelineView(status: .submittedForReview, submittedAt: Date(), countersignedAt: nil, parentNotifiedAt: nil, acknowledgedAt: nil)
         .padding()
 }
 

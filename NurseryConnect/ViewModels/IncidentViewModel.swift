@@ -80,21 +80,20 @@ final class IncidentViewModel: ObservableObject {
     /// Applies the selected list filter.
     /// - Returns: Sorted incidents for display.
     func filteredIncidents() -> [IncidentReport] {
-        let calendar = Calendar.current
-        let today = Date()
         switch listFilter {
         case .all:
             return incidents
-        case .today:
-            return incidents.filter { $0.reportedAt.ncIsSameDay(as: today, calendar: calendar) }
-        case .pendingReview:
-            return incidents.filter { report in
-                guard let status = report.incidentStatus else {
-                    return false
-                }
-                return status == .draft || status == .submittedForReview
-            }
+        case .draft:
+            return incidents.filter { $0.incidentStatus == .draft }
+        case .submitted:
+            return incidents.filter { $0.incidentStatus == .submittedForReview || $0.incidentStatus == .countersigned }
+        case .parentNotified:
+            return incidents.filter { $0.incidentStatus == .parentNotified || $0.incidentStatus == .acknowledged }
         }
+    }
+
+    var overdueCount: Int {
+        incidents.filter { $0.isParentNotificationOverdue }.count
     }
 
     /// Counts draft incidents for the tab badge.

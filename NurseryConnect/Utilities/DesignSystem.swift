@@ -38,10 +38,6 @@ extension Font {
     static let ncBody: Font = .system(.body, design: .default, weight: .regular)
     static let ncCaption: Font = .system(.caption, design: .rounded, weight: .medium)
     static let ncLabel: Font = .system(.caption2, design: .rounded, weight: .semibold)
-
-    private static func system(_ style: Font.TextStyle, design: Font.Design, weight: Font.Weight) -> Font {
-        .system(style, design: design, weight: weight)
-    }
 }
 
 extension View {
