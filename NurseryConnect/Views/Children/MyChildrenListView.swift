@@ -6,15 +6,13 @@
 //  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
-import SwiftData
 import SwiftUI
+import SwiftData
 
 // MARK: - Layout constants
 
 private enum MyChildrenListLayout {
     static let scrollBottomInset: CGFloat = 120   // clearance above floating tab bar
-    static let fabTrailingPadding: CGFloat = 22
-    static let fabBottomPadding: CGFloat = 36
     static let heroTopOverlap: CGFloat = 0
     static let heroCardCornerRadius: CGFloat = 26
     static let sectionSpacing: CGFloat = 14
@@ -36,12 +34,9 @@ struct MyChildrenListView: View {
     @Binding var selectedRootTab: Int
     @EnvironmentObject private var childListViewModel: ChildListViewModel
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
-    @Environment(\.modelContext) private var modelContext
 
     @State private var searchText = ""
     @State private var selectedFilter: ChildrenFilter = .all
-    @State private var isPresentingQuickLogPicker = false
-    @State private var selectedQuickLogChild: Child?
     @State private var scrollRestoreChildID: UUID?
 
     /// Staggered list entrance — row ids shown after delay.
@@ -57,16 +52,20 @@ struct MyChildrenListView: View {
     }
 
     private var filteredChildren: [Child] {
-        childListViewModel.children
+        let visibleChildren = childListViewModel.children
             .filter { child in
                 child.matchesSearch(searchText) && matchesSelectedFilter(for: child)
             }
-            .sorted { a, b in
-                let aPresent = childListViewModel.isCheckedIn(for: a.id)
-                let bPresent = childListViewModel.isCheckedIn(for: b.id)
-                if aPresent != bPresent { return aPresent }
-                return a.displayName.localizedStandardCompare(b.displayName) == .orderedAscending
-            }
+
+        let checkedInChildren = visibleChildren
+            .filter { childListViewModel.isCheckedIn(for: $0.id) }
+            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+
+        let otherChildren = visibleChildren
+            .filter { !childListViewModel.isCheckedIn(for: $0.id) }
+            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+
+        return checkedInChildren + otherChildren
     }
 
 
@@ -99,7 +98,6 @@ struct MyChildrenListView: View {
             .navigationBarTitleDisplayMode(.large)
             .scrollContentBackground(.hidden)
             .background { Color(hex: "#EEF0FF").ignoresSafeArea() }
-            .overlay(alignment: .bottomTrailing) { fabButton }
             .accessibilityIdentifier("MyChildrenList")
             .navigationDestination(for: DiaryRoute.self) { route in
                 if let child = childListViewModel.children.first(where: { $0.id == route.childId }) {
@@ -135,21 +133,6 @@ struct MyChildrenListView: View {
                         }
                     }
                 }
-            }
-            .onChange(of: selectedQuickLogChild) { _, new in
-                if new == nil { childListViewModel.recomputeAggregatesFromStore() }
-            }
-            .sheet(isPresented: $isPresentingQuickLogPicker) {
-                QuickLogChildPickerView(children: childListViewModel.children) { child in
-                    selectedQuickLogChild = child
-                }
-            }
-            .sheet(item: $selectedQuickLogChild) { child in
-                AddDiaryEntryView(
-                    modelContext: modelContext,
-                    child: child,
-                    initialType: .activity
-                )
             }
         }
     }
@@ -475,17 +458,10 @@ struct MyChildrenListView: View {
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button {
-                        selectedQuickLogChild = child
-                    } label: {
-                        Label(Strings.QuickLog.swipeQuickLog, systemImage: "plus.circle.fill")
-                    }
-                    .tint(Color(hex: "#A898FF"))
-
-                    Button {
                         scrollRestoreChildID = child.id
                         navigationPath.append(DiaryRoute(childId: child.id, initialSegment: 1))
                     } label: {
-                        Label(Strings.QuickLog.swipeViewProfile, systemImage: "person.crop.circle")
+                        Label("View Profile", systemImage: "person.crop.circle")
                     }
                     .tint(Color(hex: "#5BBDAA"))
                 }
@@ -544,57 +520,6 @@ struct MyChildrenListView: View {
                 }
         }
         .padding(.top, 4)
-    }
-
-    // MARK: - FAB (Quick Log)
-
-    private var fabButton: some View {
-        VStack(spacing: 4) {
-            Button {
-                isPresentingQuickLogPicker = true
-            } label: {
-                ZStack {
-                    // Blossom-pink glow halo — matches shadow.floating_action.light token
-                    Circle()
-                        .fill(Color(hex: "#FF8AC6").opacity(0.28))
-                        .frame(width: 56, height: 56)
-                        .blur(radius: 14)
-
-                    // Main button — brand gradient (blossom → lavender)
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: "#FF8AC6"), Color(hex: "#A898FF")],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 56, height: 56)
-                        .overlay {
-                            Circle()
-                                .stroke(Color.white.opacity(0.32), lineWidth: 1.5)
-                        }
-                        .shadow(color: Color(hex: "#FF8AC6").opacity(0.40), radius: 18, x: 0, y: 7)
-                        .shadow(color: Color(hex: "#A898FF").opacity(0.22), radius: 8,  x: 0, y: 3)
-
-                    Image(systemName: "plus")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                .frame(minWidth: 56, minHeight: 56)
-            }
-            .accessibilityIdentifier("QuickLogButton")
-            .accessibilityLabel(Strings.QuickLog.fabAccessibilityLabel)
-            .disabled(childListViewModel.children.isEmpty)
-            .scaleEffect(childListViewModel.children.isEmpty ? 0.85 : 1.0)
-            .animation(.spring(response: 0.35, dampingFraction: 0.65), value: childListViewModel.children.isEmpty)
-
-            Text("Quick Log")
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(Color(hex: "#6B74A8"))
-        }
-        .padding(.trailing, MyChildrenListLayout.fabTrailingPadding)
-        .padding(.bottom, MyChildrenListLayout.fabBottomPadding)
     }
 
     // MARK: - Helpers
@@ -692,61 +617,6 @@ private extension Child {
         text.isEmpty
             || preferredName.localizedCaseInsensitiveContains(text)
             || fullName.localizedCaseInsensitiveContains(text)
-    }
-}
-
-// MARK: - QuickLogChildPickerView
-
-private struct QuickLogChildPickerView: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var searchText = ""
-    let children: [Child]
-    let onSelect: (Child) -> Void
-
-    private var filteredChildren: [Child] {
-        children.filter { $0.matchesSearch(searchText) }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List(filteredChildren, id: \.id) { child in
-                Button {
-                    onSelect(child)
-                    dismiss()
-                } label: {
-                    HStack(spacing: 14) {
-                        ChildAvatarView(
-                            name: child.preferredName.isEmpty ? child.fullName : child.preferredName,
-                            colorHex: child.profileColorHex,
-                            size: 42
-                        )
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(child.displayName)
-                                .font(.headline.weight(.bold))
-                                .foregroundStyle(Color.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(child.fullName)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(Color.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .padding(.vertical, 6)
-                }
-                .buttonStyle(.plain)
-            }
-            .scrollContentBackground(.hidden)
-            .background(Color.softBackground.ignoresSafeArea())
-            .searchable(text: $searchText, prompt: Strings.QuickLog.searchPlaceholder)
-            .navigationTitle(Strings.QuickLog.sheetTitle)
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                        .font(.body.weight(.semibold))
-                }
-            }
-        }
     }
 }
 

@@ -39,15 +39,6 @@ enum Strings {
         static let noSearchMessage = "Try clearing your search or changing the filter."
     }
 
-    // MARK: QuickLog
-    enum QuickLog {
-        static let sheetTitle = "Quick Log"
-        static let searchPlaceholder = "Search child…"
-        static let fabAccessibilityLabel = "Quick log entry"
-        static let swipeQuickLog = "Quick Log"
-        static let swipeViewProfile = "View Profile"
-    }
-
     // MARK: Accessibility
     enum A11y {
         static let goToUnsubmittedIncident = "Go to unsubmitted incident report"

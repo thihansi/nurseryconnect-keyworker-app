@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 // MARK: - Hex parsing
 
@@ -65,6 +66,37 @@ extension Color {
     static let ncIncidentsAccent = Color(hex: "#FF8880")
     static let ncDiaryAccent = Color(hex: "#B0BAFF")
     static let ncProfileAccent = Color(hex: "#FF8AC6")
+
+    // MARK: - Semantic surfaces and borders (adaptive)
+
+    static let ncSurfacePrimary = Color(uiColor: .systemBackground)
+    static let ncSurfaceSecondary = Color(uiColor: .secondarySystemBackground)
+    static let ncSurfaceTertiary = Color(uiColor: .tertiarySystemBackground)
+
+    static let ncBorderSubtle = Color(uiColor: .separator).opacity(0.35)
+    static let ncBorderDefault = Color(uiColor: .separator).opacity(0.55)
+    static let ncBorderStrong = Color(uiColor: .separator).opacity(0.8)
+
+    // MARK: - Semantic state palette
+
+    static let ncStatusSuccess = Color(hex: "#00A874")
+    static let ncStatusSuccessBackground = Color(hex: "#E7FAF2")
+    static let ncStatusSuccessBorder = Color(hex: "#B8EDD8")
+
+    static let ncStatusWarning = Color(hex: "#B88400")
+    static let ncStatusWarningBackground = Color(hex: "#FFF7E2")
+    static let ncStatusWarningBorder = Color(hex: "#F5DC9B")
+
+    static let ncStatusError = Color(hex: "#CB2F2F")
+    static let ncStatusErrorBackground = Color(hex: "#FFF1F1")
+    static let ncStatusErrorBorder = Color(hex: "#FFB7B3")
+
+    // MARK: - Module icon tints
+
+    static let ncMoodTint = Color(hex: "#C79200")
+    static let ncSleepTint = Color(hex: "#259CD9")
+    static let ncMealsTint = Color(hex: "#E56B2E")
+    static let ncActivitiesTint = Color(hex: "#0A9B70")
 }
 
 extension LinearGradient {

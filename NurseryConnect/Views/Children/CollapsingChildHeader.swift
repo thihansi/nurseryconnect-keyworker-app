@@ -94,12 +94,12 @@ struct CollapsingChildHeaderView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, verticalPadding)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Color.ncSurfacePrimary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(Color.white.opacity(0.85), lineWidth: 1)
+                .stroke(Color.ncBorderSubtle, lineWidth: 1)
         }
-        .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
+        .ncCardShadow()
         .animation(.spring(response: 0.28, dampingFraction: 0.88), value: collapseProgress)
         .accessibilityIdentifier("ChildDiaryHeaderCard")
     }
@@ -109,8 +109,8 @@ struct CollapsingChildHeaderView: View {
             .font(.system(size: 10, weight: .semibold))
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(Color(hex: "#E4DEFF"), in: Capsule())
-            .foregroundStyle(Color(hex: "#6B46FF"))
+            .background(Color.ncDiaryAccent.opacity(0.22), in: Capsule())
+            .foregroundStyle(Color.ncPrimaryPressed)
     }
 
     private var preferredNameText: String {
@@ -120,7 +120,7 @@ struct CollapsingChildHeaderView: View {
     private var avatarView: some View {
         Text(initialsText)
             .font(.system(size: 17, weight: .bold))
-            .foregroundStyle(Color(hex: "#8B6EFF"))
+            .foregroundStyle(Color.ncPrimaryPressed)
             .frame(width: 40, height: 40)
             .background(
                 LinearGradient.ncBrandGradient.opacity(0.18),
@@ -157,7 +157,7 @@ struct CollapsingChildHeaderView: View {
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(LinearGradient.ncBrandGradient, in: Capsule())
+                    .background(Color.ncStatusSuccess, in: Capsule())
             }
             .buttonStyle(.plain)
         } else if attendanceRecord?.checkOutTime == nil {
@@ -167,7 +167,7 @@ struct CollapsingChildHeaderView: View {
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color(hex: "#FF8880"), in: Capsule())
+                    .background(Color.ncStatusError, in: Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -189,27 +189,27 @@ struct CollapsingChildHeaderView: View {
         if let checkOut = attendanceRecord?.checkOutTime {
             return AttendanceStatus(
                 text: "Checked out \u{00B7} \(checkOut.ncFormattedShortTime())",
-                dotColor: Color(hex: "#9BA3C8"),
-                textColor: Color(hex: "#9BA3C8"),
-                backgroundColor: Color(hex: "#F2F3FC"),
-                borderColor: Color(hex: "#E0E4FF")
+                dotColor: Color.ncTextTertiary,
+                textColor: Color.ncTextTertiary,
+                backgroundColor: Color.ncSurfaceSecondary,
+                borderColor: Color.ncBorderDefault
             )
         }
         if let checkIn = attendanceRecord?.checkInTime {
             return AttendanceStatus(
                 text: "Checked in \u{00B7} \(checkIn.ncFormattedShortTime())",
-                dotColor: Color(hex: "#00C48C"),
-                textColor: Color(hex: "#00C48C"),
-                backgroundColor: Color(hex: "#C6FFE8"),
-                borderColor: Color(hex: "#93FFCF")
+                dotColor: Color.ncStatusSuccess,
+                textColor: Color.ncStatusSuccess,
+                backgroundColor: Color.ncStatusSuccessBackground,
+                borderColor: Color.ncStatusSuccessBorder
             )
         }
         return AttendanceStatus(
             text: "Not yet checked in",
-            dotColor: Color(hex: "#9BA3C8"),
-            textColor: Color(hex: "#9BA3C8"),
-            backgroundColor: Color(hex: "#F2F3FC"),
-            borderColor: Color(hex: "#E0E4FF")
+            dotColor: Color.ncTextTertiary,
+            textColor: Color.ncTextTertiary,
+            backgroundColor: Color.ncSurfaceSecondary,
+            borderColor: Color.ncBorderDefault
         )
     }
 }

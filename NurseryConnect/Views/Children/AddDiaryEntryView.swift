@@ -142,74 +142,72 @@ struct AddDiaryEntryView: View {
 
     private var successOverlay: some View {
         ZStack {
-            // Full screen frosted backdrop
-            Color.black.opacity(0.12)
-                .background(.ultraThinMaterial)
+            // Soft frosted backdrop that matches app glass theme
+            Color.black.opacity(0.10)
+                .background(.ultraThinMaterial.opacity(0.95))
                 .ignoresSafeArea()
 
-            VStack(spacing: 24) {
+            VStack(spacing: 18) {
                 ZStack {
-                    // Outer glow
+                    // Ambient success glow
                     Circle()
-                        .fill(Color(hex: "#00C48C").opacity(0.20))
-                        .frame(width: 90, height: 90)
-                        .blur(radius: 12)
+                        .fill(Color.ncStatusSuccess.opacity(0.22))
+                        .frame(width: 104, height: 104)
+                        .blur(radius: 18)
 
-                    // Glass circle
                     Circle()
-                        .fill(.ultraThinMaterial)
-                        .overlay(Circle().fill(Color.white.opacity(0.70)))
-                        .frame(width: 76, height: 76)
-                        .overlay(
+                        .fill(Color.ncSurfacePrimary.opacity(0.92))
+                        .frame(width: 78, height: 78)
+                        .overlay {
                             Circle()
-                                .stroke(
+                                .strokeBorder(
                                     LinearGradient(
-                                        colors: [Color.white, Color.white.opacity(0.3)],
-                                        startPoint: .topLeading, endPoint: .bottomTrailing
+                                        colors: [Color.ncStatusSuccess, Color.ncPrimary],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
                                     ),
-                                    lineWidth: 1.5
+                                    lineWidth: 2
                                 )
-                        )
-                        .shadow(color: Color(hex: "#00C48C").opacity(0.25), radius: 15, x: 0, y: 8)
+                        }
+                        .overlay {
+                            Circle()
+                                .strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
+                                .padding(4)
+                        }
+                        .shadow(color: Color.ncStatusSuccess.opacity(0.28), radius: 12, x: 0, y: 6)
 
                     Image(systemName: "checkmark")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(hex: "#00C48C"))
+                        .font(.system(size: 30, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color.ncStatusSuccess)
                 }
 
-                VStack(spacing: 6) {
+                VStack(spacing: 7) {
                     Text("Entry Saved")
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(Color(hex: "#252A5A"))
+                        .foregroundStyle(Color.ncTextPrimary)
                     Text("The child's diary has been securely updated.")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Color(hex: "#6B74A8"))
+                        .foregroundStyle(Color.ncTextSecondary)
                         .multilineTextAlignment(.center)
                 }
             }
-            .padding(.horizontal, 32)
-            .padding(.top, 40)
-            .padding(.bottom, 44)
-            .frame(maxWidth: 320)
+            .padding(.horizontal, 28)
+            .padding(.top, 32)
+            .padding(.bottom, 34)
+            .frame(maxWidth: 312)
             .background(
-                RoundedRectangle(cornerRadius: 32, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 32, style: .continuous)
-                            .fill(Color.white.opacity(0.85))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 32, style: .continuous)
-                            .stroke(
-                                LinearGradient(
-                                    colors: [Color.white, Color.white.opacity(0.3)],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1.5
-                            )
-                    )
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(Color.ncSurfacePrimary.opacity(0.95))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .fill(.ultraThinMaterial.opacity(0.7))
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .strokeBorder(Color.ncBorderSubtle, lineWidth: 1)
+                    }
             )
-            .shadow(color: Color(hex: "#A898FF").opacity(0.25), radius: 40, x: 0, y: 20)
+            .shadow(color: Color.ncPrimary.opacity(0.16), radius: 28, x: 0, y: 14)
             .transition(.asymmetric(
                 insertion: .scale(scale: 0.85).combined(with: .opacity).animation(.spring(response: 0.45, dampingFraction: 0.7)),
                 removal: .scale(scale: 0.95).combined(with: .opacity).animation(.easeIn(duration: 0.2))
@@ -227,12 +225,12 @@ struct AddDiaryEntryView: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.primaryTeal)
+                    .foregroundStyle(Color.ncPrimary)
                 Text("Save")
                     .fontWeight(.bold)
             }
             .font(.subheadline)
-            .foregroundStyle(Color.primaryTeal)
+            .foregroundStyle(Color.ncPrimary)
             .padding(.horizontal, 8)
             .padding(.vertical, 2)
         }

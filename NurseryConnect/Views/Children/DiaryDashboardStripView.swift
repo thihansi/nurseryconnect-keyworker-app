@@ -45,7 +45,7 @@ struct DiaryDashboardStripView: View {
         return DashboardSummaryCard(
             icon: "face.smiling",
             iconBackground: Color.ncMoodAccent,
-            iconForeground: Color(hex: "#E6B000"),
+            iconForeground: Color.ncMoodTint,
             label: "MOOD",
             value: moodTitle,
             sublabel: sublabel
@@ -66,7 +66,7 @@ struct DiaryDashboardStripView: View {
         return DashboardSummaryCard(
             icon: "moon.zzz",
             iconBackground: Color.ncSleepAccent,
-            iconForeground: Color(hex: "#3DBFFF"),
+            iconForeground: Color.ncSleepTint,
             label: "SLEEP TODAY",
             value: value,
             sublabel: sublabel
@@ -88,7 +88,7 @@ struct DiaryDashboardStripView: View {
         return DashboardSummaryCard(
             icon: "fork.knife",
             iconBackground: Color.ncMealsAccent,
-            iconForeground: Color(hex: "#FF7A3D"),
+            iconForeground: Color.ncMealsTint,
             label: "LAST MEAL",
             value: value,
             sublabel: sublabel
@@ -103,7 +103,7 @@ struct DiaryDashboardStripView: View {
         return DashboardSummaryCard(
             icon: "figure.play",
             iconBackground: Color.ncActivitiesAccent,
-            iconForeground: Color(hex: "#00AA7A"),
+            iconForeground: Color.ncActivitiesTint,
             label: "ACTIVITIES",
             value: value,
             sublabel: sublabel
@@ -148,11 +148,11 @@ private struct DashboardSummaryCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 10)
         .padding(.horizontal, 11)
-        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.ncSurfacePrimary.opacity(0.9), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.85), lineWidth: 1)
+                .stroke(Color.ncBorderSubtle, lineWidth: 1)
         }
-        .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
+        .ncCardShadow()
     }
 }
