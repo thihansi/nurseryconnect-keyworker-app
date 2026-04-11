@@ -21,20 +21,16 @@ final class AuthorisedCollector {
     var name: String
     /// Relationship to child.
     var relationship: String
-    /// Optional contact number.
-    var phoneNumber: String?
 
     init(
         id: UUID,
         childId: UUID,
         name: String,
-        relationship: String,
-        phoneNumber: String? = nil
+        relationship: String
     ) {
         self.id = id
         self.childId = childId
         self.name = name
         self.relationship = relationship
-        self.phoneNumber = phoneNumber
     }
 }
