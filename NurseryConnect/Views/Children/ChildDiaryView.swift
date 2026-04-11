@@ -20,7 +20,8 @@ struct ChildDiaryView: View {
         static let fabBottomPadding: CGFloat = 124
         static let scrollBottomInset: CGFloat = 150
         static let cardSpacing: CGFloat = 12
-        static let topHeaderSpacer: CGFloat = 164
+        static let topHeaderSpacer: CGFloat = 222
+        static let headerBackdropHeight: CGFloat = 222
     }
 
     /// Child profile shown by the screen.
@@ -61,8 +62,6 @@ struct ChildDiaryView: View {
                 VStack(spacing: Layout.cardSpacing) {
                     ScrollOffsetReaderView()
                     Color.clear.frame(height: Layout.topHeaderSpacer)
-                    AllergyWarningBanner(allergies: child.allergies)
-                        .padding(.horizontal, LayoutConstants.horizontalPadding)
                     GlassSegmentedControl(selection: $selectedTab)
                         .padding(.horizontal, LayoutConstants.horizontalPadding)
                     contentView
@@ -77,15 +76,23 @@ struct ChildDiaryView: View {
             }
 
             VStack(spacing: 0) {
-                CollapsingChildHeaderView(
-                    child: child,
-                    scrollOffset: scrollOffset,
-                    attendanceRecord: attendanceViewModel.todaysRecord,
-                    onTapCheckIn: openCheckInFlow,
-                    onTapCheckOut: openCheckOutFlow
-                )
-                    .padding(.horizontal, LayoutConstants.horizontalPadding)
-                    .padding(.top, 8)
+                Rectangle()
+                    .fill(Color.ncBackgroundCanvas)
+                    .frame(height: Layout.headerBackdropHeight)
+                    .overlay(alignment: .top) {
+                        VStack(spacing: 10) {
+                            CollapsingChildHeaderView(
+                                child: child,
+                                scrollOffset: scrollOffset,
+                                attendanceRecord: attendanceViewModel.todaysRecord,
+                                onTapCheckIn: openCheckInFlow,
+                                onTapCheckOut: openCheckOutFlow
+                            )
+                            AllergyWarningBanner(allergies: child.allergies)
+                        }
+                        .padding(.horizontal, LayoutConstants.horizontalPadding)
+                        .padding(.top, 8)
+                    }
                 Spacer(minLength: 0)
             }
 
