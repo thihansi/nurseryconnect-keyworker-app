@@ -46,4 +46,31 @@ extension Color {
             blue:  Double(value         & 0xFF) / 255
         )
     }
+
+    // MARK: - NurseryConnect design tokens
+
+    static let ncBackgroundBase = Color(hex: "#F3F4FF")
+    static let ncBackgroundCanvas = Color(hex: "#EEF0FF")
+    static let ncSurface = Color(hex: "#FFFFFF")
+    static let ncPrimary = Color(hex: "#A898FF")
+    static let ncPrimaryPressed = Color(hex: "#8B6EFF")
+    static let ncTextPrimary = Color(hex: "#252A5A")
+    static let ncTextSecondary = Color(hex: "#6B74A8")
+    static let ncTextTertiary = Color(hex: "#9BA3C8")
+
+    static let ncMealsAccent = Color(hex: "#FFA06E")
+    static let ncSleepAccent = Color(hex: "#6DD0FF")
+    static let ncActivitiesAccent = Color(hex: "#5EFFC0")
+    static let ncMoodAccent = Color(hex: "#FFD740")
+    static let ncIncidentsAccent = Color(hex: "#FF8880")
+    static let ncDiaryAccent = Color(hex: "#B0BAFF")
+    static let ncProfileAccent = Color(hex: "#FF8AC6")
+}
+
+extension LinearGradient {
+    static let ncBrandGradient = LinearGradient(
+        colors: [Color(hex: "#FF8AC6"), Color(hex: "#A898FF"), Color(hex: "#6DD0FF")],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
 }

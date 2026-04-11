@@ -46,7 +46,7 @@ private struct DiaryRichEntryCard: View {
             typeSpecificContent
         }
         .padding(14)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(typeStyle.borderColor)
@@ -54,14 +54,15 @@ private struct DiaryRichEntryCard: View {
                 .padding(.vertical, 2)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(Color.black.opacity(0.06), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(Color.white.opacity(0.85), lineWidth: 1)
         }
+        .shadow(color: Color.ncPrimary.opacity(0.08), radius: 20, x: 0, y: 6)
     }
 
     private var headerRow: some View {
         HStack(alignment: .center, spacing: 8) {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(typeStyle.iconBackground)
                 .frame(width: 22, height: 22)
                 .overlay {
@@ -70,14 +71,14 @@ private struct DiaryRichEntryCard: View {
                         .foregroundStyle(typeStyle.iconTint)
                 }
             Text(entryTitle)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color.primary)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Color.ncTextPrimary)
                 .lineLimit(1)
             Spacer(minLength: 0)
             Text(entry.timestamp.ncFormattedShortTime())
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: 11, weight: .medium))
                 .monospacedDigit()
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(Color.ncTextTertiary)
         }
     }
 
@@ -109,12 +110,12 @@ private struct DiaryRichEntryCard: View {
     private var sleepContent: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(sleepDurationText)
-                .font(.system(size: 35, weight: .bold))
-                .foregroundStyle(Color(hex: "#3F8F79"))
+                .font(.system(size: 22, weight: .heavy))
+                .foregroundStyle(Color(hex: "#3DBFFF"))
             if let start = entry.sleepStart, let end = entry.sleepEnd {
                 Text("\(start.ncFormattedShortTime()) \u{2192} \(end.ncFormattedShortTime())")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.ncTextSecondary)
             }
         }
     }
@@ -132,7 +133,7 @@ private struct DiaryRichEntryCard: View {
             } else if entry.mealFoodItems.isEmpty {
                 Text("No foods recorded")
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.ncTextSecondary)
             } else {
                 FlowChipsView(labels: entry.mealFoodItems)
             }
@@ -141,10 +142,16 @@ private struct DiaryRichEntryCard: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(Color(hex: "#E8E8ED"))
+                            .fill(Color.ncPrimary.opacity(0.12))
                             .frame(height: 4)
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(Color(hex: "#3F8F79"))
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color.ncPrimary, Color.ncSleepAccent],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
                             .frame(width: geo.size.width * mealConsumptionFraction, height: 4)
                     }
                 }
@@ -154,11 +161,11 @@ private struct DiaryRichEntryCard: View {
             HStack {
                 Text(mealConsumptionText)
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.ncTextSecondary)
                 Spacer(minLength: 0)
                 Text(drinkDetailsLine)
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.ncTextSecondary)
             }
         }
     }
@@ -169,13 +176,13 @@ private struct DiaryRichEntryCard: View {
             if let social = socialNoteText {
                 Text(social)
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.ncTextSecondary)
                     .lineLimit(1)
             }
             if !entry.details.isEmpty {
                 Text(entry.details)
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.ncTextSecondary)
                     .lineLimit(2)
             }
         }
@@ -185,23 +192,34 @@ private struct DiaryRichEntryCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 if let area = entry.eyfsArea {
-                    EntryChip(text: area.displayTitle, background: Color(hex: "#E6F1FB"), foreground: Color(hex: "#4F7BAA"))
+                    EntryChip(
+                        text: area.displayTitle,
+                        background: Color(hex: "#EEF9FF"),
+                        foreground: Color(hex: "#00AAFF"),
+                        border: Color(hex: "#D0F0FF")
+                    )
                 }
                 if let duration = entry.activityDurationMinutes {
-                    EntryChip(text: "\(duration) min", background: Color(hex: "#F1F1F5"), foreground: Color(hex: "#6E6E73"))
+                    EntryChip(
+                        text: "\(duration) min",
+                        background: Color(hex: "#F1F1F5"),
+                        foreground: Color(hex: "#6E6E73"),
+                        border: Color(hex: "#E3E5EE")
+                    )
                 }
                 if let setting = entry.activitySetting {
                     EntryChip(
                         text: setting.capitalized,
                         background: Color(hex: "#F1F1F5"),
-                        foreground: Color(hex: "#6E6E73")
+                        foreground: Color(hex: "#6E6E73"),
+                        border: Color(hex: "#E3E5EE")
                     )
                 }
             }
             if !entry.details.isEmpty {
                 Text(entry.details)
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.ncTextSecondary)
                     .lineLimit(2)
             }
         }
@@ -210,14 +228,19 @@ private struct DiaryRichEntryCard: View {
     private var milestoneContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let area = entry.eyfsArea {
-                EntryChip(text: area.displayTitle, background: Color(hex: "#EEEDFE"), foreground: Color(hex: "#534AB7"))
+                EntryChip(
+                    text: area.displayTitle,
+                    background: Color(hex: "#EEF9FF"),
+                    foreground: Color(hex: "#00AAFF"),
+                    border: Color(hex: "#D0F0FF")
+                )
             }
             Text("\(entry.milestoneAgeBand ?? "Age band not set") \u{00B7} \(milestoneLevelTitle)")
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color.secondary)
+                .foregroundStyle(Color.ncTextSecondary)
             Text(entry.milestoneTitle ?? entry.details)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.primary)
+                .foregroundStyle(Color.ncTextPrimary)
                 .lineLimit(2)
             HStack(spacing: 5) {
                 Circle()
@@ -234,13 +257,14 @@ private struct DiaryRichEntryCard: View {
         VStack(alignment: .leading, spacing: 8) {
             EntryChip(
                 text: entry.nappyType?.displayTitle ?? "Not specified",
-                background: Color(hex: "#F1EFE8"),
-                foreground: Color(hex: "#6E6E73")
+                background: Color(hex: "#F3F0FF"),
+                foreground: Color(hex: "#8B6EFF"),
+                border: Color(hex: "#E4DEFF")
             )
             if !entry.details.isEmpty {
                 Text(entry.details)
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.secondary)
+                    .foregroundStyle(Color.ncTextSecondary)
                     .lineLimit(2)
             }
         }
@@ -321,19 +345,19 @@ private struct DiaryRichEntryCard: View {
     private var typeStyle: EntryTypeStyle {
         switch entry.entryType ?? .activity {
         case .sleep:
-            return EntryTypeStyle(icon: "bed.double.fill", borderColor: Color(hex: "#9FE1CB"), iconBackground: Color(hex: "#E1F5EE"), iconTint: Color(hex: "#3F8F79"))
+            return EntryTypeStyle(icon: "bed.double.fill", borderColor: Color.ncSleepAccent, iconBackground: Color.ncSleepAccent.opacity(0.18), iconTint: Color(hex: "#3DBFFF"))
         case .meal:
-            return EntryTypeStyle(icon: "fork.knife", borderColor: Color(hex: "#FAC775"), iconBackground: Color(hex: "#FAEEDA"), iconTint: Color(hex: "#B0802D"))
+            return EntryTypeStyle(icon: "fork.knife", borderColor: Color.ncMealsAccent, iconBackground: Color.ncMealsAccent.opacity(0.18), iconTint: Color(hex: "#FF7A3D"))
         case .wellbeing:
-            return EntryTypeStyle(icon: "heart.fill", borderColor: Color(hex: "#F4C0D1"), iconBackground: Color(hex: "#FBEAF0"), iconTint: Color(hex: "#C15A82"))
+            return EntryTypeStyle(icon: "heart.fill", borderColor: Color.ncMoodAccent, iconBackground: Color.ncMoodAccent.opacity(0.18), iconTint: Color(hex: "#E6B000"))
         case .activity:
-            return EntryTypeStyle(icon: "figure.play", borderColor: Color(hex: "#B5D4F4"), iconBackground: Color(hex: "#E6F1FB"), iconTint: Color(hex: "#4F7BAA"))
+            return EntryTypeStyle(icon: "figure.play", borderColor: Color.ncActivitiesAccent, iconBackground: Color.ncActivitiesAccent.opacity(0.18), iconTint: Color(hex: "#00AA7A"))
         case .milestone:
-            return EntryTypeStyle(icon: "star.fill", borderColor: Color(hex: "#CECBF6"), iconBackground: Color(hex: "#EEEDFE"), iconTint: Color(hex: "#6A60CF"))
+            return EntryTypeStyle(icon: "star.fill", borderColor: Color.ncPrimary, iconBackground: Color.ncPrimary.opacity(0.18), iconTint: Color.ncPrimaryPressed)
         case .nappy:
-            return EntryTypeStyle(icon: "drop.fill", borderColor: Color(hex: "#D3D1C7"), iconBackground: Color(hex: "#F1EFE8"), iconTint: Color(hex: "#75736A"))
+            return EntryTypeStyle(icon: "drop.fill", borderColor: Color.ncDiaryAccent, iconBackground: Color.ncDiaryAccent.opacity(0.22), iconTint: Color.ncPrimaryPressed)
         case .arrival, .departure:
-            return EntryTypeStyle(icon: "clock.fill", borderColor: Color(hex: "#D3D1C7"), iconBackground: Color(hex: "#F1EFE8"), iconTint: Color(hex: "#75736A"))
+            return EntryTypeStyle(icon: "clock.fill", borderColor: Color.ncDiaryAccent, iconBackground: Color.ncDiaryAccent.opacity(0.22), iconTint: Color.ncPrimaryPressed)
         }
     }
 }
@@ -349,6 +373,7 @@ private struct EntryChip: View {
     let text: String
     let background: Color
     let foreground: Color
+    let border: Color
 
     var body: some View {
         Text(text)
@@ -357,6 +382,9 @@ private struct EntryChip: View {
             .padding(.vertical, 3)
             .background(background, in: Capsule())
             .foregroundStyle(foreground)
+            .overlay {
+                Capsule().stroke(border, lineWidth: 1)
+            }
     }
 }
 
@@ -372,22 +400,25 @@ private struct MoodPill: View {
             .padding(.vertical, 4)
             .background(colors.background, in: Capsule())
             .foregroundStyle(colors.foreground)
+            .overlay {
+                Capsule().stroke(Color(hex: "#FFE880"), lineWidth: 1)
+            }
     }
 
     private var moodColors: (background: Color, foreground: Color) {
         switch mood {
         case .happy:
-            return (Color(hex: "#EAF8EF"), Color(hex: "#1E7A4E"))
+            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
         case .settled:
-            return (Color(hex: "#EEF7FB"), Color(hex: "#286C9E"))
+            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
         case .unsettled:
-            return (Color(hex: "#FFF2E8"), Color(hex: "#9A5A1B"))
+            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
         case .upset:
-            return (Color(hex: "#FDECEE"), Color(hex: "#A33A50"))
+            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
         case .unwell:
-            return (Color(hex: "#F3EEF9"), Color(hex: "#694A9A"))
+            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
         case nil:
-            return (Color(hex: "#F1F1F5"), Color(hex: "#6E6E73"))
+            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
         }
     }
 }
@@ -402,8 +433,12 @@ private struct FlowChipsView: View {
                     .font(.system(size: 10, weight: .medium))
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(Color(hex: "#F4F4F7"), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .foregroundStyle(Color(hex: "#3A3A3C"))
+                    .background(Color(hex: "#FFF4EE"), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .foregroundStyle(Color(hex: "#FF7A3D"))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(Color(hex: "#FFE1CC"), lineWidth: 1)
+                    }
             }
             if labels.count > 4 {
                 Text("+\(labels.count - 4)")
