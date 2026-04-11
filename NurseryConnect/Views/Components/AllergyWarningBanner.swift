@@ -14,44 +14,47 @@ import SwiftUI
 struct AllergyWarningBanner: View {
     /// Allergen phrases to display; hidden when empty.
     let allergies: [String]
-    /// Drives the pulsing emphasis border animation.
-    @State private var isPulsing = false
 
     var body: some View {
         if allergies.isEmpty {
             EmptyView()
         } else {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Color.white)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color(hex: "#FFE3E3"))
+                    .frame(width: 28, height: 28)
+                    .overlay {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color(hex: "#CE4A4A"))
+                            .accessibilityHidden(true)
+                    }
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Allergy alert")
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(Color.white)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color(hex: "#A43B3B"))
+                        .textCase(.uppercase)
+                        .tracking(0.8)
                     Text(allergies.joined(separator: ", "))
-                        .font(.subheadline)
-                        .foregroundStyle(Color.white.opacity(0.95))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color(hex: "#7E2F2F"))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(LayoutConstants.horizontalPadding)
-            .background(Color.alertRed)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color(hex: "#FFF6F6"))
             .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous)
-                    .stroke(Color.red.opacity(isPulsing ? 1.0 : 0.3), lineWidth: 1)
-                    .animation(
-                        .easeInOut(duration: 1.4).repeatForever(autoreverses: true),
-                        value: isPulsing
-                    )
-            }
-            .onAppear {
-                isPulsing = true
+                    .stroke(Color(hex: "#F2CACA"), lineWidth: 0.8)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text("Allergies: \(allergies.joined(separator: ", "))"))
         }
+
     }
 }
 
