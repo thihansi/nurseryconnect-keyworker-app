@@ -17,104 +17,80 @@ struct IncidentListView: View {
 
     var body: some View {
         let rows = incidentViewModel.filteredIncidents()
-        List {
-            Section {
-                IncidentStatisticsStripView(
-                    total: incidentViewModel.incidents.count,
-                    overdue: incidentViewModel.overdueCount,
-                    draft: incidentViewModel.incidents.filter { $0.incidentStatus == .draft }.count,
-                    resolved: incidentViewModel.incidents.filter { $0.incidentStatus == .acknowledged }.count
-                )
-                .listRowBackground(Color.clear)
-                Picker("Filter", selection: $incidentViewModel.listFilter) {
-                    ForEach(IncidentListFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-            }
-
-            Section {
-                NavigationLink {
-                    NewIncidentReportView(resumeReport: nil)
-                } label: {
-                    NCButton(title: "Report New Incident", icon: "plus.circle.fill", variant: .ncPrimary) {}
-                }
-                .accessibilityIdentifier("ReportNewIncidentButton")
-                .listRowInsets(EdgeInsets(
-                    top: 8,
-                    leading: LayoutConstants.horizontalPadding,
-                    bottom: 8,
-                    trailing: LayoutConstants.horizontalPadding
-                ))
-                .listRowBackground(Color.clear)
-            }
-
-            if rows.isEmpty {
-                Section {
-                    EmptyStateView(
-                        icon: emptyStateIcon,
-                        title: emptyStateTitle,
-                        message: emptyStateMessage
+        GeometryReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    IncidentStatisticsStripView(
+                        total: incidentViewModel.incidents.count,
+                        overdue: incidentViewModel.overdueCount,
+                        draft: incidentViewModel.incidents.filter { $0.incidentStatus == .draft }.count,
+                        resolved: incidentViewModel.incidents.filter { $0.incidentStatus == .acknowledged }.count
                     )
-                    .listRowBackground(Color.clear)
-                }
-            } else {
-                Section {
-                    ForEach(rows, id: \.id) { report in
-                        NavigationLink {
-                            IncidentDetailView(reportId: report.id)
-                        } label: {
-                            IncidentCard(report: report)
-                        }
-                        .listRowInsets(EdgeInsets(
-                            top: 8,
-                            leading: LayoutConstants.horizontalPadding,
-                            bottom: 8,
-                            trailing: LayoutConstants.horizontalPadding
-                        ))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                            Button {
-                                // Navigation available by tapping row.
-                            } label: {
-                                Label("View Details", systemImage: "eye")
-                            }
-                            .tint(.blue)
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            if report.incidentStatus == .draft {
-                                Button(role: .destructive) {
-                                    // Draft delete to be implemented with model context action.
-                                } label: {
-                                    Label("Delete Draft", systemImage: "trash")
-                                }
-                            }
-                            if report.incidentStatus == .countersigned {
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: Spacing.sm) {
+                            ForEach(IncidentListFilter.allCases) { filter in
                                 Button {
-                                    _ = incidentViewModel.markParentNotified(report: report)
+                                    incidentViewModel.listFilter = filter
                                 } label: {
-                                    Label("Mark Parent Notified", systemImage: "bell")
+                                    Text(filter.title)
+                                        .font(.ncLabel)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .background(
+                                            Capsule()
+                                                .fill(incidentViewModel.listFilter == filter ? Color.primaryTeal : Color.primaryTeal.opacity(0.12))
+                                        )
+                                        .foregroundStyle(incidentViewModel.listFilter == filter ? Color.white : Color.primaryTeal)
                                 }
-                                .tint(.warningAmber)
+                                .buttonStyle(.plain)
                             }
                         }
                     }
+
+                    NavigationLink {
+                        NewIncidentReportView(resumeReport: nil)
+                    } label: {
+                        NCButton(title: "Report New Incident", icon: "plus.circle.fill", variant: .ncPrimary) {}
+                    }
+
+                    if rows.isEmpty {
+                        EmptyStateView(
+                            icon: emptyStateIcon,
+                            title: emptyStateTitle,
+                            message: emptyStateMessage
+                        )
+                    } else {
+                        ForEach(rows, id: \.id) { report in
+                            NavigationLink {
+                                IncidentDetailView(reportId: report.id)
+                            } label: {
+                                IncidentCard(report: report)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, Spacing.sm)
+                .padding(.bottom, proxy.safeAreaInsets.bottom + 16)
+                .safeAreaPadding(.bottom, proxy.safeAreaInsets.bottom)
+            }
+            .safeAreaInset(edge: .bottom) {
+                Color.clear.frame(height: proxy.safeAreaInsets.bottom)
+            }
+            .accessibilityIdentifier("IncidentReportsList")
+            .background(Color.softBackground)
+            .onAppear {
+                incidentViewModel.refresh()
             }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
         .background(Color.softBackground)
-        .accessibilityIdentifier("IncidentReportsList")
         .navigationTitle("Incident Reports")
         .navigationBarTitleDisplayMode(.large)
         .tint(.primaryTeal)
-        .onAppear {
-            incidentViewModel.refresh()
-        }
     }
 }
 
