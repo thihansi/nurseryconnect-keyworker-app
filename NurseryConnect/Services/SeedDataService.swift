@@ -153,13 +153,91 @@ enum SeedDataService {
             incidentDescription: "Minor trip on uneven paving; grazed knee cleaned and plaster applied.",
             immediateActionTaken: "First aid administered, comfort given, play supervised closely afterwards.",
             witnesses: ["Alex Reed"],
-            statusRaw: IncidentStatus.submittedForReview.rawValue,
+            statusRaw: IncidentStatus.draft.rawValue,
             parentNotifiedAt: nil,
             markers: []
+        )
+        let submitted = IncidentReport(
+            id: UUID(),
+            childId: incidentChildId,
+            childName: "Thihansi Gunawardena",
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: now.addingTimeInterval(-45 * 60),
+            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue,
+            incidentLocation: "Play area",
+            incidentDescription: "Slipped while running.",
+            immediateActionTaken: "Ice pack and observation.",
+            witnesses: ["Ava Kim"],
+            statusRaw: IncidentStatus.submittedForReview.rawValue,
+            markers: []
+        )
+        let countersigned = IncidentReport(
+            id: UUID(),
+            childId: incidentChildId,
+            childName: "Suhansi Sansiluni",
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: now.addingTimeInterval(-90 * 60),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue,
+            incidentLocation: "Entrance",
+            incidentDescription: "Door almost closed on fingers.",
+            immediateActionTaken: "Door guard checked.",
+            witnesses: [],
+            statusRaw: IncidentStatus.parentNotified.rawValue,
+            parentNotifiedAt: now.addingTimeInterval(-50 * 60),
+            countersignedAt: now.addingTimeInterval(-60 * 60),
+            countersignerName: "Room Leader (Simulated)"
+        )
+        let acknowledged = IncidentReport(
+            id: UUID(),
+            childId: incidentChildId,
+            childName: "Dinara Dulakshi",
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: now.addingTimeInterval(-3 * 60 * 60),
+            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue,
+            incidentLocation: "Snack room",
+            incidentDescription: "Minor bump to forehead.",
+            immediateActionTaken: "Cold compress applied.",
+            witnesses: ["Leah White"],
+            statusRaw: IncidentStatus.acknowledged.rawValue,
+            parentNotifiedAt: now.addingTimeInterval(-2 * 60 * 60),
+            countersignedAt: now.addingTimeInterval(-150 * 60),
+            countersignerName: "Room Leader (Simulated)",
+            acknowledgedAt: now.addingTimeInterval(-80 * 60)
+        )
+        let overdue = IncidentReport(
+            id: UUID(),
+            childId: incidentChildId,
+            childName: "Saneli Neleesa",
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: now.addingTimeInterval(-3 * 60 * 60),
+            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue,
+            incidentLocation: "Outdoor steps",
+            incidentDescription: "Trip on step edge.",
+            immediateActionTaken: "Checked and monitored.",
+            witnesses: [],
+            statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        let serious = IncidentReport(
+            id: UUID(),
+            childId: incidentChildId,
+            childName: "Thedeesha Perera",
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: now.addingTimeInterval(-40 * 60),
+            incidentCategoryRaw: IncidentCategory.safeguardingConcern.rawValue,
+            incidentLocation: "Quiet room",
+            incidentDescription: "Disclosure made to staff.",
+            immediateActionTaken: "DSL informed immediately.",
+            witnesses: ["Emma Rose"],
+            statusRaw: IncidentStatus.submittedForReview.rawValue
         )
         modelContext.insert(activityEntry)
         modelContext.insert(mealEntry)
         modelContext.insert(incident)
+        modelContext.insert(submitted)
+        modelContext.insert(countersigned)
+        modelContext.insert(acknowledged)
+        modelContext.insert(overdue)
+        modelContext.insert(serious)
         do {
             try modelContext.save()
             defaults.set(true, forKey: UserDefaultsKeys.hasSeededNurseryConnectData)
