@@ -41,11 +41,7 @@ struct ChildTodayDiarySectionView: View {
                 )
                 .padding(.horizontal, LayoutConstants.horizontalPadding)
             } else {
-                LazyVStack(spacing: 12) {
-                    ForEach(entries, id: \.id) { entry in
-                        DiaryEntryCard(entry: entry)
-                    }
-                }
+                DiaryEntryListView(entries: entries)
                 .padding(.horizontal, LayoutConstants.horizontalPadding)
             }
 

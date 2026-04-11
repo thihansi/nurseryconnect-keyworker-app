@@ -55,18 +55,21 @@ struct CollapsingChildHeaderView: View {
 
     /// Main header body.
     var body: some View {
-        let _ = scrollOffset
+        let collapseProgress = max(0, min(1, -scrollOffset / 90))
+        let verticalPadding = 13 - (collapseProgress * 4)
         VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .center, spacing: 12) {
                 avatarView
                 VStack(alignment: .leading, spacing: 3) {
                     Text(child.fullName)
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 16 - (collapseProgress * 1.5), weight: .bold))
                         .foregroundStyle(Color.ncTextPrimary)
-                    Text(preferredNameText)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Color.ncTextSecondary)
-                    roomBadge
+                    if collapseProgress < 0.85 {
+                        Text(preferredNameText)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Color.ncTextSecondary)
+                        roomBadge
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -90,13 +93,14 @@ struct CollapsingChildHeaderView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
-        .padding(.vertical, 13)
+        .padding(.vertical, verticalPadding)
         .background(Color.white, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(Color.white.opacity(0.85), lineWidth: 1)
         }
         .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
+        .animation(.spring(response: 0.28, dampingFraction: 0.88), value: collapseProgress)
         .accessibilityIdentifier("ChildDiaryHeaderCard")
     }
 
@@ -169,12 +173,7 @@ struct CollapsingChildHeaderView: View {
         }
     }
 
-    private var todayDateText: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale.current
-        formatter.dateFormat = "EEEE, d MMMM yyyy"
-        return formatter.string(from: Date())
-    }
+    private var todayDateText: String { Date().ncFormattedFullDayDate() }
 
     private var initialsText: String {
         let source = child.preferredName.isEmpty ? child.fullName : child.preferredName

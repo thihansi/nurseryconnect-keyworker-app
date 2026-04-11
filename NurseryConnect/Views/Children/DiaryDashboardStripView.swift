@@ -14,8 +14,6 @@ import SwiftUI
 struct DiaryDashboardStripView: View {
     /// Source entries for metrics.
     let entries: [DiaryEntry]
-    /// Child profile (reserved for future personalization).
-    let child: Child
 
     var body: some View {
         LazyVGrid(columns: columns, spacing: 10) {

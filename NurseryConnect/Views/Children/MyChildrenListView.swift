@@ -47,9 +47,6 @@ struct MyChildrenListView: View {
     /// Staggered list entrance — row ids shown after delay.
     @State private var staggeredRowShown: Set<UUID> = []
 
-    // Animated mesh gradient phase
-    @State private var meshPhase: CGFloat = 0
-
     // MARK: Computed helpers
 
     private var assignedCount: Int   { childListViewModel.children.count }
@@ -101,7 +98,7 @@ struct MyChildrenListView: View {
             .navigationTitle(Strings.ChildList.navigationTitle)
             .navigationBarTitleDisplayMode(.large)
             .scrollContentBackground(.hidden)
-            .background { backgroundLayer }
+            .background { Color(hex: "#EEF0FF").ignoresSafeArea() }
             .overlay(alignment: .bottomTrailing) { fabButton }
             .accessibilityIdentifier("MyChildrenList")
             .navigationDestination(for: DiaryRoute.self) { route in
@@ -125,9 +122,6 @@ struct MyChildrenListView: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             .onAppear {
                 incidentViewModel.updateStaleDraftBanner()
-                withAnimation(.linear(duration: 12).repeatForever(autoreverses: true)) {
-                    meshPhase = 1
-                }
             }
             .onChange(of: navigationPath.count) { oldCount, newCount in
                 if newCount < oldCount {
@@ -158,78 +152,6 @@ struct MyChildrenListView: View {
                 )
             }
         }
-    }
-
-    // MARK: - Background
-    //
-    // semantic.background.canvas.light = #EEF0FF (page-level canvas behind cards)
-    // Animated orbs use the four brand gradient stops:
-    //   orb-1  blossom  #FF8AC6   (brand.gradient.start)
-    //   orb-2  lavender #A898FF   (brand.gradient.mid / brand.primary.default)
-    //   orb-3  sky      #6DD0FF   (brand.gradient.end)
-    //   orb-4  mint     #5EFFC0   (modules.activities.accent.light)
-
-    @ViewBuilder
-    private var backgroundLayer: some View {
-        ZStack {
-            // semantic.background.canvas.light — #EEF0FF
-            Color(hex: "#EEF0FF")
-
-            // semantic.background.base.light — #F3F4FF whisper overlay
-            LinearGradient(
-                colors: [
-                    Color(hex: "#F3F4FF").opacity(0.90),
-                    Color(hex: "#EEF0FF").opacity(0.80)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            // Orb-1: blossom #FF8AC6 — top-left (brand.gradient.start)
-            Circle()
-            .fill(RadialGradient(
-                colors: [Color(hex: "#FF8AC6").opacity(0.50), Color.clear],
-                center: .center, startRadius: 0, endRadius: 250
-            ))
-            .frame(width: 500, height: 500)
-            .blur(radius: 80)
-            .offset(x: -100 + meshPhase * 30, y: -100 - meshPhase * 40)
-            .allowsHitTesting(false)
-
-            // Orb-2: lavender #A898FF — upper-right (brand.primary.default)
-            Circle()
-            .fill(RadialGradient(
-                colors: [Color(hex: "#A898FF").opacity(0.45), Color.clear],
-                center: .center, startRadius: 0, endRadius: 300
-            ))
-            .frame(width: 600, height: 600)
-            .blur(radius: 80)
-            .offset(x: 150 - meshPhase * 20, y: 200 - meshPhase * 15)
-            .allowsHitTesting(false)
-
-            // Orb-3: sky #6DD0FF — centre-bottom (brand.gradient.end)
-            Circle()
-            .fill(RadialGradient(
-                colors: [Color(hex: "#6DD0FF").opacity(0.35), Color.clear],
-                center: .center, startRadius: 0, endRadius: 225
-            ))
-            .frame(width: 450, height: 450)
-            .blur(radius: 80)
-            .offset(x: 120 + meshPhase * 15, y: -300 + meshPhase * 20)
-            .allowsHitTesting(false)
-
-            // Orb-4: mint #5EFFC0 — bottom-right (modules.activities)
-            Circle()
-            .fill(RadialGradient(
-                colors: [Color(hex: "#5EFFC0").opacity(0.30), Color.clear],
-                center: .center, startRadius: 0, endRadius: 150
-            ))
-            .frame(width: 300, height: 300)
-            .blur(radius: 80)
-            .offset(x: 160 - meshPhase * 10, y: 400 + meshPhase * 12)
-            .allowsHitTesting(false)
-        }
-        .ignoresSafeArea()
     }
 
     // MARK: - Hero Header Card
@@ -285,37 +207,14 @@ struct MyChildrenListView: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 18)
         .background {
-            ZStack {
-                // glass.card.backdrop_blur — .ultraThinMaterial (24px)
-                RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                // glass.tint.light.card — rgba(255,255,255,0.62)
-                RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
-                    .fill(Color.white.opacity(0.62))
-            }
-            .overlay(alignment: .top) {
-                // glass.card.inner_highlight.light — inset 0 1px 0 rgba(255,255,255,0.9)
-                RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
-                    .fill(LinearGradient(
-                        colors: [Color.white.opacity(0.90), Color.clear],
-                        startPoint: .top, endPoint: .init(x: 0.5, y: 0.30)
-                    ))
-            }
-            .overlay {
-                // glass.border.light.standard — rgba(255,255,255,0.85) @ 1px
-                RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.85), Color.white.opacity(0.30)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-            }
+            RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
+                .fill(Color.white)
+                .overlay {
+                    RoundedRectangle(cornerRadius: MyChildrenListLayout.heroCardCornerRadius, style: .continuous)
+                        .stroke(Color(hex: "#E8E5F2"), lineWidth: 1)
+                }
         }
-        // semantic.shadow.card.light — rgba(168,152,255,0.18) + rgba(168,152,255,0.10)
-        .shadow(color: Color(hex: "#A898FF").opacity(0.18), radius: 16, x: 0, y: 8)
-        .shadow(color: Color(hex: "#A898FF").opacity(0.10), radius: 4,  x: 0, y: 2)
+        .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.top, MyChildrenListLayout.heroTopOverlap)
     }
 
@@ -365,9 +264,6 @@ struct MyChildrenListView: View {
 
     // MARK: Attendance pill
     //
-    // glass.tint.light.chip — rgba(255,255,255,0.50); token border lavender.300 opacity 0.35
-    // text: neutral.700 #252A5A (number) + neutral.400 #9BA3C8 (label)
-
     private var attendancePill: some View {
         VStack(spacing: 3) {
             Text("\(checkedInCount)/\(assignedCount)")
@@ -385,22 +281,12 @@ struct MyChildrenListView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
         .background {
-            // glass.tint.light.chip — rgba(255,255,255,0.50) + border lavender 300
             Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay { Capsule().fill(Color.white.opacity(0.50)) }
+                .fill(Color.white)
                 .overlay {
-                    Capsule().stroke(
-                        LinearGradient(
-                            colors: [Color(hex: "#A898FF").opacity(0.35), Color(hex: "#6DD0FF").opacity(0.20)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
+                    Capsule().stroke(Color(hex: "#A898FF"), lineWidth: 1)
                 }
         }
-        // shadow.card.light — rgba(168,152,255,0.18)
-        .shadow(color: Color(hex: "#A898FF").opacity(0.18), radius: 8, y: 3)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(checkedInCount) of \(assignedCount) children present today")
     }
@@ -409,10 +295,6 @@ struct MyChildrenListView: View {
 
     // MARK: - Search Bar
     //
-    // glass.tint.light.card — rgba(255,255,255,0.62) fill
-    // glass.border.light.standard — rgba(255,255,255,0.85)
-    // text: neutral.700 input; neutral.400 placeholder
-
     private var searchBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
@@ -445,20 +327,18 @@ struct MyChildrenListView: View {
         .padding(.vertical, 13)
         .background {
             Capsule()
-                .fill(.ultraThinMaterial)                             // glass.blur.md
-                .overlay { Capsule().fill(Color.white.opacity(0.62)) }// glass.tint.light.card
+                .fill(Color.white)
                 .overlay {
                     Capsule()
                         .stroke(
                             searchText.isEmpty
-                                ? Color.white.opacity(0.85)           // glass.border.light.standard
-                                : Color(hex: "#A898FF").opacity(0.50),// brand.primary focused
+                                ? Color(hex: "#E8E5F2")
+                                : Color(hex: "#A898FF"),
                             lineWidth: 1
                         )
                 }
         }
-        // shadow.card.light
-        .shadow(color: Color(hex: "#A898FF").opacity(0.12), radius: 10, x: 0, y: 3)
+        .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 2)
         .animation(.easeInOut(duration: 0.2), value: searchText.isEmpty)
     }
 
@@ -657,10 +537,10 @@ struct MyChildrenListView: View {
         .padding(.horizontal, 16)
         .background {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(0.15))
+                .fill(Color.white)
                 .overlay {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.white.opacity(0.22), lineWidth: 1)
+                        .stroke(Color(hex: "#E8E5F2"), lineWidth: 1)
                 }
         }
         .padding(.top, 4)
@@ -752,8 +632,7 @@ struct MyChildrenListView: View {
 // MARK: - PremiumFilterChip
 //
 // Active:   brand.primary.default #A898FF solid fill, white text
-// Inactive: glass.tint.light.chip rgba(255,255,255,0.50) + glass.border.light.standard
-// text:     neutral.700 #252A5A inactive; white active
+// Inactive: white fill + #E8E5F2 border + #6B74A8 text
 
 private struct PremiumFilterChip: View {
     let title: String
@@ -766,8 +645,8 @@ private struct PremiumFilterChip: View {
                 .font(.system(.subheadline, design: .rounded).weight(.semibold))
                 .foregroundStyle(
                     isSelected
-                        ? Color.white                           // typography.on_gradient.primary
-                        : Color(hex: "#252A5A").opacity(0.75)  // neutral.700
+                        ? Color.white
+                        : Color(hex: "#6B74A8")
                 )
                 .contentTransition(.numericText())
                 .animation(.easeInOut(duration: 0.22), value: title)
@@ -777,18 +656,14 @@ private struct PremiumFilterChip: View {
                 .frame(minHeight: LayoutConstants.minimumTapTarget - 6)
                 .background {
                     if isSelected {
-                        // Active: lavender 300 — brand.primary.default
                         Capsule()
                             .fill(Color(hex: "#A898FF"))
-                            .shadow(color: Color(hex: "#A898FF").opacity(0.38), radius: 10, y: 4)
                     } else {
-                        // Inactive: glass.tint.light.chip
                         Capsule()
-                            .fill(.ultraThinMaterial)
-                            .overlay { Capsule().fill(Color.white.opacity(0.62)) }
+                            .fill(Color.white)
                             .overlay {
                                 Capsule()
-                                    .stroke(Color.white.opacity(0.85), lineWidth: 1)
+                                    .stroke(Color(hex: "#E8E5F2"), lineWidth: 1)
                             }
                     }
                 }

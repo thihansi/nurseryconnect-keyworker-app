@@ -41,23 +41,31 @@ private struct DiaryRichEntryCard: View {
     let entry: DiaryEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            headerRow
-            typeSpecificContent
-        }
-        .padding(14)
-        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 2, style: .continuous)
+        HStack(spacing: 0) {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 18,
+                bottomLeadingRadius: 18,
+                bottomTrailingRadius: 0,
+                topTrailingRadius: 0
+            )
                 .fill(typeStyle.borderColor)
                 .frame(width: 3)
-                .padding(.vertical, 2)
+
+            VStack(alignment: .leading, spacing: 10) {
+                headerRow
+                typeSpecificContent
+            }
+            .padding(14)
         }
+        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(Color.white.opacity(0.85), lineWidth: 1)
         }
         .shadow(color: Color.ncPrimary.opacity(0.08), radius: 20, x: 0, y: 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilitySummary)
     }
 
     private var headerRow: some View {
@@ -163,9 +171,11 @@ private struct DiaryRichEntryCard: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Color.ncTextSecondary)
                 Spacer(minLength: 0)
-                Text(drinkDetailsLine)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.ncTextSecondary)
+                if !isDrinkOnlyMeal {
+                    Text(drinkDetailsLine)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Color.ncTextSecondary)
+                }
             }
         }
     }
@@ -358,6 +368,26 @@ private struct DiaryRichEntryCard: View {
             return EntryTypeStyle(icon: "drop.fill", borderColor: Color.ncDiaryAccent, iconBackground: Color.ncDiaryAccent.opacity(0.22), iconTint: Color.ncPrimaryPressed)
         case .arrival, .departure:
             return EntryTypeStyle(icon: "clock.fill", borderColor: Color.ncDiaryAccent, iconBackground: Color.ncDiaryAccent.opacity(0.22), iconTint: Color.ncPrimaryPressed)
+        }
+    }
+
+    private var accessibilitySummary: String {
+        let timestamp = entry.timestamp.ncFormattedShortTime()
+        switch entry.entryType ?? .activity {
+        case .sleep:
+            return "\(entryTitle) at \(timestamp), duration \(sleepDurationText)"
+        case .meal:
+            return "\(entryTitle) at \(timestamp), \(mealConsumptionText), \(drinkDetailsLine)"
+        case .wellbeing:
+            return "\(entryTitle) at \(timestamp), \(entry.moodRating?.displayTitle ?? "mood not logged")"
+        case .activity:
+            return "\(entryTitle) at \(timestamp), \(entry.details.isEmpty ? "details not added" : entry.details)"
+        case .milestone:
+            return "\(entryTitle) at \(timestamp), \(entry.milestoneTitle ?? "milestone recorded")"
+        case .nappy:
+            return "\(entryTitle) at \(timestamp), \(entry.nappyType?.displayTitle ?? "type not specified")"
+        case .arrival, .departure:
+            return "\(entryTitle) at \(timestamp)"
         }
     }
 }

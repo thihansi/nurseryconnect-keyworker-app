@@ -38,7 +38,7 @@ struct AllergyWarningBanner: View {
                     Text(allergies.joined(separator: ", "))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(hex: "#D70015"))
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .truncationMode(.tail)
                 }
                 Spacer(minLength: 0)
