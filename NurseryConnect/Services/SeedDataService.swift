@@ -42,14 +42,6 @@ enum SeedDataService {
         let existingChildrenCount = (try? modelContext.fetchCount(existingChildrenDescriptor)) ?? 0
         let hasExistingChildren = existingChildrenCount > 0
         let defaults = UserDefaults.standard
-        if defaults.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData) && hasExistingChildren {
-            return
-        }
-        guard let diaryChildId = diarySampleChildId, let incidentChildId = incidentSampleChildId else {
-            return
-        }
-        let calendar = Calendar.current
-
         let specs: [(fullName: String, preferredName: String, dob: DateComponents, roomName: String, hex: String, allergies: [String], dietaryNotes: String, consent: Bool, collectors: [SeedCollectorSpec])] = [
             ("Thihansi Gunawardena", "Thihansi", DateComponents(year: 2022, month: 6, day: 12), "Teddy Bear Room", "#FF8AC6", [], "Vegetarian diet preferred", true, [("Nadeesha Gunawardena", .mother), ("Prasanna Gunawardena", .father), ("Somawathi Gunawardena", .grandparent)]),
             ("Suhansi Sansiluni", "Suhansi", DateComponents(year: 2021, month: 9, day: 3), "Bunny Room", "#5EFFC0", ["Dairy"], "Dairy-free meals required", true, [("Nimali Sansiluni", .mother), ("Chathura Sansiluni", .father), ("Malkanthi Sansiluni", .grandparent)]),
@@ -74,6 +66,14 @@ enum SeedDataService {
         ]
 
         guard specs.count == seededChildCount else { return }
+        if defaults.bool(forKey: UserDefaultsKeys.hasSeededNurseryConnectData) && hasExistingChildren {
+            backfillCollectorsIfNeeded(modelContext: modelContext, specs: specs)
+            return
+        }
+        guard let diaryChildId = diarySampleChildId, let incidentChildId = incidentSampleChildId else {
+            return
+        }
+        let calendar = Calendar.current
 
         var incidentChildFullName = ""
         for (index, spec) in specs.enumerated() {
@@ -165,6 +165,48 @@ enum SeedDataService {
             defaults.set(true, forKey: UserDefaultsKeys.hasSeededNurseryConnectData)
         } catch {
             modelContext.rollback()
+        }
+    }
+
+    @MainActor
+    private static func backfillCollectorsIfNeeded(
+        modelContext: ModelContext,
+        specs: [(fullName: String, preferredName: String, dob: DateComponents, roomName: String, hex: String, allergies: [String], dietaryNotes: String, consent: Bool, collectors: [SeedCollectorSpec])]
+    ) {
+        let childDescriptor = FetchDescriptor<Child>()
+        let existingChildren = (try? modelContext.fetch(childDescriptor)) ?? []
+        guard !existingChildren.isEmpty else { return }
+
+        let collectorDescriptor = FetchDescriptor<AuthorisedCollector>()
+        let existingCollectors = (try? modelContext.fetch(collectorDescriptor)) ?? []
+        var childIdsWithCollectors = Set(existingCollectors.map(\.childId))
+        var didInsert = false
+
+        for (index, spec) in specs.enumerated() {
+            guard let seedId = seedChildUUID(ordinal: index + 1) else { continue }
+            guard let child = existingChildren.first(where: { $0.id == seedId }) else { continue }
+            guard !childIdsWithCollectors.contains(child.id) else { continue }
+
+            for collector in spec.collectors {
+                modelContext.insert(
+                    AuthorisedCollector(
+                        id: UUID(),
+                        childId: child.id,
+                        name: collector.name,
+                        relationship: collector.relationship.rawValue
+                    )
+                )
+            }
+            childIdsWithCollectors.insert(child.id)
+            didInsert = true
+        }
+
+        if didInsert {
+            do {
+                try modelContext.save()
+            } catch {
+                modelContext.rollback()
+            }
         }
     }
 

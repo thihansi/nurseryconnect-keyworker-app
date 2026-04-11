@@ -89,52 +89,83 @@ struct AttendanceCardView: View {
     private var noRecordContent: some View {
         Button(action: onTapCheckIn) {
             HStack(spacing: 10) {
-                Image(systemName: "arrow.right.to.line")
-                    .font(.title3.weight(.semibold))
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.25))
+                        .frame(width: 32, height: 32)
+                    Image(systemName: "arrow.right.to.line")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                }
                 Text("Check In")
-                    .font(.headline.weight(.semibold))
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
                 Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .opacity(0.75)
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 13)
-            .background(
-                LinearGradient(
-                    colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(LinearGradient(
+                        colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ))
+                    .shadow(color: Color.primaryTeal.opacity(0.40), radius: 12, x: 0, y: 6)
+            }
         }
         .buttonStyle(.plain)
     }
 
     private func checkedInContent(_ record: AttendanceRecord) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Checked in at \(record.checkInTime?.ncFormattedShortTime() ?? "—")")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.textPrimary)
-                Text("by \(record.droppedOffBy) (\(displayRelationship(record.droppedOffByRelationship)))")
-                    .font(.footnote)
-                    .foregroundStyle(Color.textSecondary)
+        VStack(alignment: .leading, spacing: 10) {
+            // Check-in summary row
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color(hex: "#00C48C"))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Checked in at \(record.checkInTime?.ncFormattedShortTime() ?? "—")")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.textPrimary)
+                    Text("by \(record.droppedOffBy) (\(displayRelationship(record.droppedOffByRelationship)))")
+                        .font(.caption)
+                        .foregroundStyle(Color.textSecondary)
+                }
             }
-            Spacer(minLength: 8)
+            // Check-out button — full width, blossom accent
             Button(action: onTapCheckOut) {
-                Label("Check Out", systemImage: "arrow.left.from.line")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(
-                        LinearGradient(
-                            colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(Color.white.opacity(0.22))
+                            .frame(width: 30, height: 30)
+                        Image(systemName: "arrow.left.from.line")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                    Text("Check Out")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .opacity(0.75)
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 13)
+                .background {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(LinearGradient(
+                            colors: [Color(hex: "#FF8AC6"), Color(hex: "#E06FA8")],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
-                        ),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    )
-                    .foregroundStyle(.white)
+                        ))
+                        .shadow(color: Color(hex: "#FF8AC6").opacity(0.38), radius: 12, x: 0, y: 6)
+                }
             }
             .buttonStyle(.plain)
         }
