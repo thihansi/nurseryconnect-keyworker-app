@@ -84,18 +84,17 @@ extension ActivityType {
     var cardVisual: (icon: String, color: Color, label: String) {
         switch self {
         case .meal:
-            return ("fork.knife", .nurseryPeach, "Meal")
+            return ("fork.knife", .ncMealsTint, "Meal")
         case .sleep:
-            return ("moon.zzz.fill", .nurserySky, "Sleep")
+            return ("bed.double.fill", .ncSleepTint, "Sleep")
         case .nappy:
-            // drop.fill tinted coral (#FF8880) — signals bodily care, distinct from hydration
-            return ("drop.fill", Color(hex: "#FF8880"), "Nappy")
+            return ("drop.fill", .ncPrimaryPressed, "Nappy")
         case .learningActivity:
-            return ("puzzlepiece.fill", .nurseryBlossom, "Activity")
+            return ("figure.play", .ncActivitiesTint, "Activity")
         case .wellbeing:
-            return ("face.smiling.fill", .warningAmber, "Mood")
+            return ("heart.fill", .ncMoodTint, "Wellbeing")
         case .notes:
-            return ("doc.text.fill", Color(hex: "#8B8FD9"), "Notes")
+            return ("star.fill", .ncPrimaryPressed, "Milestone")
         }
     }
 }

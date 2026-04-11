@@ -57,13 +57,13 @@ private struct DiaryRichEntryCard: View {
             }
             .padding(14)
         }
-        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.ncSurfacePrimary.opacity(0.9), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.85), lineWidth: 1)
+                .stroke(Color.ncBorderSubtle, lineWidth: 1)
         }
-        .shadow(color: Color.ncPrimary.opacity(0.08), radius: 20, x: 0, y: 6)
+        .ncCardShadow()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilitySummary)
     }
@@ -119,7 +119,7 @@ private struct DiaryRichEntryCard: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(sleepDurationText)
                 .font(.system(size: 22, weight: .heavy))
-                .foregroundStyle(Color(hex: "#3DBFFF"))
+                .foregroundStyle(Color.ncSleepTint)
             if let start = entry.sleepStart, let end = entry.sleepEnd {
                 Text("\(start.ncFormattedShortTime()) \u{2192} \(end.ncFormattedShortTime())")
                     .font(.system(size: 11, weight: .medium))
@@ -133,16 +133,21 @@ private struct DiaryRichEntryCard: View {
             if isDrinkOnlyMeal {
                 HStack(spacing: 6) {
                     Image(systemName: "drop.fill")
-                        .foregroundStyle(Color(hex: "#4F7BAA"))
+                        .foregroundStyle(Color.ncSleepTint)
                     Text(drinkDetailsLine)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.primary)
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(Color.ncTextPrimary)
                 }
             } else if entry.mealFoodItems.isEmpty {
                 Text("No foods recorded")
                     .font(.system(size: 11))
                     .foregroundStyle(Color.ncTextSecondary)
             } else {
+                Text(entry.mealFoodItems.prefix(2).joined(separator: ", "))
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Color.ncMealsTint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 FlowChipsView(labels: entry.mealFoodItems)
             }
 
@@ -183,6 +188,11 @@ private struct DiaryRichEntryCard: View {
     private var wellbeingContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             MoodPill(mood: entry.moodRating)
+            Text(entry.moodRating?.displayTitle ?? "Mood not logged")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Color.ncMoodTint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             if let social = socialNoteText {
                 Text(social)
                     .font(.system(size: 11))
@@ -200,29 +210,42 @@ private struct DiaryRichEntryCard: View {
 
     private var activityContent: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let area = entry.eyfsArea {
+                Text(area.displayTitle)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Color.ncActivitiesTint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            } else if let activityType = entry.activityType, !activityType.isEmpty {
+                Text(activityType)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Color.ncActivitiesTint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
             HStack(spacing: 6) {
                 if let area = entry.eyfsArea {
                     EntryChip(
                         text: area.displayTitle,
-                        background: Color(hex: "#EEF9FF"),
-                        foreground: Color(hex: "#00AAFF"),
-                        border: Color(hex: "#D0F0FF")
+                        background: Color.ncSleepAccent.opacity(0.18),
+                        foreground: Color.ncSleepTint,
+                        border: Color.ncSleepAccent.opacity(0.4)
                     )
                 }
                 if let duration = entry.activityDurationMinutes {
                     EntryChip(
                         text: "\(duration) min",
-                        background: Color(hex: "#F1F1F5"),
-                        foreground: Color(hex: "#6E6E73"),
-                        border: Color(hex: "#E3E5EE")
+                        background: Color.ncSurfaceSecondary,
+                        foreground: Color.ncTextSecondary,
+                        border: Color.ncBorderSubtle
                     )
                 }
                 if let setting = entry.activitySetting {
                     EntryChip(
                         text: setting.capitalized,
-                        background: Color(hex: "#F1F1F5"),
-                        foreground: Color(hex: "#6E6E73"),
-                        border: Color(hex: "#E3E5EE")
+                        background: Color.ncSurfaceSecondary,
+                        foreground: Color.ncTextSecondary,
+                        border: Color.ncBorderSubtle
                     )
                 }
             }
@@ -237,39 +260,50 @@ private struct DiaryRichEntryCard: View {
 
     private var milestoneContent: some View {
         VStack(alignment: .leading, spacing: 8) {
+            Text(entry.milestoneTitle ?? "Milestone recorded")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(Color.ncPrimaryPressed)
+                .lineLimit(2)
             if let area = entry.eyfsArea {
                 EntryChip(
                     text: area.displayTitle,
-                    background: Color(hex: "#EEF9FF"),
-                    foreground: Color(hex: "#00AAFF"),
-                    border: Color(hex: "#D0F0FF")
+                    background: Color.ncSleepAccent.opacity(0.18),
+                    foreground: Color.ncSleepTint,
+                    border: Color.ncSleepAccent.opacity(0.4)
                 )
             }
             Text("\(entry.milestoneAgeBand ?? "Age band not set") \u{00B7} \(milestoneLevelTitle)")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Color.ncTextSecondary)
-            Text(entry.milestoneTitle ?? entry.details)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.ncTextPrimary)
-                .lineLimit(2)
+            if !entry.details.isEmpty {
+                Text(entry.details)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color.ncTextPrimary)
+                    .lineLimit(2)
+            }
             HStack(spacing: 5) {
                 Circle()
-                    .fill(Color(hex: "#7F74E6"))
+                    .fill(Color.ncPrimaryPressed)
                     .frame(width: 6, height: 6)
                 Text(milestoneLevelTitle)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color(hex: "#534AB7"))
+                    .foregroundStyle(Color.ncPrimaryPressed)
             }
         }
     }
 
     private var nappyContent: some View {
         VStack(alignment: .leading, spacing: 8) {
+            Text(entry.nappyType?.displayTitle ?? "Not specified")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Color.ncPrimaryPressed)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             EntryChip(
                 text: entry.nappyType?.displayTitle ?? "Not specified",
-                background: Color(hex: "#F3F0FF"),
-                foreground: Color(hex: "#8B6EFF"),
-                border: Color(hex: "#E4DEFF")
+                background: Color.ncDiaryAccent.opacity(0.22),
+                foreground: Color.ncPrimaryPressed,
+                border: Color.ncDiaryAccent.opacity(0.45)
             )
             if !entry.details.isEmpty {
                 Text(entry.details)
@@ -355,13 +389,13 @@ private struct DiaryRichEntryCard: View {
     private var typeStyle: EntryTypeStyle {
         switch entry.entryType ?? .activity {
         case .sleep:
-            return EntryTypeStyle(icon: "bed.double.fill", borderColor: Color.ncSleepAccent, iconBackground: Color.ncSleepAccent.opacity(0.18), iconTint: Color(hex: "#3DBFFF"))
+            return EntryTypeStyle(icon: "bed.double.fill", borderColor: Color.ncSleepAccent, iconBackground: Color.ncSleepAccent.opacity(0.18), iconTint: Color.ncSleepTint)
         case .meal:
-            return EntryTypeStyle(icon: "fork.knife", borderColor: Color.ncMealsAccent, iconBackground: Color.ncMealsAccent.opacity(0.18), iconTint: Color(hex: "#FF7A3D"))
+            return EntryTypeStyle(icon: "fork.knife", borderColor: Color.ncMealsAccent, iconBackground: Color.ncMealsAccent.opacity(0.18), iconTint: Color.ncMealsTint)
         case .wellbeing:
-            return EntryTypeStyle(icon: "heart.fill", borderColor: Color.ncMoodAccent, iconBackground: Color.ncMoodAccent.opacity(0.18), iconTint: Color(hex: "#E6B000"))
+            return EntryTypeStyle(icon: "heart.fill", borderColor: Color.ncMoodAccent, iconBackground: Color.ncMoodAccent.opacity(0.18), iconTint: Color.ncMoodTint)
         case .activity:
-            return EntryTypeStyle(icon: "figure.play", borderColor: Color.ncActivitiesAccent, iconBackground: Color.ncActivitiesAccent.opacity(0.18), iconTint: Color(hex: "#00AA7A"))
+            return EntryTypeStyle(icon: "figure.play", borderColor: Color.ncActivitiesAccent, iconBackground: Color.ncActivitiesAccent.opacity(0.18), iconTint: Color.ncActivitiesTint)
         case .milestone:
             return EntryTypeStyle(icon: "star.fill", borderColor: Color.ncPrimary, iconBackground: Color.ncPrimary.opacity(0.18), iconTint: Color.ncPrimaryPressed)
         case .nappy:
@@ -431,24 +465,24 @@ private struct MoodPill: View {
             .background(colors.background, in: Capsule())
             .foregroundStyle(colors.foreground)
             .overlay {
-                Capsule().stroke(Color(hex: "#FFE880"), lineWidth: 1)
+                Capsule().stroke(colors.foreground.opacity(0.35), lineWidth: 1)
             }
     }
 
     private var moodColors: (background: Color, foreground: Color) {
         switch mood {
         case .happy:
-            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
+            return (Color.ncMoodAccent.opacity(0.28), Color.ncMoodTint)
         case .settled:
-            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
+            return (Color.ncStatusSuccessBackground, Color.ncStatusSuccess)
         case .unsettled:
-            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
+            return (Color.ncStatusWarningBackground, Color.ncStatusWarning)
         case .upset:
-            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
+            return (Color.ncStatusErrorBackground, Color.ncStatusError)
         case .unwell:
-            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
+            return (Color.ncStatusErrorBackground, Color.ncStatusError)
         case nil:
-            return (Color(hex: "#FFF3C2"), Color(hex: "#E6B000"))
+            return (Color.ncSurfaceSecondary, Color.ncTextSecondary)
         }
     }
 }
@@ -463,11 +497,11 @@ private struct FlowChipsView: View {
                     .font(.system(size: 10, weight: .medium))
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(Color(hex: "#FFF4EE"), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .foregroundStyle(Color(hex: "#FF7A3D"))
+                    .background(Color.ncMealsAccent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .foregroundStyle(Color.ncMealsTint)
                     .overlay {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(Color(hex: "#FFE1CC"), lineWidth: 1)
+                            .stroke(Color.ncMealsAccent.opacity(0.4), lineWidth: 1)
                     }
             }
             if labels.count > 4 {

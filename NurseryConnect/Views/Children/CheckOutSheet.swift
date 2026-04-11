@@ -56,15 +56,24 @@ struct CheckOutSheet: View {
 
                         // ── Time display ──────────────────────────────────────
                         timeDisplay
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .ncLiquidGlassCard(radius: 22)
                             .padding(.bottom, 14)
 
                         // ── Authorised Collectors ─────────────────────────────
                         collectorsSection
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .ncLiquidGlassCard(radius: 22)
                             .padding(.bottom, 12)
 
                         // ── Someone else field (conditional) ──────────────────
                         if draft.isUnauthorisedPickup {
                             someoneElseField
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .ncLiquidGlassCard(radius: 22)
                                 .padding(.bottom, 12)
                                 .transition(.asymmetric(
                                     insertion: .move(edge: .top).combined(with: .opacity),
@@ -75,6 +84,9 @@ struct CheckOutSheet: View {
                         // ── Unauthorised warning (conditional) ────────────────
                         if draft.isUnauthorisedPickup && !draft.pickedUpByTrimmed.isEmpty {
                             unauthorisedWarning
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .ncLiquidGlassCard(radius: 22)
                                 .padding(.bottom, 12)
                                 .transition(.asymmetric(
                                     insertion: .move(edge: .top).combined(with: .opacity),
@@ -85,6 +97,9 @@ struct CheckOutSheet: View {
                         // ── Reason field (conditional) ────────────────────────
                         if draft.isUnauthorisedPickup && !draft.pickedUpByTrimmed.isEmpty {
                             unauthorisedReasonField
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 14)
+                                .ncLiquidGlassCard(radius: 22)
                                 .padding(.bottom, 12)
                                 .transition(.asymmetric(
                                     insertion: .move(edge: .top).combined(with: .opacity),
@@ -94,11 +109,15 @@ struct CheckOutSheet: View {
 
                         // ── Handover notes ────────────────────────────────────
                         handoverNotesField
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .ncLiquidGlassCard(radius: 22)
                             .padding(.bottom, 16)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 12)
         }
+        .background { backgroundLayer }
         .frame(maxHeight: .infinity)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
@@ -189,23 +208,6 @@ struct CheckOutSheet: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(timeCardBackground)
-        .shadow(color: Color.black.opacity(0.12), radius: 16, x: 0, y: 8)
-    }
-
-    private var timeCardBackground: some View {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-            .fill(Color.white.opacity(0.98))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color(hex: "#FF8AC6").opacity(0.36), Color(hex: "#A898FF").opacity(0.12)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-            )
     }
 
     // MARK: - Collectors Section
@@ -396,16 +398,7 @@ struct CheckOutSheet: View {
             .padding(.vertical, 15)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(draft.isValid
-                        ? LinearGradient(
-                            colors: [Color(hex: "#FF8AC6"), Color(hex: "#D966A0")],
-                            startPoint: .top, endPoint: .bottom
-                          )
-                        : LinearGradient(
-                            colors: [Color(hex: "#A8B0C0"), Color(hex: "#90A0B0")],
-                            startPoint: .top, endPoint: .bottom
-                          )
-                    )
+                    .fill(draft.isValid ? Color.ncPrimary : Color(hex: "#A8B0C0"))
             )
         }
         .buttonStyle(.plain)
@@ -429,5 +422,14 @@ struct CheckOutSheet: View {
                     )
             )
             .shadow(color: Color.black.opacity(0.06), radius: 4, x: 0, y: 2)
+    }
+
+    private var backgroundLayer: some View {
+        LinearGradient(
+            colors: [Color(hex: "#F3F4FF"), Color(hex: "#EEF0FF")],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .ignoresSafeArea()
     }
 }

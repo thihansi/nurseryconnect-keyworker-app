@@ -48,12 +48,12 @@ struct GlassSegmentedControl: View {
         }
         .padding(3)
         .frame(maxWidth: .infinity, minHeight: 46)
-        .background(Color.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color.ncSurfacePrimary.opacity(0.9), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.85), lineWidth: 1)
+                .stroke(Color.ncBorderSubtle, lineWidth: 1)
         }
-        .shadow(color: Color.ncPrimary.opacity(0.14), radius: 20, x: 0, y: 6)
+        .ncCardShadow()
         .animation(.spring(response: 0.3), value: selection)
     }
 }
