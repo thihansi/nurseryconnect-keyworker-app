@@ -11,10 +11,6 @@ import SwiftUI
 // MARK: - CheckInSheet
 
 struct CheckInSheet: View {
-    private enum Layout {
-        static let bottomActionClearance: CGFloat = 220
-    }
-
     let childFirstName: String
     let checkInTime: Date
     let collectors: [AuthorisedCollector]
@@ -48,44 +44,51 @@ struct CheckInSheet: View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
 
-                // ── Drag handle ───────────────────────────────────────
-                if showsDragHandle {
-                    dragHandle
-                }
+                        // ── Drag handle ───────────────────────────────────────
+                        if showsDragHandle {
+                            dragHandle
+                        }
 
-                // ── Header ────────────────────────────────────────────
-                sheetHeader
-                    .padding(.top, 6)
-                    .padding(.bottom, 20)
+                        // ── Header ────────────────────────────────────────────
+                        sheetHeader
+                            .padding(.top, 6)
+                            .padding(.bottom, 20)
 
-                // ── Time display ──────────────────────────────────────
-                timeDisplay
-                    .padding(.bottom, 22)
+                        // ── Time display ──────────────────────────────────────
+                        timeDisplay
+                            .padding(.bottom, 14)
 
-                // ── Authorised Collectors ─────────────────────────────
-                collectorsSection
-                    .padding(.bottom, 18)
+                        // ── Authorised Collectors ─────────────────────────────
+                        collectorsSection
+                            .padding(.bottom, 12)
 
-                // ── Someone else field (conditional) ──────────────────
-                if draft.isUsingSomeoneElse {
-                    someoneElseField
-                        .padding(.bottom, 18)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .top).combined(with: .opacity),
-                            removal: .opacity
-                        ))
-                }
+                        // ── Someone else field (conditional) ──────────────────
+                        if draft.isUsingSomeoneElse {
+                            someoneElseField
+                                .padding(.bottom, 12)
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: .top).combined(with: .opacity),
+                                    removal: .opacity
+                                ))
+                        }
 
-                // ── Handover notes ────────────────────────────────────
-                handoverNotesField
-                    .padding(.bottom, 24)
-
-                // ── Confirm button ────────────────────────────────────
-                confirmButton
-                    .padding(.bottom, 8)
+                        // ── Handover notes ────────────────────────────────────
+                        handoverNotesField
+                            .padding(.bottom, 16)
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, Layout.bottomActionClearance)
+            .padding(.bottom, 12)
+        }
+        .frame(maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                Divider().opacity(0.12)
+                confirmButton
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+            }
+            .background(.ultraThinMaterial)
+            .padding(.bottom, 96)
         }
     }
 
@@ -93,8 +96,8 @@ struct CheckInSheet: View {
 
     private var dragHandle: some View {
         Capsule()
-            .fill(Color(hex: "#A898FF").opacity(0.40))
-            .frame(width: 36, height: 4)
+            .fill(Color(hex: "#A898FF").opacity(0.55))
+            .frame(width: 40, height: 4)
             .frame(maxWidth: .infinity)
             .padding(.top, 12)
             .padding(.bottom, 4)
@@ -112,7 +115,7 @@ struct CheckInSheet: View {
                     ))
                     .frame(width: 44, height: 44)
                     .overlay(Circle().stroke(Color.primaryTeal.opacity(0.25), lineWidth: 1))
-                Image(systemName: "arrow.right.to.line")
+                Image(systemName: "door.right.hand.open")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Color.primaryTeal)
             }
@@ -143,7 +146,13 @@ struct CheckInSheet: View {
                     .overlay(Circle().stroke(Color.primaryTeal.opacity(0.22), lineWidth: 1))
                 Image(systemName: "clock.fill")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.primaryTeal)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("CHECK-IN TIME")
@@ -151,7 +160,7 @@ struct CheckInSheet: View {
                     .foregroundStyle(Color(hex: "#6B74A8"))
                     .tracking(1.2)
                 Text(checkInTime.ncFormattedShortTime())
-                    .font(.system(size: 28, weight: .bold, design: .monospaced))
+                    .font(.system(size: 24, weight: .bold, design: .monospaced))
                     .foregroundStyle(Color(hex: "#252A5A"))
             }
             Spacer()
@@ -165,7 +174,7 @@ struct CheckInSheet: View {
                 .overlay(Capsule().stroke(Color.primaryTeal.opacity(0.25), lineWidth: 0.8))
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .padding(.vertical, 10)
         .background(timeCardBackground)
         .shadow(color: Color.black.opacity(0.12), radius: 16, x: 0, y: 8)
     }
@@ -191,10 +200,10 @@ struct CheckInSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 7) {
                 Image(systemName: "person.2.fill")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color(hex: "#6B74A8"))
                 Text("AUTHORISED COLLECTORS")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color(hex: "#6B74A8"))
                     .tracking(0.8)
             }
@@ -219,17 +228,27 @@ struct CheckInSheet: View {
                 HStack(spacing: 8) {
                     Image(systemName: draft.isUsingSomeoneElse ? "xmark.circle.fill" : "plus.circle")
                         .font(.system(size: 14, weight: .medium))
-                    Text(draft.isUsingSomeoneElse ? "Cancel" : "Someone else")
+                    Text("Someone else")
                         .font(.subheadline.weight(.medium))
                 }
                 .foregroundStyle(Color(hex: "#6B74A8"))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(hex: "#A898FF").opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(
+                    draft.isUsingSomeoneElse
+                        ? Color(hex: "#FF8AC6").opacity(0.08)
+                        : Color(hex: "#A898FF").opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(Color(hex: "#A898FF").opacity(0.22), lineWidth: 1)
+                        .strokeBorder(
+                            draft.isUsingSomeoneElse
+                                ? Color(hex: "#FF8AC6").opacity(0.30)
+                                : Color(hex: "#A898FF").opacity(0.22),
+                            lineWidth: 1
+                        )
                 )
             }
             .buttonStyle(.plain)
@@ -243,10 +262,10 @@ struct CheckInSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "person.badge.plus")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color(hex: "#6B74A8"))
                 Text("DROPPED OFF BY")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color(hex: "#6B74A8"))
                     .tracking(0.8)
                 Text("*").font(.system(size: 11, weight: .bold)).foregroundStyle(Color(hex: "#FF8AC6"))
@@ -267,15 +286,15 @@ struct CheckInSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "note.text")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color(hex: "#6B74A8"))
                 Text("HANDOVER NOTES")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color(hex: "#6B74A8"))
                     .tracking(0.8)
             }
             TextField("Optional notes", text: $draft.handoverNotes, axis: .vertical)
-                .lineLimit(3, reservesSpace: true)
+                .lineLimit(2, reservesSpace: true)
                 .font(.subheadline)
                 .foregroundStyle(Color(hex: "#252A5A"))
                 .padding(.horizontal, 14)
@@ -288,29 +307,31 @@ struct CheckInSheet: View {
 
     private var confirmButton: some View {
         Button(action: onConfirm) {
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 16, weight: .bold))
-                Text("Confirm Check In")
-                    .font(.headline.weight(.bold))
-            }
+            Label(
+                draft.isValid ? "Confirm Check In" : "Select a Collector",
+                systemImage: "checkmark"
+            )
+            .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
+            .padding(.vertical, 15)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(LinearGradient(
-                        colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ))
-                    .shadow(color: Color.primaryTeal.opacity(0.35), radius: 12, x: 0, y: 6)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(draft.isValid
+                        ? LinearGradient(
+                            colors: [Color(hex: "#14B8C0"), Color(hex: "#0D98A6")],
+                            startPoint: .top, endPoint: .bottom
+                          )
+                        : LinearGradient(
+                            colors: [Color(hex: "#A8B0C0"), Color(hex: "#90A0B0")],
+                            startPoint: .top, endPoint: .bottom
+                          )
+                    )
             )
         }
         .buttonStyle(.plain)
         .disabled(!draft.isValid)
-        .opacity(draft.isValid ? 1 : 0.42)
-        .scaleEffect(draft.isValid ? 1 : 0.97)
-        .animation(.spring(response: 0.3, dampingFraction: 0.72), value: draft.isValid)
+        .animation(.easeInOut(duration: 0.18), value: draft.isValid)
     }
 
     // MARK: - Shared input background
@@ -355,7 +376,7 @@ struct NCCollectorCard: View {
                                 startPoint: .topLeading, endPoint: .bottomTrailing
                               )
                         )
-                        .frame(width: 44, height: 44)
+                        .frame(width: 38, height: 38)
                         .overlay(
                             Circle().stroke(
                                 isSelected ? Color.primaryTeal.opacity(0.45) : Color(hex: "#A898FF").opacity(0.20),
@@ -392,7 +413,7 @@ struct NCCollectorCard: View {
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+            .padding(.vertical, 10)
             .background(collectorCardBackground(isSelected: isSelected))
             .scaleEffect(isSelected ? 1.015 : 1)
             .shadow(
