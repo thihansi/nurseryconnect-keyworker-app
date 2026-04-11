@@ -2,7 +2,7 @@
 //  AttendanceCardView.swift
 //  NurseryConnect
 //
-//  Purpose: Top-of-diary attendance state card with check-in/out actions.
+//  Purpose: Top-of-diary attendance state card with child profile + check-in/out actions.
 //  Created by Thihansi Gunawardena on 2026-04-11.
 //
 
@@ -11,182 +11,212 @@ import SwiftUI
 // MARK: - AttendanceCardView
 
 struct AttendanceCardView: View {
+    let child: Child
     let record: AttendanceRecord?
     let showCheckInSuccess: Bool
     let onTapCheckIn: () -> Void
     let onTapCheckOut: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            headerRow
-            if showCheckInSuccess {
-                Label("Check-in saved", systemImage: "checkmark.circle.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color(hex: "#00A97A"))
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-            contentRow
+        VStack(alignment: .leading, spacing: 0) {
+
+            // ── Top: child profile ─────────────────────────────────────
+            profileSection
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 14)
+
+            Divider()
+                .background(Color(hex: "#E0E2F0"))
+                .padding(.horizontal, 16)
+
+            // ── Bottom: today + attendance status/action ───────────────
+            attendanceSection
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 14)
         }
-        .padding(16)
         .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.primaryTeal.opacity(0.16), Color(hex: "#7FDDE5").opacity(0.07)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                )
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.white)
+                .shadow(color: Color(hex: "#A898FF").opacity(0.12), radius: 16, x: 0, y: 6)
+                .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
         }
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.85), Color.primaryTeal.opacity(0.28)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.1
-                )
-        }
-        .shadow(color: Color.primaryTeal.opacity(0.16), radius: 18, x: 0, y: 10)
-        .shadow(color: Color.white.opacity(0.32), radius: 3, x: 0, y: -1)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: showCheckInSuccess)
     }
 
-    private var headerRow: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "clock")
-                .foregroundStyle(Color.primaryTeal)
-            Text("Attendance")
-                .font(.headline.weight(.semibold))
-            Spacer()
-            if isComplete {
-                Label("Complete", systemImage: "lock.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+    // MARK: - Profile Section
+
+    private var profileSection: some View {
+        HStack(alignment: .center, spacing: 14) {
+            // Avatar initial circle
+            avatarCircle
+
+            VStack(alignment: .leading, spacing: 4) {
+                // Full name
+                Text(child.fullName)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Color(hex: "#1A1F3D"))
+
+                // "Known as …" — only shown when different from full name
+                if !child.preferredName.isEmpty,
+                   child.preferredName.lowercased() != child.fullName.split(separator: " ").first?.lowercased() {
+                    Text("Known as \(child.preferredName)")
+                        .font(.system(size: 13, weight: .regular))
+                        .foregroundStyle(Color(hex: "#8A94C8"))
+                }
+
+                // Room tag pill
+                Text(child.roomName)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color(hex: "#6B74A8"))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Color(hex: "#EEF0FF"), in: Capsule())
+                    .padding(.top, 2)
             }
+
+            Spacer()
         }
     }
+
+    // MARK: - Avatar
+
+    private var avatarCircle: some View {
+        ZStack {
+            Circle()
+                .fill(Color.ncFromProfileHex(child.profileColorHex).opacity(0.18))
+                .frame(width: 52, height: 52)
+            Text(child.preferredName.prefix(1).uppercased())
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Color.ncFromProfileHex(child.profileColorHex))
+        }
+    }
+
+    // MARK: - Attendance Section
 
     @ViewBuilder
-    private var contentRow: some View {
-        if let record {
-            if record.checkOutTime != nil {
-                completedContent(record)
-            } else {
-                checkedInContent(record)
+    private var attendanceSection: some View {
+        HStack(alignment: .center, spacing: 12) {
+            // Date column
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Today")
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(Color(hex: "#8A94C8"))
+                Text(Date().ncFormattedFullDayDate())
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Color(hex: "#1A1F3D"))
             }
-        } else {
-            noRecordContent
+
+            Spacer()
+
+            // Status / action
+            if let record {
+                if record.checkOutTime != nil {
+                    // Fully complete
+                    completedPill(record)
+                } else {
+                    // Checked in — show status pill + check-out button
+                    VStack(alignment: .trailing, spacing: 8) {
+                        checkedInPill(record)
+                        checkOutButton
+                    }
+                }
+            } else {
+                checkInButton
+            }
+        }
+
+        // Success flash
+        if showCheckInSuccess {
+            Label("Check-in saved", systemImage: "checkmark.circle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color(hex: "#00A97A"))
+                .transition(.opacity.combined(with: .move(edge: .top)))
+                .padding(.top, 6)
         }
     }
 
-    private var noRecordContent: some View {
-        Button(action: onTapCheckIn) {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(0.25))
-                        .frame(width: 32, height: 32)
-                    Image(systemName: "arrow.right.to.line")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                Text("Check In")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                Spacer()
-                Image(systemName: "chevron.right")
+    // MARK: - Status Pills
+
+    private func checkedInPill(_ record: AttendanceRecord) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(Color(hex: "#00C48C"))
+                .frame(width: 8, height: 8)
+            Text("Checked in · \(record.checkInTime?.ncFormattedShortTime() ?? "—")")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color(hex: "#00A97A"))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Color(hex: "#E6F9F0"), in: Capsule())
+    }
+
+    private func completedPill(_ record: AttendanceRecord) -> some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color(hex: "#00C48C"))
+                    .frame(width: 8, height: 8)
+                Text("In · \(record.checkInTime?.ncFormattedShortTime() ?? "—")")
                     .font(.system(size: 13, weight: .semibold))
-                    .opacity(0.75)
+                    .foregroundStyle(Color(hex: "#00A97A"))
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(LinearGradient(
-                        colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ))
-                    .shadow(color: Color.primaryTeal.opacity(0.40), radius: 12, x: 0, y: 6)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color(hex: "#E6F9F0"), in: Capsule())
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(Color(hex: "#6B74A8"))
+                    .frame(width: 8, height: 8)
+                Text("Out · \(record.checkOutTime?.ncFormattedShortTime() ?? "—")")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color(hex: "#6B74A8"))
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color(hex: "#EEF0FF"), in: Capsule())
+        }
+    }
+
+    // MARK: - Action Buttons
+
+    private var checkInButton: some View {
+        Button(action: onTapCheckIn) {
+            Label("Check In", systemImage: "arrow.right.to.line")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 9)
+                .background(
+                    Capsule()
+                        .fill(LinearGradient(
+                            colors: [Color(hex: "#14B8C0"), Color(hex: "#0D98A6")],
+                            startPoint: .top, endPoint: .bottom
+                        ))
+                )
         }
         .buttonStyle(.plain)
     }
 
-    private func checkedInContent(_ record: AttendanceRecord) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // Check-in summary row
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color(hex: "#00C48C"))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Checked in at \(record.checkInTime?.ncFormattedShortTime() ?? "—")")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.textPrimary)
-                    Text("by \(record.droppedOffBy) (\(displayRelationship(record.droppedOffByRelationship)))")
-                        .font(.caption)
-                        .foregroundStyle(Color.textSecondary)
-                }
-            }
-            // Check-out button — full width, blossom accent
-            Button(action: onTapCheckOut) {
-                HStack(spacing: 10) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.white.opacity(0.22))
-                            .frame(width: 30, height: 30)
-                        Image(systemName: "arrow.left.from.line")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
-                    Text("Check Out")
-                        .font(.system(size: 15, weight: .bold, design: .rounded))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .opacity(0.75)
-                }
+    private var checkOutButton: some View {
+        Button(action: onTapCheckOut) {
+            Label("Check Out", systemImage: "door.left.hand.open")
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 13)
-                .background {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .padding(.vertical, 9)
+                .background(
+                    Capsule()
                         .fill(LinearGradient(
-                            colors: [Color(hex: "#FF8AC6"), Color(hex: "#E06FA8")],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+                            colors: [Color(hex: "#FF8AC6"), Color(hex: "#D966A0")],
+                            startPoint: .top, endPoint: .bottom
                         ))
-                        .shadow(color: Color(hex: "#FF8AC6").opacity(0.38), radius: 12, x: 0, y: 6)
-                }
-            }
-            .buttonStyle(.plain)
+                )
         }
-    }
-
-    private func completedContent(_ record: AttendanceRecord) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Checked in: \(record.checkInTime?.ncFormattedShortTime() ?? "—") by \(record.droppedOffBy)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textPrimary)
-            Text("Checked out: \(record.checkOutTime?.ncFormattedShortTime() ?? "—") by \(record.pickedUpBy ?? "—")")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.textPrimary)
-        }
-    }
-
-    private var isComplete: Bool {
-        record?.checkOutTime != nil
-    }
-
-    private func displayRelationship(_ raw: String) -> String {
-        AttendanceRelationship(rawValue: raw)?.displayTitle ?? raw
+        .buttonStyle(.plain)
     }
 }
+
