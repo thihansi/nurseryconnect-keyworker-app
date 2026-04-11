@@ -20,16 +20,17 @@ struct CheckOutSheet: View {
     let onConfirm: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
             Capsule()
-                .fill(Color.secondary.opacity(0.3))
+                .fill(.secondary.opacity(0.35))
                 .frame(width: 40, height: 5)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 8)
 
             Text("Check Out — \(childFirstName)")
-                .font(.title3.weight(.black))
-                .foregroundStyle(Color.textPrimary)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(.primary)
 
             HStack(spacing: 10) {
                 Image(systemName: "clock")
@@ -64,6 +65,7 @@ struct CheckOutSheet: View {
                             Spacer()
                             Text(AttendanceRelationship(rawValue: collector.relationship)?.displayTitle ?? collector.relationship)
                                 .font(.footnote)
+                                .foregroundStyle(.secondary)
                             if draft.selectedCollectorId == collector.id {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(Color.primaryTeal)
@@ -110,32 +112,36 @@ struct CheckOutSheet: View {
                 .buttonStyle(.plain)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Picked up by *")
-                    .font(.footnote.weight(.semibold))
-                TextField("Name", text: $draft.pickedUpBy)
-                    .textInputAutocapitalization(.words)
-                    .padding(11)
-                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Relationship")
-                    .font(.footnote.weight(.semibold))
-                Picker("Relationship", selection: $draft.relationship) {
-                    ForEach(AttendanceRelationship.allCases) { relationship in
-                        Text(relationship.displayTitle).tag(relationship)
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
-
-            if draft.relationship == .other {
+            if draft.isUnauthorisedPickup && !draft.pickedUpByTrimmed.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Custom relationship *")
+                    Label("Unauthorised pickup warning", systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.orange)
+                    Text("This person is not on the authorised list. Enter the reason below and a parent notification will be sent in-app.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.textPrimary)
+                }
+                .padding(10)
+                .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+
+            if draft.isUnauthorisedPickup {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Picked up by *")
                         .font(.footnote.weight(.semibold))
-                    TextField("Enter relationship", text: $draft.customRelationship)
+                    TextField("Name", text: $draft.pickedUpBy)
                         .textInputAutocapitalization(.words)
+                        .padding(11)
+                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+            }
+
+            if draft.isUnauthorisedPickup && !draft.pickedUpByTrimmed.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Reason for unauthorised pickup *")
+                        .font(.footnote.weight(.semibold))
+                    TextField("Describe why this pickup is being allowed", text: $draft.unauthorisedPickupReason, axis: .vertical)
+                        .lineLimit(2...4)
                         .padding(11)
                         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
@@ -156,14 +162,7 @@ struct CheckOutSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .foregroundStyle(.white)
-                    .background(
-                        LinearGradient(
-                            colors: [Color.primaryTeal, Color(hex: "#0D98A6")],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
+                    .background(Color.primaryTeal, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(!draft.isValid)
@@ -174,23 +173,13 @@ struct CheckOutSheet: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 20)
+        }
         .background {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(.ultraThinMaterial)
+                .fill(.regularMaterial)
                 .overlay(
                     RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .fill(Color.white.opacity(0.58))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .stroke(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.9), Color.primaryTeal.opacity(0.25)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
+                        .stroke(.secondary.opacity(0.2), lineWidth: 1)
                 )
         }
     }
