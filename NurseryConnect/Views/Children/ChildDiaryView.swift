@@ -19,6 +19,8 @@ struct ChildDiaryView: View {
         static let fabTrailingPadding: CGFloat = 20
         static let fabBottomPadding: CGFloat = 124
         static let scrollBottomInset: CGFloat = 150
+        static let cardSpacing: CGFloat = 12
+        static let topHeaderSpacer: CGFloat = 164
     }
 
     /// Child profile shown by the screen.
@@ -56,9 +58,9 @@ struct ChildDiaryView: View {
     var body: some View {
         ZStack(alignment: .top) {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: Layout.cardSpacing) {
                     ScrollOffsetReaderView()
-                    Color.clear.frame(height: 116)
+                    Color.clear.frame(height: Layout.topHeaderSpacer)
                     AllergyWarningBanner(allergies: child.allergies)
                         .padding(.horizontal, LayoutConstants.horizontalPadding)
                     GlassSegmentedControl(selection: $selectedTab)
@@ -69,13 +71,19 @@ struct ChildDiaryView: View {
                 .padding(.bottom, Layout.scrollBottomInset)
             }
             .coordinateSpace(name: "scroll")
-            .background(Color.softBackground)
+            .background(Color(hex: "#F2F2F7"))
             .onPreferenceChange(ScrollOffsetKey.self) { value in
                 scrollOffset = value
             }
 
             VStack(spacing: 0) {
-                CollapsingChildHeaderView(child: child, scrollOffset: scrollOffset)
+                CollapsingChildHeaderView(
+                    child: child,
+                    scrollOffset: scrollOffset,
+                    attendanceRecord: attendanceViewModel.todaysRecord,
+                    onTapCheckIn: openCheckInFlow,
+                    onTapCheckOut: openCheckOutFlow
+                )
                     .padding(.horizontal, LayoutConstants.horizontalPadding)
                     .padding(.top, 8)
                 Spacer(minLength: 0)
@@ -173,29 +181,15 @@ struct ChildDiaryView: View {
     private var contentView: some View {
         switch selectedTab {
         case .todaysDiary:
-            VStack(spacing: 16) {
+            VStack(spacing: Layout.cardSpacing) {
                 DiaryDashboardStripView(entries: viewModel.entries, child: child)
-                AttendanceCardView(
-                    record: attendanceViewModel.todaysRecord,
-                    showCheckInSuccess: attendanceViewModel.showCheckInSuccess,
-                    onTapCheckIn: {
-                        attendanceViewModel.bind(modelContext: modelContext)
-                        attendanceViewModel.refresh()
-                        sheetCollectors = fetchAuthorisedCollectors()
-                        capturedCheckInTime = Date()
-                        checkInDraft = AttendanceCheckInDraft()
-                        showCheckInPage = true
-                    },
-                    onTapCheckOut: {
-                        attendanceViewModel.bind(modelContext: modelContext)
-                        attendanceViewModel.refresh()
-                        sheetCollectors = fetchAuthorisedCollectors()
-                        capturedCheckOutTime = Date()
-                        checkOutDraft = AttendanceCheckOutDraft()
-                        showCheckOutPage = true
-                    }
-                )
-                .padding(.horizontal, LayoutConstants.horizontalPadding)
+                Text("DIARY ENTRIES")
+                    .font(.system(size: 11, weight: .semibold))
+                    .tracking(1.1)
+                    .foregroundStyle(Color.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, LayoutConstants.horizontalPadding)
+                    .padding(.top, 2)
                 DiaryEntryListView(entries: viewModel.entries)
                     .padding(.horizontal, LayoutConstants.horizontalPadding)
             }
@@ -208,23 +202,17 @@ struct ChildDiaryView: View {
     /// Floating add-entry button anchored above the tab bar.
     private var addEntryButton: some View {
         Button(action: { showAddEntrySheet = true }) {
-            ZStack {
-                Circle()
-                    .fill(Color.primaryTeal.opacity(0.30))
-                    .frame(width: Layout.fabSize, height: Layout.fabSize)
-                    .blur(radius: 12)
-                Circle()
-                    .fill(Color.primaryTeal)
-                    .frame(width: Layout.fabSize, height: Layout.fabSize)
-                    .overlay {
-                        Circle().stroke(Color.white.opacity(0.35), lineWidth: 1.5)
-                    }
-                    .shadow(color: Color.primaryTeal.opacity(0.45), radius: 12, x: 0, y: 6)
-                Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(Color.white)
-            }
-            .frame(width: Layout.fabSize, height: Layout.fabSize)
+            Circle()
+                .fill(Color(hex: "#534AB7"))
+                .frame(width: Layout.fabSize, height: Layout.fabSize)
+                .overlay {
+                    Circle().stroke(Color.white.opacity(0.4), lineWidth: 1)
+                }
+                .overlay {
+                    Image(systemName: "plus")
+                        .font(.system(size: 22, weight: .bold))
+                        .foregroundStyle(Color.white)
+                }
         }
         .padding(.trailing, Layout.fabTrailingPadding)
         .padding(.bottom, Layout.fabBottomPadding)
@@ -239,6 +227,24 @@ struct ChildDiaryView: View {
         attendanceViewModel.bind(modelContext: modelContext)
         attendanceViewModel.refresh()
         sheetCollectors = fetchAuthorisedCollectors()
+    }
+
+    private func openCheckInFlow() {
+        attendanceViewModel.bind(modelContext: modelContext)
+        attendanceViewModel.refresh()
+        sheetCollectors = fetchAuthorisedCollectors()
+        capturedCheckInTime = Date()
+        checkInDraft = AttendanceCheckInDraft()
+        showCheckInPage = true
+    }
+
+    private func openCheckOutFlow() {
+        attendanceViewModel.bind(modelContext: modelContext)
+        attendanceViewModel.refresh()
+        sheetCollectors = fetchAuthorisedCollectors()
+        capturedCheckOutTime = Date()
+        checkOutDraft = AttendanceCheckOutDraft()
+        showCheckOutPage = true
     }
 
     private var childFirstName: String {
