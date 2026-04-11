@@ -108,4 +108,33 @@ final class NurseryConnectUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
     }
+
+    func test_acknowledgeButtonAppearsForParentNotifiedIncident() throws {
+        app.launch()
+        app.tabBars.buttons["Incidents"].tap()
+        let first = app.cells.element(boundBy: 0)
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
+        XCTAssertTrue(app.buttons["Mark as Parent Acknowledged"].waitForExistence(timeout: 5))
+    }
+
+    func test_submittingWizard_showsSuccessOverlay() throws {
+        app.launch()
+        app.tabBars.buttons["Incidents"].tap()
+        app.buttons["ReportNewIncidentButton"].tap()
+        app.buttons["IncidentWizardNext"].tap()
+        app.buttons["IncidentWizardNext"].tap()
+        app.buttons["IncidentWizardNext"].tap()
+        app.buttons["IncidentSubmitReview"].tap()
+        XCTAssertTrue(app.staticTexts["Incident Report Submitted"].waitForExistence(timeout: 5))
+    }
+
+    func test_shareButtonExists_inIncidentDetail() throws {
+        app.launch()
+        app.tabBars.buttons["Incidents"].tap()
+        let first = app.cells.element(boundBy: 0)
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
+        XCTAssertTrue(app.buttons["Share PDF"].waitForExistence(timeout: 5))
+    }
 }

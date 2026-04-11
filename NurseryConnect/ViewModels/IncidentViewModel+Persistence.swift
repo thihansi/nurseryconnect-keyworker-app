@@ -125,6 +125,7 @@ private extension IncidentViewModel {
             witnesses: witnesses,
             statusRaw: status.rawValue,
             parentNotifiedAt: nil,
+            isOftedEscalationRequired: category.isSeriousIncident,
             markers: []
         )
         modelContext.insert(report)
@@ -161,6 +162,7 @@ private extension IncidentViewModel {
             report.childName = childName
             if let category = selectedCategory {
                 report.incidentCategoryRaw = category.rawValue
+                report.isOftedEscalationRequired = category.isSeriousIncident
             }
             report.incidentLocation = incidentLocation.trimmingCharacters(in: .whitespacesAndNewlines)
             report.incidentDescription = incidentDescription.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -8,6 +8,7 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
 // MARK: - NewIncidentReportView
 
@@ -21,18 +22,27 @@ struct NewIncidentReportView: View {
     @State private var bodyMapSide = BodySide.front
     @State private var submitIssues: [String: String] = [:]
     @State private var didAttemptSubmit = false
+    @State private var showSuccessOverlay = false
 
     private let totalSteps = 4
+    private let tabBarClearance: CGFloat = 92
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Spacing.md) {
             FormStepIndicator(currentStep: incidentViewModel.wizardStep, totalSteps: totalSteps)
                 .padding(.top, 8)
             stepContent
-            navigationControls
+                .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, LayoutConstants.horizontalPadding)
         .background(Color.softBackground)
+        .safeAreaInset(edge: .bottom) {
+            navigationControls
+                .padding(.top, 8)
+                .padding(.bottom, tabBarClearance)
+                .background(Color.softBackground)
+        }
         .navigationTitle("New Incident")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -41,6 +51,15 @@ struct NewIncidentReportView: View {
                 incidentViewModel.loadDraftForEditing(resumeReport)
             } else {
                 incidentViewModel.resetWizard()
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: incidentViewModel.wizardStep)
+        .overlay {
+            if showSuccessOverlay {
+                IncidentSuccessOverlayView {
+                    showSuccessOverlay = false
+                    dismiss()
+                }
             }
         }
     }
@@ -68,24 +87,24 @@ struct NewIncidentReportView: View {
 
     private var navigationControls: some View {
         HStack {
-            Button("Back") {
+            NCButton(title: "Back", icon: nil, variant: .ncGhost) {
                 incidentViewModel.backStep()
             }
-            .disabled(incidentViewModel.wizardStep == 0)
-            .frame(minHeight: LayoutConstants.minimumTapTarget)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(incidentViewModel.wizardStep == 0 ? 0 : 1)
+            .allowsHitTesting(incidentViewModel.wizardStep > 0)
 
             Spacer()
 
             if incidentViewModel.wizardStep < totalSteps - 1 {
-                Button("Next") {
+                NCButton(title: "Next", icon: "arrow.right", variant: .ncPrimary, isDisabled: !incidentViewModel.canAdvanceFromCurrentStep()) {
+                    UISelectionFeedbackGenerator().selectionChanged()
                     incidentViewModel.advanceStep(totalSteps: totalSteps)
                 }
-                .disabled(!incidentViewModel.canAdvanceFromCurrentStep())
+                .frame(maxWidth: 180)
                 .accessibilityIdentifier("IncidentWizardNext")
-                .frame(minHeight: LayoutConstants.minimumTapTarget)
             }
         }
-        .padding(.bottom, 12)
     }
 
     private var childNameLabel: String {
@@ -107,7 +126,14 @@ struct NewIncidentReportView: View {
         didAttemptSubmit = true
         submitIssues = incidentViewModel.attemptSubmit()
         if submitIssues.isEmpty {
-            dismiss()
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            showSuccessOverlay = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                if showSuccessOverlay {
+                    showSuccessOverlay = false
+                    dismiss()
+                }
+            }
         }
     }
 
@@ -115,6 +141,7 @@ struct NewIncidentReportView: View {
     private func handleSaveDraft() {
         let saved = incidentViewModel.createReport()
         if saved {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
             dismiss()
         }
     }

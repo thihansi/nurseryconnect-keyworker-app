@@ -16,28 +16,42 @@ struct StatusBadgeView: View {
     let status: IncidentStatus
 
     var body: some View {
-        Text(status.displayTitle)
-            .font(.caption.weight(.semibold))
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(backgroundColor.opacity(0.15))
-            .foregroundStyle(backgroundColor)
-            .clipShape(Capsule())
-            .accessibilityLabel(Text("Status \(status.displayTitle)"))
+        HStack(spacing: 4) {
+            Image(systemName: statusIcon)
+                .font(.system(size: 9, weight: .bold))
+            Text(status.displayTitle)
+                .font(.ncLabel)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .background(backgroundColor)
+        .foregroundStyle(Color.white)
+        .clipShape(Capsule())
+        .accessibilityLabel(Text("Status \(status.displayTitle)"))
     }
 
     private var backgroundColor: Color {
         switch status {
         case .draft:
-            return .textSecondary
+            return .gray
         case .submittedForReview:
-            return .warningAmber
+            return .blue
+        case .countersigned:
+            return .primaryTeal
         case .parentNotified:
             return .primaryTeal
         case .acknowledged:
             return .successGreen
+        }
+    }
+
+    private var statusIcon: String {
+        switch status {
+        case .draft: return "doc.text"
+        case .submittedForReview: return "paperplane.fill"
+        case .countersigned: return "person.badge.checkmark"
+        case .parentNotified: return "bell.fill"
+        case .acknowledged: return "checkmark.seal.fill"
         }
     }
 }
