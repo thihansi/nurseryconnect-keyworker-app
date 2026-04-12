@@ -14,8 +14,10 @@ import UIKit
 
 /// Guided flow for drafting or submitting incidents.
 struct NewIncidentReportView: View {
+    @Binding var selectedRootTab: Int
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @EnvironmentObject private var childListViewModel: ChildListViewModel
+    @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var bodyMapSide = BodySide.front
     @State private var submitIssues: [String: String] = [:]
@@ -23,6 +25,7 @@ struct NewIncidentReportView: View {
     @State private var showSuccessOverlay = false
     @State private var isKeyboardVisible = false
     @State private var managerConfirmed = false
+    @State private var showNotifications = false
 
     private let totalSteps = 4
     var body: some View {
@@ -106,6 +109,17 @@ struct NewIncidentReportView: View {
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: incidentViewModel.wizardStep)
+        .nurseryNavBar(
+            notificationCount: notificationsViewModel.unreadCount,
+            initials: keyworkerInitials,
+            nurseryName: AppConstants.currentNurseryName,
+            isRootScreen: false,
+            onNotifications: { showNotifications = true },
+            onProfile: { selectedRootTab = 2 }
+        )
+        .navigationDestination(isPresented: $showNotifications) {
+            NotificationsView(selectedRootTab: $selectedRootTab)
+        }
         .overlay {
             if showSuccessOverlay {
                 IncidentSuccessOverlayView()
@@ -156,6 +170,18 @@ struct NewIncidentReportView: View {
         didAttemptSubmit = true
         submitIssues = incidentViewModel.attemptSubmit()
         if submitIssues.isEmpty {
+            notificationsViewModel.addNotification(
+                AppNotification(
+                    id: UUID(),
+                    type: .incidentSubmitted,
+                    title: "Incident submitted",
+                    body: "A new incident report was submitted for manager review.",
+                    timestamp: Date(),
+                    isRead: false,
+                    relatedEntityId: latestSubmittedIncidentId?.uuidString,
+                    relatedEntityType: .incident
+                )
+            )
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             showSuccessOverlay = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
@@ -167,13 +193,26 @@ struct NewIncidentReportView: View {
         }
     }
 
+    private var keyworkerInitials: String {
+        let parts = AppConstants.currentKeyworkerName.split(separator: " ").prefix(2)
+        return parts.map { String($0.prefix(1)).uppercased() }.joined()
+    }
+
+    private var latestSubmittedIncidentId: UUID? {
+        incidentViewModel.incidents
+            .filter { $0.keyworkerName == AppConstants.currentKeyworkerName }
+            .max(by: { $0.reportedAt < $1.reportedAt })?
+            .id
+    }
+
 }
 
 #Preview {
     NavigationStack {
-        NewIncidentReportView()
+        NewIncidentReportView(selectedRootTab: .constant(1))
     }
     .environmentObject(IncidentViewModel())
     .environmentObject(ChildListViewModel())
+    .environmentObject(NotificationsViewModel())
     .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }
