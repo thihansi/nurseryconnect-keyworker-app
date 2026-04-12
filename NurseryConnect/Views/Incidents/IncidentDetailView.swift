@@ -15,10 +15,13 @@ import SwiftUI
 struct IncidentDetailView: View {
     /// Identifier resolved against the shared incident view model.
     let reportId: UUID
+    @Binding var selectedRootTab: Int
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
+    @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
     @State private var bodyMapSide = BodySide.front
     @State private var showAcknowledgeConfirmation = false
     @State private var showPDFPreview = false
+    @State private var showNotifications = false
     @State private var showRiddorInfo = false
     @State private var actionErrorMessage: String?
 
@@ -33,6 +36,17 @@ struct IncidentDetailView: View {
         }
         .navigationTitle("Incident")
         .navigationBarTitleDisplayMode(.inline)
+        .nurseryNavBar(
+            notificationCount: notificationsViewModel.unreadCount,
+            initials: keyworkerInitials,
+            nurseryName: AppConstants.currentNurseryName,
+            isRootScreen: false,
+            onNotifications: { showNotifications = true },
+            onProfile: { selectedRootTab = 2 }
+        )
+        .navigationDestination(isPresented: $showNotifications) {
+            NotificationsView(selectedRootTab: $selectedRootTab)
+        }
         .onAppear {
             incidentViewModel.refresh()
         }
@@ -167,6 +181,18 @@ struct IncidentDetailView: View {
                         Button {
                             do {
                                 try incidentViewModel.countersignReportOrThrow(report: report)
+                                notificationsViewModel.addNotification(
+                                    AppNotification(
+                                        id: UUID(),
+                                        type: .incidentApproved,
+                                        title: "Incident approved",
+                                        body: "Your incident report for \(report.childName) was approved by the manager.",
+                                        timestamp: Date(),
+                                        isRead: false,
+                                        relatedEntityId: report.id.uuidString,
+                                        relatedEntityType: .incident
+                                    )
+                                )
                             } catch {
                                 actionErrorMessage = error.localizedDescription
                             }
@@ -179,6 +205,30 @@ struct IncidentDetailView: View {
                                 .overlay(
                                     RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius)
                                         .stroke(Color.primaryTeal, lineWidth: 1.5)
+                                )
+                        }
+                        Button {
+                            notificationsViewModel.addNotification(
+                                AppNotification(
+                                    id: UUID(),
+                                    type: .incidentRejected,
+                                    title: "Incident needs revision",
+                                    body: "Your incident report for \(report.childName) was returned for updates by the manager.",
+                                    timestamp: Date(),
+                                    isRead: false,
+                                    relatedEntityId: report.id.uuidString,
+                                    relatedEntityType: .incident
+                                )
+                            )
+                        } label: {
+                            Label("Simulate Manager Rejection", systemImage: "xmark.seal.fill")
+                                .font(.headline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .foregroundStyle(Color.alertRed)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius)
+                                        .stroke(Color.alertRed, lineWidth: 1.5)
                                 )
                         }
                     }
@@ -270,8 +320,17 @@ struct IncidentDetailView: View {
             Text("Confirm that the parent / guardian has verbally or digitally acknowledged this incident report. This action is permanent and will be recorded with a timestamp.")
         }
         .fullScreenCover(isPresented: $showPDFPreview) {
-            IncidentPDFPreviewView(report: report)
+            IncidentPDFPreviewView(
+                report: report,
+                selectedRootTab: $selectedRootTab,
+                notificationCount: notificationsViewModel.unreadCount
+            )
         }
+    }
+
+    private var keyworkerInitials: String {
+        let parts = AppConstants.currentKeyworkerName.split(separator: " ").prefix(2)
+        return parts.map { String($0.prefix(1)).uppercased() }.joined()
     }
 
     private func detailHeader(_ report: IncidentReport) -> some View {
@@ -401,8 +460,9 @@ private struct Glassify: ViewModifier {
 
 #Preview {
     NavigationStack {
-        IncidentDetailView(reportId: UUID())
+        IncidentDetailView(reportId: UUID(), selectedRootTab: .constant(1))
     }
     .environmentObject(IncidentViewModel())
+    .environmentObject(NotificationsViewModel())
     .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }
