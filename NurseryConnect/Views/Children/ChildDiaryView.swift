@@ -28,8 +28,11 @@ struct ChildDiaryView: View {
     let child: Child
     /// Optional initial tab index supplied by navigation.
     let initialSegment: Int
+    @Binding var selectedRootTab: Int
 
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var incidentViewModel: IncidentViewModel
+    @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
     @StateObject private var viewModel: DiaryViewModel
     @StateObject private var attendanceViewModel: AttendanceViewModel
     @State private var selectedTab: DiaryTab
@@ -37,6 +40,7 @@ struct ChildDiaryView: View {
     @State private var showAddEntrySheet = false
     @State private var showCheckInPage = false
     @State private var showCheckOutPage = false
+    @State private var showNotifications = false
     @State private var checkInDraft = AttendanceCheckInDraft()
     @State private var checkOutDraft = AttendanceCheckOutDraft()
     @State private var sheetCollectors: [AuthorisedCollector] = []
@@ -47,9 +51,10 @@ struct ChildDiaryView: View {
     /// - Parameters:
     ///   - child: Target child profile.
     ///   - initialSegment: Optional incoming segment index (`0` diary, `1` profile).
-    init(child: Child, initialSegment: Int = 0) {
+    init(child: Child, initialSegment: Int = 0, selectedRootTab: Binding<Int> = .constant(0)) {
         self.child = child
         self.initialSegment = initialSegment
+        _selectedRootTab = selectedRootTab
         _viewModel = StateObject(wrappedValue: DiaryViewModel(childId: child.id))
         _attendanceViewModel = StateObject(wrappedValue: AttendanceViewModel(childId: child.id))
         _selectedTab = State(initialValue: initialSegment == 1 ? .profile : .todaysDiary)
@@ -109,6 +114,17 @@ struct ChildDiaryView: View {
         .navigationTitle(navigationTitleText)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .nurseryNavBar(
+            notificationCount: notificationsViewModel.unreadCount,
+            initials: keyworkerInitials,
+            nurseryName: AppConstants.currentNurseryName,
+            isRootScreen: false,
+            onNotifications: { showNotifications = true },
+            onProfile: { selectedRootTab = 2 }
+        )
+        .navigationDestination(isPresented: $showNotifications) {
+            NotificationsView(selectedRootTab: $selectedRootTab)
+        }
         .onAppear(perform: refreshEntries)
         .sheet(isPresented: $showAddEntrySheet, onDismiss: refreshEntries) {
             AddDiaryEntryView(modelContext: modelContext, child: child, initialType: .activity)
@@ -143,6 +159,14 @@ struct ChildDiaryView: View {
             }
             .navigationTitle("Check In")
             .navigationBarTitleDisplayMode(.inline)
+            .nurseryNavBar(
+                notificationCount: notificationsViewModel.unreadCount,
+                initials: keyworkerInitials,
+                nurseryName: AppConstants.currentNurseryName,
+                isRootScreen: false,
+                onNotifications: { showNotifications = true },
+                onProfile: { selectedRootTab = 2 }
+            )
         }
         .navigationDestination(isPresented: $showCheckOutPage) {
             CheckOutSheet(
@@ -177,6 +201,14 @@ struct ChildDiaryView: View {
             )
             .navigationTitle("Check Out")
             .navigationBarTitleDisplayMode(.inline)
+            .nurseryNavBar(
+                notificationCount: notificationsViewModel.unreadCount,
+                initials: keyworkerInitials,
+                nurseryName: AppConstants.currentNurseryName,
+                isRootScreen: false,
+                onNotifications: { showNotifications = true },
+                onProfile: { selectedRootTab = 2 }
+            )
         }
         .alert("Parent Notified", isPresented: $attendanceViewModel.showMockParentNotificationAlert) {
             Button("OK", role: .cancel) {}
@@ -287,6 +319,11 @@ struct ChildDiaryView: View {
         )
         return (try? modelContext.fetch(descriptor)) ?? []
     }
+
+    private var keyworkerInitials: String {
+        let parts = AppConstants.currentKeyworkerName.split(separator: " ").prefix(2)
+        return parts.map { String($0.prefix(1)).uppercased() }.joined()
+    }
 }
 
 // MARK: - Preview
@@ -329,6 +366,7 @@ private struct ChildDiaryPreviewHost: View {
 
 #Preview("Today's Diary") {
     ChildDiaryPreviewHost(initialSegment: 0)
+        .environmentObject(NotificationsViewModel())
         .modelContainer(
             for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self, AuthorisedCollector.self],
             inMemory: true
@@ -337,6 +375,7 @@ private struct ChildDiaryPreviewHost: View {
 
 #Preview("Profile") {
     ChildDiaryPreviewHost(initialSegment: 1)
+        .environmentObject(NotificationsViewModel())
         .modelContainer(
             for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self, AttendanceRecord.self, AuthorisedCollector.self],
             inMemory: true
