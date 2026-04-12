@@ -11,6 +11,9 @@ import SwiftUI
 
 struct IncidentPDFPreviewView: View {
     let report: IncidentReport
+    @Binding var selectedRootTab: Int
+    let notificationCount: Int
+    @State private var showNotifications = false
     @State private var pdfDocument: PDFDocument? = nil
     @State private var isLoading = true
     @Environment(\.dismiss) private var dismiss
@@ -34,6 +37,17 @@ struct IncidentPDFPreviewView: View {
             }
             .navigationTitle("Incident Report")
             .navigationBarTitleDisplayMode(.inline)
+            .nurseryNavBar(
+                notificationCount: notificationCount,
+                initials: keyworkerInitials,
+                nurseryName: AppConstants.currentNurseryName,
+                isRootScreen: false,
+                onNotifications: { showNotifications = true },
+                onProfile: { selectedRootTab = 2 }
+            )
+            .navigationDestination(isPresented: $showNotifications) {
+                NotificationsView(selectedRootTab: $selectedRootTab)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NCButton(title: "Done", icon: nil, variant: .ncGhost) { dismiss() }
@@ -46,6 +60,11 @@ struct IncidentPDFPreviewView: View {
             pdfDocument = PDFDocument(data: data)
             isLoading = false
         }
+    }
+
+    private var keyworkerInitials: String {
+        let parts = AppConstants.currentKeyworkerName.split(separator: " ").prefix(2)
+        return parts.map { String($0.prefix(1)).uppercased() }.joined()
     }
 }
 
