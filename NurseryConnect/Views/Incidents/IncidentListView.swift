@@ -13,8 +13,11 @@ import SwiftUI
 
 /// Tab listing incidents for review and follow-up.
 struct IncidentListView: View {
+    @Binding var selectedRootTab: Int
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
+    @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
     @State private var showNewIncident = false
+    @State private var showNotifications = false
     @State private var headerAppeared = false
     @Namespace private var filterNamespace
 
@@ -122,7 +125,7 @@ struct IncidentListView: View {
                         } else {
                             ForEach(Array(rows.enumerated()), id: \.element.id) { index, report in
                                 NavigationLink {
-                                    IncidentDetailView(reportId: report.id)
+                                    IncidentDetailView(reportId: report.id, selectedRootTab: $selectedRootTab)
                                 } label: {
                                     IncidentCard(report: report, index: index)
                                 }
@@ -144,7 +147,17 @@ struct IncidentListView: View {
         .navigationBarTitleDisplayMode(.large)
         .tint(Color.ncPrimary)                   // uses system brand lavender
         .navigationDestination(isPresented: $showNewIncident) {
-            NewIncidentReportView()
+            NewIncidentReportView(selectedRootTab: $selectedRootTab)
+        }
+        .nurseryNavBar(
+            notificationCount: notificationsViewModel.unreadCount,
+            initials: keyworkerInitials,
+            nurseryName: AppConstants.currentNurseryName,
+            onNotifications: { showNotifications = true },
+            onProfile: { selectedRootTab = 2 }
+        )
+        .navigationDestination(isPresented: $showNotifications) {
+            NotificationsView(selectedRootTab: $selectedRootTab)
         }
         .onAppear {
             incidentViewModel.refresh()
@@ -187,6 +200,11 @@ private extension IncidentListView {
         case .resolved:
             return "Reports acknowledged by parents will appear here."
         }
+    }
+
+    var keyworkerInitials: String {
+        let parts = AppConstants.currentKeyworkerName.split(separator: " ").prefix(2)
+        return parts.map { String($0.prefix(1)).uppercased() }.joined()
     }
 }
 
@@ -306,8 +324,9 @@ private struct GradientCTAButton: View {
 
 #Preview {
     NavigationStack {
-        IncidentListView()
+        IncidentListView(selectedRootTab: .constant(1))
     }
     .environmentObject(IncidentViewModel())
+    .environmentObject(NotificationsViewModel())
     .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }
