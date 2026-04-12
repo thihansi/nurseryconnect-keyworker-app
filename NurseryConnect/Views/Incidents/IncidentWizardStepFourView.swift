@@ -18,10 +18,9 @@ struct IncidentWizardStepFourView: View {
     let witnessSummary: String
     @Binding var submitIssues: [String: String]
     @Binding var didAttemptSubmit: Bool
-    @State private var managerConfirmed = false
+    @Binding var managerConfirmed: Bool
     @State private var showLearnMore = false
-
-    let onSubmit: () -> Void
+    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
@@ -64,10 +63,6 @@ struct IncidentWizardStepFourView: View {
                         }
                     }
                 }
-                NCButton(title: "Submit for Manager Review", icon: "paperplane.fill", variant: .ncPrimary, isDisabled: incidentViewModel.selectedCategory?.isSeriousIncident == true && !managerConfirmed) {
-                    onSubmit()
-                }
-                .accessibilityIdentifier("IncidentSubmitReview")
             }
             .padding(.horizontal, Spacing.lg)
             .padding(.bottom, Spacing.xl)
@@ -119,13 +114,14 @@ struct IncidentWizardStepFourView: View {
     struct Holder: View {
         @State var issues: [String: String] = [:]
         @State var attempted = false
+        @State var managerConfirmed = false
         var body: some View {
             IncidentWizardStepFourView(
                 childNameLabel: "Thihansi Gunawardena",
                 witnessSummary: "None recorded",
                 submitIssues: $issues,
                 didAttemptSubmit: $attempted,
-                onSubmit: {}
+                managerConfirmed: $managerConfirmed
             )
             .environmentObject(IncidentViewModel())
         }
