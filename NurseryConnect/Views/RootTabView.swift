@@ -41,6 +41,7 @@ struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var childListViewModel = ChildListViewModel()
     @StateObject private var incidentViewModel = IncidentViewModel()
+    @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
     @State private var selectedTab: AppTab = .myChildren
     @State private var myChildrenNavigationPath = NavigationPath()
     @State private var hasRunInitialSeedSync = false
@@ -64,11 +65,29 @@ struct RootTabView: View {
                     }
                 case .incidents:
                     NavigationStack {
-                        IncidentListView()
+                        IncidentListView(
+                            selectedRootTab: Binding(
+                                get: { selectedTab.rawValue },
+                                set: { newValue in
+                                    selectedTab = AppTab(rawValue: newValue) ?? .myChildren
+                                }
+                            )
+                        )
                     }
                 case .profile:
                     NavigationStack {
-                        ProfileView()
+                        ProfileView(
+                            selectedRootTab: Binding(
+                                get: { selectedTab.rawValue },
+                                set: { newValue in
+                                    selectedTab = AppTab(rawValue: newValue) ?? .myChildren
+                                }
+                            ),
+                            notificationCount: notificationsViewModel.unreadCount,
+                            keyworkerInitials: keyworkerInitials,
+                            nurseryName: AppConstants.currentNurseryName,
+                            onProfileTap: { selectedTab = .profile }
+                        )
                     }
                 }
             }
@@ -103,6 +122,13 @@ struct RootTabView: View {
     private var draftBadgeValue: Int {
         let count = incidentViewModel.pendingBadgeCount()
         return count > 0 ? count : 0
+    }
+
+    private var keyworkerInitials: String {
+        let parts = AppConstants.currentKeyworkerName
+            .split(separator: " ")
+            .prefix(2)
+        return parts.map { String($0.prefix(1)).uppercased() }.joined()
     }
 }
 
@@ -218,6 +244,7 @@ private struct FloatingTabBar: View {
 
 #Preview {
     RootTabView()
+        .environmentObject(NotificationsViewModel())
         .modelContainer(for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self], inMemory: true)
 }
 
@@ -225,6 +252,13 @@ private struct FloatingTabBar: View {
 
 /// Lightweight profile screen for navigation completeness.
 private struct ProfileView: View {
+    @Binding var selectedRootTab: Int
+    @State private var showNotifications = false
+    let notificationCount: Int
+    let keyworkerInitials: String
+    let nurseryName: String
+    let onProfileTap: () -> Void
+
     var body: some View {
         ZStack {
             // Background matches the main screen palette
@@ -242,11 +276,6 @@ private struct ProfileView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Profile")
-                        .font(.largeTitle.weight(.bold))
-                        .foregroundStyle(Color(hex: "#252A5A"))
-                        .fixedSize(horizontal: false, vertical: true)
-
                     VStack(alignment: .leading, spacing: 12) {
                         Label(AppConstants.currentKeyworkerName, systemImage: "person.crop.circle.fill")
                         Label("Keyworker", systemImage: "briefcase.fill")
@@ -275,6 +304,19 @@ private struct ProfileView: View {
                 .padding(.bottom, 120) // clear the floating tab bar
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Profile")
+        .navigationBarTitleDisplayMode(.large)
+        .nurseryNavBar(
+            notificationCount: notificationCount,
+            initials: keyworkerInitials,
+            nurseryName: nurseryName,
+            onNotifications: {
+                showNotifications = true
+            },
+            onProfile: onProfileTap
+        )
+        .navigationDestination(isPresented: $showNotifications) {
+            NotificationsView(selectedRootTab: $selectedRootTab)
+        }
     }
 }
