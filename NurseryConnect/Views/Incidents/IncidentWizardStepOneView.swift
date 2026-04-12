@@ -23,12 +23,31 @@ struct IncidentWizardStepOneView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
-                DisclosureGroup("EYFS Compliance Note", isExpanded: $showComplianceNote) {
+                DisclosureGroup(isExpanded: $showComplianceNote) {
                     Text("The date and time of this report is automatically captured from your device and cannot be manually altered. All incidents must be reported to parents on the same day (EYFS statutory requirement).")
                         .font(.ncCaption)
-                        .foregroundStyle(Color.textSecondary)
+                        .foregroundStyle(Color.textPrimary.opacity(0.9))
+                } label: {
+                    Text("EYFS Compliance Note")
+                        .font(.ncHeadline)
+                        .foregroundStyle(Color.textPrimary)
                 }
                 .padding(Spacing.lg)
+                .background(
+                    LinearGradient(
+                        colors: [
+                            Color.ncPrimary.opacity(0.2),
+                            Color.white.opacity(0.2)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                        .stroke(Color.ncPrimaryPressed.opacity(0.65), lineWidth: 1.4)
+                }
                 .ncGlassCard()
 
                 NCPickerFormField(
@@ -58,8 +77,8 @@ struct IncidentWizardStepOneView: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Label("Location", systemImage: "mappin.and.ellipse")
                         .font(.ncCaption)
-                        .foregroundStyle(Color.textSecondary)
-                    TextField("Location (e.g. Garden area)", text: $incidentViewModel.incidentLocation)
+                        .foregroundStyle(Color.textPrimary)
+                    TextField("Location", text: $incidentViewModel.incidentLocation)
                         .textInputAutocapitalization(.sentences)
                         .disableAutocorrection(false)
                         .font(.ncBody)
@@ -68,7 +87,7 @@ struct IncidentWizardStepOneView: View {
                         .background(Color(.secondarySystemBackground))
                         .overlay {
                             RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-                                .stroke(Color.gray.opacity(0.2), lineWidth: 1)
+                                .stroke(Color.textSecondary.opacity(0.35), lineWidth: 1)
                         }
                         .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
                         .accessibilityIdentifier("IncidentLocationField")
@@ -80,14 +99,14 @@ struct IncidentWizardStepOneView: View {
                     HStack(alignment: .center, spacing: Spacing.sm) {
                         Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
                             .font(.ncCaption)
-                            .foregroundStyle(Color.textSecondary)
+                            .foregroundStyle(Color.textPrimary.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
                         TimestampComplianceInfoButton()
                     }
                     VStack(alignment: .leading, spacing: Spacing.sm) {
                         Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
                             .font(.ncCaption)
-                            .foregroundStyle(Color.textSecondary)
+                            .foregroundStyle(Color.textPrimary.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
                         TimestampComplianceInfoButton()
                             .frame(maxWidth: .infinity, alignment: .leading)
