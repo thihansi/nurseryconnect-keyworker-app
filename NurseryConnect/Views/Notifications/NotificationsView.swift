@@ -12,6 +12,7 @@ struct NotificationsView: View {
     @Binding var selectedRootTab: Int
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
+    @State private var selectedIncidentId: UUID?
 
     var body: some View {
         List {
@@ -45,6 +46,9 @@ struct NotificationsView: View {
                 NotificationSimulatorMenu()
             }
 #endif
+        }
+        .navigationDestination(item: $selectedIncidentId) { incidentId in
+            IncidentDetailView(reportId: incidentId, selectedRootTab: $selectedRootTab)
         }
     }
 
@@ -117,11 +121,22 @@ struct NotificationsView: View {
     private func handleTap(for notification: AppNotification) {
         switch notification.relatedEntityType {
         case .incident:
-            selectedRootTab = 1
+            if
+                let idString = notification.relatedEntityId,
+                let incidentId = UUID(uuidString: idString) {
+                selectedIncidentId = incidentId
+            } else {
+                selectedRootTab = 1
+                dismiss()
+            }
+        case .child, .diaryEntry, .attendance:
+            selectedRootTab = 0
             dismiss()
-        case .child, .diaryEntry, .attendance, .none:
-            // TODO: [Phase 2] Route directly to the specific related entity screen.
-            return
+        case .none:
+            if notification.type == .systemAlert || notification.type == .managerNote {
+                selectedRootTab = 2
+                dismiss()
+            }
         }
     }
 }
