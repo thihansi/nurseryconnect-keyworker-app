@@ -14,6 +14,7 @@ import SwiftUI
 /// Sheet used from quick log and the child diary screen.
 struct AddDiaryEntryView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
     @StateObject private var diaryViewModel: DiaryViewModel
     @State private var draft: DiaryEntryDraft
     @State private var validation: [String: String] = [:]
@@ -365,6 +366,18 @@ struct AddDiaryEntryView: View {
 
         let didSave = diaryViewModel.addEntry(draft)
         if didSave {
+            notificationsViewModel.addNotification(
+                AppNotification(
+                    id: UUID(),
+                    type: .diaryAcknowledged,
+                    title: "Diary update acknowledged",
+                    body: "A diary entry update is ready for parent acknowledgement.",
+                    timestamp: Date(),
+                    isRead: false,
+                    relatedEntityId: draft.childId.uuidString,
+                    relatedEntityType: .diaryEntry
+                )
+            )
             withAnimation(.spring(response: 0.42, dampingFraction: 0.68)) {
                 showSuccessFlash = true
             }
