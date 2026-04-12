@@ -20,6 +20,7 @@ struct NurseryConnectApp: App {
     /// Indicates disk-backed persistence failed and fallback is active.
     private let isUsingInMemoryFallback: Bool
     @State private var showSplash = true
+    @StateObject private var notificationsViewModel = NotificationsViewModel()
 
     /// Creates the app, building an in-memory or on-disk container.
     init() {
@@ -69,6 +70,7 @@ struct NurseryConnectApp: App {
                 }
             }
             .modelContainer(modelContainer)
+            .environmentObject(notificationsViewModel)
             .onChange(of: scenePhase) { _, newPhase in
                 guard newPhase == .active else { return }
                 showSplash = true
