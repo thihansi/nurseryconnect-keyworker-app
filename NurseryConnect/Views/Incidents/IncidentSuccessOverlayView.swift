@@ -8,21 +8,24 @@
 import SwiftUI
 
 struct IncidentSuccessOverlayView: View {
-    let onDone: () -> Void
-
     var body: some View {
-        VStack(spacing: Spacing.xl) {
-            SuccessCheckmarkAnimation()
-                .frame(width: 150, height: 150)
-            Text("Incident Report Submitted")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-            Text("Sent to manager for review. You will be notified once countersigned.")
-                .font(.ncBody)
-                .foregroundStyle(Color.textSecondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-            NCButton(title: "Done", icon: "checkmark", variant: .ncPrimary, action: onDone)
-                .frame(width: 280)
+        VStack {
+            Spacer(minLength: 0)
+            VStack(spacing: Spacing.xl) {
+                SuccessCheckmarkAnimation()
+                    .frame(width: 150, height: 150)
+                Text("Incident Report Submitted")
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                Text("Sent to manager for review. You will be notified once countersigned.")
+                    .font(.ncBody)
+                    .foregroundStyle(Color.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: 460)
+            .padding(.horizontal, Spacing.xl)
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.softBackground.ignoresSafeArea())
