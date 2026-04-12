@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Combine
 
 @MainActor
 final class NotificationsViewModel: ObservableObject {
@@ -21,9 +22,11 @@ final class NotificationsViewModel: ObservableObject {
     private let storageKey = "app.notifications.v1"
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
+    private var cancellables: Set<AnyCancellable> = []
 
     init() {
         load()
+        observeNotificationEvents()
     }
 
     func markAsRead(id: UUID) {
@@ -72,5 +75,35 @@ final class NotificationsViewModel: ObservableObject {
             notifications = []
         }
         unreadCount = notifications.filter { !$0.isRead }.count
+    }
+
+    private func observeNotificationEvents() {
+        NotificationCenter.default.publisher(for: .appNotificationCreate)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] payload in
+                guard let self else { return }
+                guard let info = payload.userInfo else { return }
+                guard let id = info[AppNotificationEventKeys.id] as? UUID else { return }
+                guard let typeRaw = info[AppNotificationEventKeys.type] as? String else { return }
+                guard let type = NotificationType(rawValue: typeRaw) else { return }
+                guard let title = info[AppNotificationEventKeys.title] as? String else { return }
+                guard let body = info[AppNotificationEventKeys.body] as? String else { return }
+                let entityId = info[AppNotificationEventKeys.relatedEntityId] as? String
+                let entityTypeRaw = info[AppNotificationEventKeys.relatedEntityType] as? String
+                let entityType = entityTypeRaw.flatMap(EntityType.init(rawValue:))
+                addNotification(
+                    AppNotification(
+                        id: id,
+                        type: type,
+                        title: title,
+                        body: body,
+                        timestamp: Date(),
+                        isRead: false,
+                        relatedEntityId: entityId,
+                        relatedEntityType: entityType
+                    )
+                )
+            }
+            .store(in: &cancellables)
     }
 }
