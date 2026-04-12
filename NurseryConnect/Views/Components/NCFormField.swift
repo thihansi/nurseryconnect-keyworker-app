@@ -52,10 +52,10 @@ private struct NCFieldContainer<Content: View>: View {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
                     Image(systemName: icon)
-                        .foregroundStyle((hasError ? Color.alertRed : Color.primaryTeal).opacity(isActive ? 1.0 : 0.75))
+                        .foregroundStyle(hasError ? Color.alertRed : Color.ncPrimaryPressed)
                     Text(title)
                         .font(.ncCaption)
-                        .foregroundStyle(hasError ? Color.alertRed : (isActive ? Color.primaryTeal : Color.textSecondary))
+                        .foregroundStyle(hasError ? Color.alertRed : (isActive ? Color.primaryTeal : Color.textPrimary))
                         .scaleEffect(isActive ? 0.9 : 1.0, anchor: .leading)
                         .offset(y: isActive ? -1 : 0)
                     Spacer()
@@ -101,7 +101,7 @@ private struct NCFieldContainer<Content: View>: View {
     private var borderColor: Color {
         if hasError { return .alertRed }
         if isActive { return .primaryTeal }
-        return .clear
+        return Color.textSecondary.opacity(0.3)
     }
 
     private var colorSchemeAdaptiveFieldFill: Color {
@@ -179,24 +179,26 @@ struct NCPickerFormField: View {
     let action: () -> Void
 
     var body: some View {
-        NCFieldContainer(
-            title: title,
-            icon: icon,
-            isActive: !valueText.isEmpty,
-            hasError: errorText != nil,
-            errorText: errorText
-        ) {
-            Button(action: action) {
+        Button(action: action) {
+            NCFieldContainer(
+                title: title,
+                icon: icon,
+                isActive: !valueText.isEmpty,
+                hasError: errorText != nil,
+                errorText: errorText
+            ) {
                 HStack {
                     Text(valueText)
                         .foregroundStyle(valueText.isEmpty ? Color.textTertiary : Color.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.primaryTeal)
+                        .foregroundStyle(Color.ncPrimaryPressed)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .buttonStyle(.plain)
         }
+        .buttonStyle(.plain)
+        .contentShape(Rectangle())
     }
 }
