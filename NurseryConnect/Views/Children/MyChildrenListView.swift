@@ -34,8 +34,10 @@ struct MyChildrenListView: View {
     @Binding var selectedRootTab: Int
     @EnvironmentObject private var childListViewModel: ChildListViewModel
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
+    @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
 
     @State private var searchText = ""
+    @State private var showNotifications = false
     @State private var selectedFilter: ChildrenFilter = .all
     @State private var scrollRestoreChildID: UUID?
 
@@ -100,7 +102,11 @@ struct MyChildrenListView: View {
             .accessibilityIdentifier("MyChildrenList")
             .navigationDestination(for: DiaryRoute.self) { route in
                 if let child = childListViewModel.children.first(where: { $0.id == route.childId }) {
-                    ChildDiaryView(child: child, initialSegment: route.initialSegment)
+                    ChildDiaryView(
+                        child: child,
+                        initialSegment: route.initialSegment,
+                        selectedRootTab: $selectedRootTab
+                    )
                 } else {
                     EmptyStateView(
                         icon: "person.crop.circle.badge.questionmark",
@@ -117,6 +123,16 @@ struct MyChildrenListView: View {
                 }.value
             }
             .toolbarBackground(.hidden, for: .navigationBar)
+            .nurseryNavBar(
+                notificationCount: notificationsViewModel.unreadCount,
+                initials: keyworkerInitials,
+                nurseryName: AppConstants.currentNurseryName,
+                onNotifications: { showNotifications = true },
+                onProfile: { selectedRootTab = 2 }
+            )
+            .navigationDestination(isPresented: $showNotifications) {
+                NotificationsView(selectedRootTab: $selectedRootTab)
+            }
             .onChange(of: navigationPath.count) { oldCount, newCount in
                 if newCount < oldCount {
                     childListViewModel.recomputeAggregatesFromStore()
@@ -496,6 +512,11 @@ struct MyChildrenListView: View {
     private func countOrPlaceholder(_ count: Int) -> String {
         childListViewModel.isLoading ? "—" : "\(count)"
     }
+
+    private var keyworkerInitials: String {
+        let parts = AppConstants.currentKeyworkerName.split(separator: " ").prefix(2)
+        return parts.map { String($0.prefix(1)).uppercased() }.joined()
+    }
 }
 
 // MARK: - PremiumFilterChip
@@ -579,6 +600,7 @@ private struct MyChildrenListPreviewHost: View {
         }
         .environmentObject(ChildListViewModel())
         .environmentObject(IncidentViewModel())
+        .environmentObject(NotificationsViewModel())
         .modelContainer(
             for: [Child.self, DiaryEntry.self, IncidentReport.self, BodyMapMarker.self],
             inMemory: true
