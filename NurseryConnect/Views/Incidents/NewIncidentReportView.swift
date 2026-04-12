@@ -22,6 +22,7 @@ struct NewIncidentReportView: View {
     @State private var didAttemptSubmit = false
     @State private var showSuccessOverlay = false
     @State private var isKeyboardVisible = false
+    @State private var managerConfirmed = false
 
     private let totalSteps = 4
     var body: some View {
@@ -36,17 +37,59 @@ struct NewIncidentReportView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.horizontal, LayoutConstants.horizontalPadding)
             .background(Color.softBackground)
-            .safeAreaInset(edge: .bottom) {
-                if !isKeyboardVisible {
-                    navigationControls
-                        .padding(.top, 8)
-                        .padding(.bottom, proxy.safeAreaInsets.bottom + Spacing.md)
-                        .background(Color.softBackground)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if incidentViewModel.wizardStep == totalSteps - 1, !isKeyboardVisible, !showSuccessOverlay {
+                NCButton(
+                    title: "Submit for Manager Review",
+                    icon: "paperplane.fill",
+                    variant: .ncPrimary,
+                    isDisabled: isSubmitDisabled
+                ) {
+                    handleSubmit()
                 }
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
+                        .stroke(Color.ncPrimaryPressed.opacity(0.95), lineWidth: 2)
+                }
+                .accessibilityIdentifier("IncidentSubmitReview")
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+                .padding(.bottom, 122)
+                .background(Color.clear)
             }
         }
         .navigationTitle("New Incident")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(incidentViewModel.wizardStep > 0)
+        .toolbar(showSuccessOverlay ? .hidden : .visible, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                if incidentViewModel.wizardStep > 0 {
+                    Button {
+                        incidentViewModel.backStep()
+                    } label: {
+                        Label("Back", systemImage: "chevron.left")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(Color.primaryTeal)
+                    .accessibilityIdentifier("IncidentWizardBack")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                if incidentViewModel.wizardStep < totalSteps - 1 {
+                    Button("Next") {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        incidentViewModel.advanceStep(totalSteps: totalSteps)
+                    }
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(Color.primaryTeal)
+                    .disabled(!incidentViewModel.canAdvanceFromCurrentStep())
+                    .opacity(incidentViewModel.canAdvanceFromCurrentStep() ? 1.0 : 0.45)
+                    .accessibilityIdentifier("IncidentWizardNext")
+                }
+            }
+        }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
             childListViewModel.refresh()
@@ -65,10 +108,7 @@ struct NewIncidentReportView: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: incidentViewModel.wizardStep)
         .overlay {
             if showSuccessOverlay {
-                IncidentSuccessOverlayView {
-                    showSuccessOverlay = false
-                    dismiss()
-                }
+                IncidentSuccessOverlayView()
             }
         }
     }
@@ -88,65 +128,9 @@ struct NewIncidentReportView: View {
                 witnessSummary: witnessSummary,
                 submitIssues: $submitIssues,
                 didAttemptSubmit: $didAttemptSubmit,
-                onSubmit: handleSubmit
+                managerConfirmed: $managerConfirmed
             )
         }
-    }
-
-    private var navigationControls: some View {
-        HStack {
-            NCButton(title: "Back", icon: nil, variant: .ncGhost) {
-                incidentViewModel.backStep()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(incidentViewModel.wizardStep == 0 ? 0 : 1)
-            .allowsHitTesting(incidentViewModel.wizardStep > 0)
-
-            Spacer()
-
-            if incidentViewModel.wizardStep < totalSteps - 1 {
-                Button {
-                    UISelectionFeedbackGenerator().selectionChanged()
-                    incidentViewModel.advanceStep(totalSteps: totalSteps)
-                }
-                label: {
-                    HStack(spacing: Spacing.sm) {
-                        Image(systemName: "arrow.right")
-                            .font(.system(size: 14, weight: .semibold))
-                        Text("Next")
-                            .font(.ncSubheadline)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 48)
-                    .padding(.horizontal, Spacing.lg)
-                    .foregroundStyle(.white)
-                    .background(
-                        LinearGradient(
-                            colors: nextEnabled
-                                ? [Color(hex: "#7B68EE"), Color(hex: "#5A4FCF")]
-                                : [Color(hex: "#B8B0F7"), Color(hex: "#A9A2F0")],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Radius.button, style: .continuous)
-                            .stroke(Color.white.opacity(nextEnabled ? 0.28 : 0.18), lineWidth: 1)
-                    }
-                    .shadow(color: Color(hex: "#7B68EE").opacity(nextEnabled ? 0.32 : 0.12), radius: 10, x: 0, y: 4)
-                }
-                .buttonStyle(.plain)
-                .disabled(!nextEnabled)
-                .opacity(nextEnabled ? 1 : 0.9)
-                .frame(maxWidth: 180)
-                .accessibilityIdentifier("IncidentWizardNext")
-            }
-        }
-    }
-
-    private var nextEnabled: Bool {
-        incidentViewModel.canAdvanceFromCurrentStep()
     }
 
     private var childNameLabel: String {
@@ -163,6 +147,10 @@ struct NewIncidentReportView: View {
         return names.isEmpty ? "None recorded" : names.joined(separator: ", ")
     }
 
+    private var isSubmitDisabled: Bool {
+        incidentViewModel.selectedCategory?.isSeriousIncident == true && !managerConfirmed
+    }
+
     /// Submits the report via view model and dismisses when successful.
     private func handleSubmit() {
         didAttemptSubmit = true
@@ -170,7 +158,7 @@ struct NewIncidentReportView: View {
         if submitIssues.isEmpty {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             showSuccessOverlay = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
                 if showSuccessOverlay {
                     showSuccessOverlay = false
                     dismiss()
