@@ -31,6 +31,8 @@ enum LaunchArguments {
 enum AppConstants {
     /// Display name for the assumed signed-in practitioner.
     static let currentKeyworkerName = "Sadanaki Gunawardena"
+    /// Display nursery name shown in the root navigation bar.
+    static let currentNurseryName = "Sunflower Nursery"
 }
 
 // MARK: - LayoutConstants
