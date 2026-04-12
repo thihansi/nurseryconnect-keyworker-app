@@ -27,6 +27,7 @@ final class AttendanceViewModel: ObservableObject {
 
     private let childId: UUID
     private var modelContext: ModelContext?
+    private var hasPostedAttendanceAlertForToday = false
 
     init(childId: UUID, modelContext: ModelContext? = nil) {
         self.childId = childId
@@ -40,6 +41,7 @@ final class AttendanceViewModel: ObservableObject {
     func refresh(for day: Date = Date(), calendar: Calendar = .current) {
         todaysRecord = fetchRecord(for: day, calendar: calendar)
         authorisedCollectors = fetchCollectors()
+        postAttendanceAlertIfNeeded(referenceDay: day, calendar: calendar)
     }
 
     @discardableResult
@@ -69,6 +71,7 @@ final class AttendanceViewModel: ObservableObject {
         do {
             try modelContext.save()
             refresh(for: timestamp, calendar: calendar)
+            hasPostedAttendanceAlertForToday = false
             showCheckInSuccess = true
             Task {
                 try? await Task.sleep(for: .milliseconds(1300))
@@ -145,6 +148,58 @@ final class AttendanceViewModel: ObservableObject {
             sortBy: [SortDescriptor(\AuthorisedCollector.name, order: .forward)]
         )
         return (try? modelContext.fetch(descriptor)) ?? []
+    }
+
+    private func postAttendanceAlertIfNeeded(referenceDay: Date, calendar: Calendar) {
+        guard let record = todaysRecord, record.checkInTime != nil else {
+            let expectedArrivalHour = 10
+            let startOfDay = calendar.startOfDay(for: referenceDay)
+            guard let expectedArrival = calendar.date(byAdding: .hour, value: expectedArrivalHour, to: startOfDay) else {
+                return
+            }
+            guard Date() >= expectedArrival else {
+                return
+            }
+            let dayKey = dailyAlertKey(for: referenceDay, calendar: calendar)
+            let alreadyPosted = UserDefaults.standard.bool(forKey: dayKey)
+            guard alreadyPosted == false, hasPostedAttendanceAlertForToday == false else {
+                return
+            }
+            let childName = resolveChildName() ?? "A child"
+            AppNotificationEvents.post(
+                type: .attendanceAlert,
+                title: "Attendance alert",
+                body: "\(childName) has not been checked in by the expected arrival time.",
+                relatedEntityId: childId.uuidString,
+                relatedEntityType: .attendance
+            )
+            hasPostedAttendanceAlertForToday = true
+            UserDefaults.standard.set(true, forKey: dayKey)
+            return
+        }
+        if record.checkInTime != nil {
+            hasPostedAttendanceAlertForToday = false
+        }
+    }
+
+    private func dailyAlertKey(for day: Date, calendar: Calendar) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: day)
+        let y = components.year ?? 0
+        let m = components.month ?? 0
+        let d = components.day ?? 0
+        return "attendance.alert.\(childId.uuidString).\(y)-\(m)-\(d)"
+    }
+
+    private func resolveChildName() -> String? {
+        guard let modelContext else { return nil }
+        let target = childId
+        var descriptor = FetchDescriptor<Child>(predicate: #Predicate { child in
+            child.id == target
+        })
+        descriptor.fetchLimit = 1
+        guard let child = try? modelContext.fetch(descriptor).first else { return nil }
+        let preferred = child.preferredName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return preferred.isEmpty ? child.fullName : preferred
     }
 }
 
