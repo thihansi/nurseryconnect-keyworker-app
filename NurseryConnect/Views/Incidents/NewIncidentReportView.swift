@@ -25,7 +25,6 @@ struct NewIncidentReportView: View {
     @State private var showSuccessOverlay = false
     @State private var isKeyboardVisible = false
     @State private var managerConfirmed = false
-    @State private var showNotifications = false
 
     private let totalSteps = 4
     var body: some View {
@@ -109,17 +108,6 @@ struct NewIncidentReportView: View {
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: incidentViewModel.wizardStep)
-        .nurseryNavBar(
-            notificationCount: notificationsViewModel.unreadCount,
-            initials: keyworkerInitials,
-            nurseryName: AppConstants.currentNurseryName,
-            isRootScreen: false,
-            onNotifications: { showNotifications = true },
-            onProfile: { selectedRootTab = 2 }
-        )
-        .navigationDestination(isPresented: $showNotifications) {
-            NotificationsView(selectedRootTab: $selectedRootTab)
-        }
         .overlay {
             if showSuccessOverlay {
                 IncidentSuccessOverlayView()
@@ -191,11 +179,6 @@ struct NewIncidentReportView: View {
                 }
             }
         }
-    }
-
-    private var keyworkerInitials: String {
-        let parts = AppConstants.currentKeyworkerName.split(separator: " ").prefix(2)
-        return parts.map { String($0.prefix(1)).uppercased() }.joined()
     }
 
     private var latestSubmittedIncidentId: UUID? {
