@@ -55,43 +55,6 @@ struct IncidentListView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: Spacing.md) {
-
-                        // ── Stat cards ──
-                        IncidentStatisticsStripView(
-                            total: incidentViewModel.incidents.count,
-                            overdue: incidentViewModel.overdueCount,
-                            awaitingReview: incidentViewModel.incidents.filter {
-                                $0.incidentStatus == .submittedForReview
-                                    || $0.incidentStatus == .countersigned
-                                    || $0.incidentStatus == .parentNotified
-                            }.count,
-                            resolved: incidentViewModel.incidents.filter {
-                                $0.incidentStatus == .acknowledged
-                            }.count,
-                            onTapTotal: {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    incidentViewModel.listFilter = .all
-                                }
-                            },
-                            onTapOverdue: {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    incidentViewModel.listFilter = .overdue
-                                }
-                            },
-                            onTapAwaitingReview: {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    incidentViewModel.listFilter = .awaitingReview
-                                }
-                            },
-                            onTapResolved: {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    incidentViewModel.listFilter = .resolved
-                                }
-                            }
-                        )
-                        .opacity(headerAppeared ? 1 : 0)
-                        .offset(y: headerAppeared ? 0 : -12)
-
                         // ── Animated segmented pill filter ──
                         IncidentFilterPillControl(
                             selectedFilter: Binding(
@@ -105,7 +68,7 @@ struct IncidentListView: View {
                             namespace: filterNamespace
                         )
                         .opacity(headerAppeared ? 1 : 0)
-                        .offset(y: headerAppeared ? 0 : -8)
+                        .offset(y: headerAppeared ? 0 : -2)
 
                         // ── Gradient CTA button ──
                         GradientCTAButton(title: "Report New Incident", icon: "plus.circle.fill") {
