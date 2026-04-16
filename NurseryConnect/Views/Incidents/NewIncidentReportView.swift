@@ -2,7 +2,7 @@
 //  NewIncidentReportView.swift
 //  NurseryConnect
 //
-//  Purpose: Four-step incident wizard with body map and regulatory review.
+//  Purpose: Three-step incident wizard with body map and regulatory review.
 //  Created by Thihansi Gunawardena on 2026-04-01.
 //
 
@@ -26,7 +26,7 @@ struct NewIncidentReportView: View {
     @State private var isKeyboardVisible = false
     @State private var managerConfirmed = false
 
-    private let totalSteps = 4
+    private let totalSteps = 3
     var body: some View {
         GeometryReader { proxy in
             VStack(spacing: Spacing.md) {
@@ -121,8 +121,6 @@ struct NewIncidentReportView: View {
         case 0:
             IncidentWizardStepOneView()
         case 1:
-            IncidentWizardStepTwoView()
-        case 2:
             IncidentWizardStepThreeView(bodyMapSide: $bodyMapSide)
         default:
             IncidentWizardStepFourView(
