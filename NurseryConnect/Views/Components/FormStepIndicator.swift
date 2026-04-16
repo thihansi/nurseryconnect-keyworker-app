@@ -16,7 +16,6 @@ struct FormStepIndicator: View {
     let currentStep: Int
     /// Total steps in the flow.
     let totalSteps: Int
-    private let stepTitles = ["Basics", "Incident Details", "Body Map", "Review"]
     @State private var shimmerOffset: CGFloat = -140
 
     var body: some View {
@@ -79,8 +78,14 @@ struct FormStepIndicator: View {
     }
 
     private var activeStepTitle: String {
-        let index = min(max(displayIndex - 1, 0), stepTitles.count - 1)
-        return stepTitles[index]
+        let titles: [String]
+        if totalSteps == 3 {
+            titles = ["Basics & Details", "Body Map", "Review"]
+        } else {
+            titles = ["Basics", "Incident Details", "Body Map", "Review"]
+        }
+        let index = min(max(displayIndex - 1, 0), titles.count - 1)
+        return titles[index]
     }
 }
 
