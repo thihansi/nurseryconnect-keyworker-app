@@ -19,19 +19,20 @@ struct NotificationsBellView: View {
         Image(systemName: notificationCount > 0 ? "bell.fill" : "bell")
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(Color.ncPrimary)
+            .frame(width: 30, height: 30)
             .overlay(alignment: .topTrailing) {
                 if notificationCount > 0 {
                     ZStack {
                         Circle()
                             .fill(Color.red)
                         Text(badgeText)
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.system(size: 8, weight: .bold))
                             .foregroundStyle(.white)
                             .minimumScaleFactor(0.8)
                             .lineLimit(1)
                     }
-                    .frame(width: 16, height: 16)
-                    .offset(x: 7, y: -6)
+                    .frame(width: 14, height: 14)
+                    .offset(x: 3, y: -2)
                     .accessibilityHidden(true)
                 }
             }

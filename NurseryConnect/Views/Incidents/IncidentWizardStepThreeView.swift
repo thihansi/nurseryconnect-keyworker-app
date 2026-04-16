@@ -17,21 +17,23 @@ struct IncidentWizardStepThreeView: View {
     @State private var showHint = !UserDefaults.standard.bool(forKey: "HasSeenBodyMapHint")
 
     var body: some View {
+        let frontMarkers = incidentViewModel.markerDrafts.filter { $0.side == .front }
+        let backMarkers = incidentViewModel.markerDrafts.filter { $0.side == .back }
+
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
-                Text("\(incidentViewModel.markerDrafts.count) markers placed")
+                Text("\(frontMarkers.count + backMarkers.count) markers placed")
                     .font(.ncCaption)
                     .foregroundStyle(Color.textSecondary)
                 BodyMapView(
                     side: $bodyMapSide,
                     markers: incidentViewModel.markerDrafts,
                     onTapNormalized: { point in
-                    incidentViewModel.addMarker(normalizedPoint: point, side: bodyMapSide)
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    showHint = false
-                    UserDefaults.standard.set(true, forKey: "HasSeenBodyMapHint")
-                },
-                    isCriticalCategory: isRedPinCategory
+                        incidentViewModel.addMarker(normalizedPoint: point, side: bodyMapSide)
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        showHint = false
+                        UserDefaults.standard.set(true, forKey: "HasSeenBodyMapHint")
+                    }
                 )
                 .overlay(alignment: .top) {
                     if showHint {
@@ -44,7 +46,7 @@ struct IncidentWizardStepThreeView: View {
                     }
                 }
                 NCButton(title: "Clear All Markers", icon: "trash", variant: .ncDestructive) {
-                    incidentViewModel.clearMarkers()
+                    incidentViewModel.clearMarkers(for: bodyMapSide)
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 }
                 ForEach(incidentViewModel.markerDrafts) { marker in
@@ -106,11 +108,12 @@ struct IncidentWizardStepThreeView: View {
     }
 
     private func markerBodyZone(_ marker: BodyMapMarkerDraft) -> String {
+        let horizontal = marker.side == .back ? (1 - marker.xPosition) : marker.xPosition
         switch marker.yPosition {
         case ..<0.22: return "Head / Neck"
-        case ..<0.5: return marker.xPosition < 0.5 ? "Left upper body" : "Right upper body"
-        case ..<0.75: return marker.xPosition < 0.5 ? "Left torso / arm" : "Right torso / arm"
-        default: return marker.xPosition < 0.5 ? "Left leg / foot" : "Right leg / foot"
+        case ..<0.5: return horizontal < 0.5 ? "Left upper body" : "Right upper body"
+        case ..<0.75: return horizontal < 0.5 ? "Left torso / arm" : "Right torso / arm"
+        default: return horizontal < 0.5 ? "Left leg / foot" : "Right leg / foot"
         }
     }
 }

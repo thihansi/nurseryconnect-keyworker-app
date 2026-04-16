@@ -138,9 +138,11 @@ struct RootTabView: View {
 private struct FloatingTabBar: View {
     @Binding var selectedTab: AppTab
     let incidentBadgeCount: Int
+    @State private var shimmerTrigger = 0
 
     // Design tokens
-    private let activeColor = Color.ncPrimary
+    private let activeColor = Color(hex: "#9A8CFF")
+    private let activeGlowColor = Color(hex: "#84B6FF")
     private let inactiveColor = Color.ncTextTertiary
 
     var body: some View {
@@ -151,38 +153,16 @@ private struct FloatingTabBar: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.72), Color.white.opacity(0.22)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.9
-                        )
-                }
-                .overlay(alignment: .top) {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.32), Color.white.opacity(0.0)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .frame(height: 15)
-                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                }
-        }
+        .glassBackground(
+            cornerRadius: 24,
+            borderOpacity: 0.15,
+            enableShimmer: true,
+            shimmerTrigger: shimmerTrigger
+        )
         .compositingGroup()
-        .shadow(color: Color.black.opacity(0.10), radius: 18, x: 0, y: 8)
-        .shadow(color: Color.white.opacity(0.25), radius: 5, x: 0, y: -2)
+        .shadow(color: Color.black.opacity(0.14), radius: 22, x: 0, y: 10)
         .padding(.horizontal, 28)
-        .padding(.bottom, 24)
+        .padding(.bottom, 16)
     }
 
     @ViewBuilder
@@ -192,6 +172,7 @@ private struct FloatingTabBar: View {
         Button {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
                 selectedTab = tab
+                shimmerTrigger += 1
             }
         } label: {
             VStack(spacing: 4) {
@@ -200,15 +181,34 @@ private struct FloatingTabBar: View {
                     if isActive {
                         Image(systemName: tab.icon)
                             .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(activeColor)
-                            .blur(radius: 6)
-                            .opacity(0.55)
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: [activeColor, activeGlowColor],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                            .blur(radius: 8)
+                            .opacity(0.7)
                     }
 
                     Image(systemName: tab.icon)
                         .font(.system(size: 20, weight: isActive ? .semibold : .medium))
-                        .foregroundStyle(isActive ? activeColor : inactiveColor)
-                        .scaleEffect(isActive ? 1.06 : 1.0)
+                        .foregroundStyle(
+                            isActive
+                                ? LinearGradient(
+                                    colors: [activeColor, activeGlowColor],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                                : LinearGradient(
+                                    colors: [inactiveColor, inactiveColor],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                        )
+                        .scaleEffect(isActive ? 1.1 : 1.0)
+                        .shadow(color: isActive ? activeGlowColor.opacity(0.42) : .clear, radius: 8, x: 0, y: 0)
                         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isActive)
 
                     // Incident badge dot

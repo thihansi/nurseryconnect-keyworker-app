@@ -12,16 +12,19 @@ import SwiftUI
 
 /// Interactive silhouette with normalised marker coordinates.
 struct BodyMapView: View {
+    private let diagramSize = CGSize(width: 375, height: 600)
+    private let sourceBodyImageSize = CGSize(width: 451, height: 1024)
+    private let bodyVisualScale: CGFloat = 0.78
+    private let accentPurple = Color(hex: "#7B6EF6")
+    private let markerRed = Color(hex: "#FF6B6B")
+    private let backgroundGray = Color(hex: "#F4F5FA")
+
     /// Active silhouette side.
     @Binding var side: BodySide
     /// All markers; filtered visually by side.
     let markers: [BodyMapMarkerDraft]
     /// Delivers normalised tap coordinates for the active side.
     let onTapNormalized: (CGPoint) -> Void
-    var isCriticalCategory = false
-    @State private var ripplePoint: CGPoint?
-    @State private var rippleProgress: CGFloat = 0
-
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             Picker("Side", selection: $side) {
@@ -30,110 +33,166 @@ struct BodyMapView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .tint(accentPurple)
 
             GeometryReader { proxy in
-                ZStack {
-                    BodyMapIllustration(side: side)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .contentShape(Rectangle())
+                let scale = min(proxy.size.width / diagramSize.width, proxy.size.height / diagramSize.height)
+                let renderedSize = CGSize(width: diagramSize.width * scale, height: diagramSize.height * scale)
+                let imageRect = bodyImageRect(in: renderedSize)
+                let origin = CGPoint(
+                    x: (proxy.size.width - renderedSize.width) / 2,
+                    y: (proxy.size.height - renderedSize.height) / 2
+                )
 
-                    ForEach(markers.filter { $0.side == side }) { marker in
-                        markerPin(isNewest: marker.id == markers.last?.id)
-                            .position(
-                                x: CGFloat(marker.xPosition) * proxy.size.width,
-                                y: CGFloat(marker.yPosition) * proxy.size.height - 11
-                            )
-                            .accessibilityHidden(true)
-                    }
+                ZStack(alignment: .topLeading) {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(backgroundGray)
+                        .frame(width: renderedSize.width, height: renderedSize.height)
+                        .position(x: origin.x + renderedSize.width / 2, y: origin.y + renderedSize.height / 2)
 
-                    if let ripplePoint {
-                        Circle()
-                            .stroke(pinColor.opacity(0.5), lineWidth: 2)
-                            .frame(width: 16 + 48 * rippleProgress, height: 16 + 48 * rippleProgress)
-                            .position(ripplePoint)
-                            .opacity(1 - rippleProgress)
+                    ZStack {
+                        if side == .front {
+                            FrontBodyView()
+                                .frame(width: imageRect.width, height: imageRect.height)
+                                .position(x: imageRect.midX, y: imageRect.midY)
+                        } else {
+                            BackBodyView()
+                                .frame(width: imageRect.width, height: imageRect.height)
+                                .position(x: imageRect.midX, y: imageRect.midY)
+                        }
+
+                        ForEach(markersForCurrentSide) { marker in
+                            markerPin(marker)
+                                .position(
+                                    x: imageRect.minX + CGFloat(marker.xPosition) * imageRect.width,
+                                    y: imageRect.minY + CGFloat(marker.yPosition) * imageRect.height
+                                )
+                                .accessibilityHidden(true)
+                                .transition(.scale(scale: 0.1).combined(with: .opacity))
+                        }
                     }
+                    .frame(width: renderedSize.width, height: renderedSize.height)
+                    .offset(x: origin.x, y: origin.y)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .gesture(
-                    DragGesture(minimumDistance: 0)
+                    SpatialTapGesture()
                         .onEnded { value in
-                            let point = value.location
                             guard proxy.size.width > 0, proxy.size.height > 0 else {
                                 return
                             }
-                            let normalized = CGPoint(
-                                x: point.x / proxy.size.width,
-                                y: point.y / proxy.size.height
+
+                            let localPoint = CGPoint(
+                                x: value.location.x - origin.x,
+                                y: value.location.y - origin.y
                             )
+                            guard imageRect.contains(localPoint) else { return }
+
+                            let normalized = CGPoint(
+                                x: (localPoint.x - imageRect.minX) / imageRect.width,
+                                y: (localPoint.y - imageRect.minY) / imageRect.height
+                            )
+                            guard normalized.x >= 0, normalized.x <= 1,
+                                  normalized.y >= 0, normalized.y <= 1 else { return }
+                            guard BodyHitRegion.contains(normalizedPoint: normalized, side: side) else { return }
                             onTapNormalized(normalized)
-                            ripplePoint = point
-                            rippleProgress = 0
-                            withAnimation(.easeOut(duration: 0.35)) {
-                                rippleProgress = 1
-                            }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                                ripplePoint = nil
-                            }
                         }
                 )
             }
-            .frame(height: 420)
+            .frame(height: 430)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Body map, \(side.displayTitle)"))
             .accessibilityHint(Text("Tap on the outline to place a marker."))
-            Text(side.displayTitle)
-                .font(.ncCaption)
-                .foregroundStyle(Color.textSecondary)
+            Text("Tap on the body to mark injury location")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(.gray)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
+        .padding(.horizontal, 24)
     }
 
-    private var pinColor: Color {
-        isCriticalCategory ? .alertRed : .warningAmber
+    private var markersForCurrentSide: [BodyMapMarkerDraft] {
+        markers.filter { $0.side == side }
     }
 
-    @ViewBuilder
-    private func markerPin(isNewest: Bool) -> some View {
+    private func bodyImageRect(in containerSize: CGSize) -> CGRect {
+        let fitScale = min(
+            containerSize.width / sourceBodyImageSize.width,
+            containerSize.height / sourceBodyImageSize.height
+        )
+        let fittedSize = CGSize(
+            width: sourceBodyImageSize.width * fitScale * bodyVisualScale,
+            height: sourceBodyImageSize.height * fitScale * bodyVisualScale
+        )
+        return CGRect(
+            x: (containerSize.width - fittedSize.width) / 2,
+            y: (containerSize.height - fittedSize.height) / 2 - 6,
+            width: fittedSize.width,
+            height: fittedSize.height
+        )
+    }
+
+    private func markerPin(_ marker: BodyMapMarkerDraft) -> some View {
         ZStack {
-            if isNewest {
-                Circle()
-                    .fill(pinColor.opacity(0.3))
-                    .frame(width: 24, height: 24)
-                    .scaleEffect(1.7)
-                    .opacity(0)
-                    .overlay(
-                        Circle()
-                            .fill(pinColor.opacity(0.3))
-                            .frame(width: 24, height: 24)
-                            .scaleEffect(1)
-                            .opacity(0.3)
-                            .animation(.easeOut(duration: 1.4).repeatForever(autoreverses: false), value: isNewest)
-                    )
-            }
-            PinShape()
-                .fill(pinColor.opacity(0.85))
-                .frame(width: 14, height: 22)
-                .overlay(alignment: .top) {
+            Circle()
+                .fill(markerRed.opacity(0.85))
+                .frame(width: 22, height: 22)
+                .overlay(
                     Circle()
-                        .fill(Color.white)
-                        .frame(width: 5, height: 5)
-                        .offset(y: 5)
-                }
-                .shadow(color: pinColor.opacity(0.45), radius: 5, x: 0, y: 3)
+                        .stroke(.white, lineWidth: 2)
+                )
+                .shadow(color: .black.opacity(0.3), radius: 4, x: 0, y: 2)
+            Text("\(marker.displayIndex)")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
         }
     }
 }
 
-private struct PinShape: Shape {
-    func path(in rect: CGRect) -> Path {
+private struct FrontBodyView: View {
+    var body: some View {
+        Image("BodyFront")
+            .resizable()
+            .scaledToFit()
+    }
+}
+
+private struct BackBodyView: View {
+    var body: some View {
+        Image("BodyBack")
+            .resizable()
+            .scaledToFit()
+    }
+}
+
+private enum BodyHitRegion {
+    static func contains(normalizedPoint point: CGPoint, side: BodySide) -> Bool {
+        silhouettePath(for: side).contains(point)
+    }
+
+    private static func silhouettePath(for side: BodySide) -> Path {
         var path = Path()
-        let circleHeight = rect.height * 0.64
-        path.addEllipse(in: CGRect(x: rect.midX - 7, y: 0, width: 14, height: circleHeight))
-        path.move(to: CGPoint(x: rect.midX - 4.5, y: circleHeight - 1))
-        path.addLine(to: CGPoint(x: rect.midX + 4.5, y: circleHeight - 1))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-        path.closeSubpath()
+
+        // Head + neck
+        path.addEllipse(in: CGRect(x: 0.40, y: 0.02, width: 0.20, height: 0.18))
+        path.addRoundedRect(in: CGRect(x: 0.455, y: 0.175, width: 0.09, height: 0.05), cornerSize: CGSize(width: 0.03, height: 0.03))
+
+        // Torso
+        path.addRoundedRect(in: CGRect(x: 0.30, y: 0.20, width: 0.40, height: 0.46), cornerSize: CGSize(width: 0.16, height: 0.08))
+
+        // Arms + forearms + hands
+        path.addRoundedRect(in: CGRect(x: 0.18, y: 0.27, width: 0.14, height: 0.38), cornerSize: CGSize(width: 0.08, height: 0.08))
+        path.addRoundedRect(in: CGRect(x: 0.68, y: 0.27, width: 0.14, height: 0.38), cornerSize: CGSize(width: 0.08, height: 0.08))
+        path.addEllipse(in: CGRect(x: 0.15, y: 0.60, width: 0.12, height: 0.10))
+        path.addEllipse(in: CGRect(x: 0.73, y: 0.60, width: 0.12, height: 0.10))
+
+        // Hips + legs + feet
+        path.addRoundedRect(in: CGRect(x: 0.35, y: 0.60, width: 0.30, height: 0.12), cornerSize: CGSize(width: 0.10, height: 0.06))
+        path.addRoundedRect(in: CGRect(x: 0.37, y: 0.68, width: 0.11, height: 0.26), cornerSize: CGSize(width: 0.06, height: 0.06))
+        path.addRoundedRect(in: CGRect(x: 0.52, y: 0.68, width: 0.11, height: 0.26), cornerSize: CGSize(width: 0.06, height: 0.06))
+        path.addRoundedRect(in: CGRect(x: 0.32, y: 0.92, width: 0.18, height: 0.06), cornerSize: CGSize(width: 0.05, height: 0.03))
+        path.addRoundedRect(in: CGRect(x: 0.50, y: 0.92, width: 0.18, height: 0.06), cornerSize: CGSize(width: 0.05, height: 0.03))
+
         return path
     }
 }

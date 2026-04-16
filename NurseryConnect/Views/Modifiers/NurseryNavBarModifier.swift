@@ -25,27 +25,24 @@ struct NurseryNavBarModifier: ViewModifier {
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Color.ncTextSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                             .truncationMode(.tail)
+                            .frame(maxWidth: 116, alignment: .leading)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
-                            .background(
-                                Capsule(style: .continuous)
-                                    .fill(Color.ncBackgroundCanvas)
-                            )
-                            .overlay {
-                                Capsule(style: .continuous)
-                                    .stroke(Color.ncBorderSubtle, lineWidth: 1)
-                            }
+                            .glassBackground(cornerRadius: 999, borderOpacity: 0.14)
                             .accessibilityLabel("Nursery \(nurseryName)")
                     }
                 }
 
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(action: onNotificationsTap) {
                         NotificationsBellView(notificationCount: notificationCount)
                     }
                     .buttonStyle(.plain)
+                }
 
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(action: onProfileTap) {
                         KeyworkerAvatarView(initials: keyworkerInitials)
                     }

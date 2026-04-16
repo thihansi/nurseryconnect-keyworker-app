@@ -87,7 +87,14 @@ final class IncidentViewModel: ObservableObject {
     func filteredIncidents() -> [IncidentReport] {
         switch listFilter {
         case .all:
-            return incidents
+            return incidents.sorted { lhs, rhs in
+                let lhsPriority = statusPriority(for: lhs)
+                let rhsPriority = statusPriority(for: rhs)
+                if lhsPriority != rhsPriority {
+                    return lhsPriority < rhsPriority
+                }
+                return lhs.reportedAt > rhs.reportedAt
+            }
         case .overdue:
             return incidents.filter { $0.isParentNotificationOverdue }
         case .awaitingReview:
@@ -99,6 +106,12 @@ final class IncidentViewModel: ObservableObject {
         case .resolved:
             return incidents.filter { $0.incidentStatus == .acknowledged }
         }
+    }
+
+    private func statusPriority(for report: IncidentReport) -> Int {
+        if report.isParentNotificationOverdue { return 0 }
+        if report.incidentStatus == .acknowledged { return 2 }
+        return 1
     }
 
     var overdueCount: Int {

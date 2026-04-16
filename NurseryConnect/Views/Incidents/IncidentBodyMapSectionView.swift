@@ -12,6 +12,11 @@ import SwiftUI
 
 /// Displays the body silhouette and marker notes for an incident.
 struct IncidentBodyMapSectionView: View {
+    private let diagramSize = CGSize(width: 375, height: 600)
+    private let sourceBodyImageSize = CGSize(width: 451, height: 1024)
+    private let bodyVisualScale: CGFloat = 0.78
+    private let backgroundGray = Color(hex: "#F4F5FA")
+
     /// Persisted markers to render.
     let markers: [BodyMapMarker]
     /// Selected body side for filtering markers.
@@ -27,21 +32,54 @@ struct IncidentBodyMapSectionView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .tint(Color(hex: "#7B6EF6"))
             GeometryReader { proxy in
-                ZStack {
-                    BodyMapIllustration(side: side)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    ForEach(markers.filter { $0.bodySide == side }, id: \.id) { marker in
-                        PinShapeReadOnly(color: pinColor(for: marker))
-                            .position(
-                                x: CGFloat(marker.xPosition) * proxy.size.width,
-                                y: CGFloat(marker.yPosition) * proxy.size.height - 11
+                let scale = min(proxy.size.width / diagramSize.width, proxy.size.height / diagramSize.height)
+                let renderedSize = CGSize(width: diagramSize.width * scale, height: diagramSize.height * scale)
+                let imageRect = bodyImageRect(in: renderedSize)
+                let origin = CGPoint(
+                    x: (proxy.size.width - renderedSize.width) / 2,
+                    y: (proxy.size.height - renderedSize.height) / 2
+                )
+
+                ZStack(alignment: .topLeading) {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(backgroundGray)
+                        .frame(width: renderedSize.width, height: renderedSize.height)
+                        .position(x: origin.x + renderedSize.width / 2, y: origin.y + renderedSize.height / 2)
+
+                    ZStack {
+                        if side == .front {
+                            Image("BodyFront")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: imageRect.width, height: imageRect.height)
+                                .position(x: imageRect.midX, y: imageRect.midY)
+                        } else {
+                            Image("BodyBack")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: imageRect.width, height: imageRect.height)
+                                .position(x: imageRect.midX, y: imageRect.midY)
+                        }
+
+                        ForEach(markers.filter { $0.bodySide == side }, id: \.id) { marker in
+                            ReadOnlyMarkerPin(
+                                number: markerNumber(for: marker),
+                                color: pinColor(for: marker)
                             )
+                            .position(
+                                x: imageRect.minX + CGFloat(marker.xPosition) * imageRect.width,
+                                y: imageRect.minY + CGFloat(marker.yPosition) * imageRect.height
+                            )
+                        }
                     }
+                    .frame(width: renderedSize.width, height: renderedSize.height)
+                    .offset(x: origin.x, y: origin.y)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .aspectRatio(0.55, contentMode: .fit)
+            .frame(height: 430)
             ForEach(markers, id: \.id) { marker in
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Marker \(markerNumber(for: marker)) — \(marker.bodySide?.displayTitle ?? "")")
@@ -63,30 +101,43 @@ struct IncidentBodyMapSectionView: View {
         }
         return "—"
     }
+
+    private func bodyImageRect(in containerSize: CGSize) -> CGRect {
+        let fitScale = min(
+            containerSize.width / sourceBodyImageSize.width,
+            containerSize.height / sourceBodyImageSize.height
+        )
+        let fittedSize = CGSize(
+            width: sourceBodyImageSize.width * fitScale * bodyVisualScale,
+            height: sourceBodyImageSize.height * fitScale * bodyVisualScale
+        )
+        return CGRect(
+            x: (containerSize.width - fittedSize.width) / 2,
+            y: (containerSize.height - fittedSize.height) / 2 - 6,
+            width: fittedSize.width,
+            height: fittedSize.height
+        )
+    }
 }
 
-private struct PinShapeReadOnly: View {
+private struct ReadOnlyMarkerPin: View {
+    let number: String
     let color: Color
 
     var body: some View {
-        Path { path in
-            let rect = CGRect(x: 0, y: 0, width: 14, height: 22)
-            let circleHeight = rect.height * 0.64
-            path.addEllipse(in: CGRect(x: rect.midX - 7, y: 0, width: 14, height: circleHeight))
-            path.move(to: CGPoint(x: rect.midX - 4.5, y: circleHeight - 1))
-            path.addLine(to: CGPoint(x: rect.midX + 4.5, y: circleHeight - 1))
-            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-            path.closeSubpath()
-        }
-        .fill(color.opacity(0.85))
-        .frame(width: 14, height: 22)
-        .overlay(alignment: .top) {
+        ZStack {
             Circle()
-                .fill(.white)
-                .frame(width: 5, height: 5)
-                .offset(y: 5)
+                .fill(color.opacity(0.85))
+                .frame(width: 22, height: 22)
+                .overlay(
+                    Circle()
+                        .stroke(.white, lineWidth: 2)
+                )
+                .shadow(color: .black.opacity(0.3), radius: 4, x: 0, y: 2)
+            Text(number)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
         }
-        .shadow(color: color.opacity(0.45), radius: 5, x: 0, y: 3)
     }
 }
 

@@ -56,7 +56,13 @@ extension IncidentViewModel {
         switch wizardStep {
         case 0:
             let location = incidentLocation.trimmingCharacters(in: .whitespacesAndNewlines)
-            return selectedChildId != nil && selectedCategory != nil && !location.isEmpty
+            let description = incidentDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+            let immediate = immediateActionTaken.trimmingCharacters(in: .whitespacesAndNewlines)
+            return selectedChildId != nil &&
+                selectedCategory != nil &&
+                !location.isEmpty &&
+                !description.isEmpty &&
+                !immediate.isEmpty
         default:
             return true
         }
@@ -121,6 +127,15 @@ extension IncidentViewModel {
     /// Clears all tap markers in the wizard.
     func clearMarkers() {
         markerDrafts = []
+    }
+
+    /// Clears tap markers for a specific silhouette side.
+    /// - Parameter side: Side to remove markers from.
+    func clearMarkers(for side: BodySide) {
+        markerDrafts.removeAll { $0.side == side }
+        for index in markerDrafts.indices {
+            markerDrafts[index].displayIndex = index + 1
+        }
     }
 
     /// Updates the note text for a marker.

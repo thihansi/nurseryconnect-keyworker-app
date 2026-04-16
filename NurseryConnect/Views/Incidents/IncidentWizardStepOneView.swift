@@ -2,7 +2,7 @@
 //  IncidentWizardStepOneView.swift
 //  NurseryConnect
 //
-//  Purpose: Wizard step 1 (child, category, location, timestamp).
+//  Purpose: Wizard step 1 (child/category/location plus incident details/witnesses).
 //  Created by Thihansi Gunawardena on 2026-04-16.
 //
 
@@ -11,7 +11,7 @@ import SwiftUI
 
 // MARK: - IncidentWizardStepOneView
 
-/// Step 1 of the incident wizard: selecting a child, category, and location.
+/// Step 1 of the incident wizard: captures basics and incident details.
 struct IncidentWizardStepOneView: View {
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @EnvironmentObject private var childListViewModel: ChildListViewModel
@@ -19,102 +19,57 @@ struct IncidentWizardStepOneView: View {
     @State private var showChildSheet = false
     @State private var showCategorySheet = false
     @State private var childSearchText = ""
+    @State private var meshPhase: CGFloat = 0
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
-                DisclosureGroup(isExpanded: $showComplianceNote) {
-                    Text("The date and time of this report is automatically captured from your device and cannot be manually altered. All incidents must be reported to parents on the same day (EYFS statutory requirement).")
-                        .font(.ncCaption)
-                        .foregroundStyle(Color.textPrimary.opacity(0.9))
-                } label: {
-                    Text("EYFS Compliance Note")
-                        .font(.ncHeadline)
-                        .foregroundStyle(Color.textPrimary)
-                }
-                .padding(Spacing.lg)
-                .background(
-                    LinearGradient(
-                        colors: [
-                            Color.ncPrimary.opacity(0.2),
-                            Color.white.opacity(0.2)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                complianceNoteCard
+                basicsSection
+
+                NCTextEditorFormField(
+                    title: "Description",
+                    icon: "text.alignleft",
+                    placeholder: "Describe what happened...",
+                    text: $incidentViewModel.incidentDescription,
+                    limit: 500,
+                    accessibilityIdentifier: "IncidentDescriptionField"
                 )
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .stroke(Color.ncPrimaryPressed.opacity(0.65), lineWidth: 1.4)
-                }
-                .ncGlassCard()
 
-                NCPickerFormField(
-                    title: "Child",
-                    icon: "person.fill",
-                    valueText: selectedChildTitle
-                ) {
-                    showChildSheet = true
-                }
-                .accessibilityIdentifier("IncidentChildPicker")
+                NCTextEditorFormField(
+                    title: "Immediate action taken",
+                    icon: "cross.case.fill",
+                    placeholder: "Describe action taken immediately...",
+                    text: $incidentViewModel.immediateActionTaken,
+                    limit: 500,
+                    accessibilityIdentifier: "IncidentImmediateField"
+                )
 
-                NCPickerFormField(
-                    title: "Category",
-                    icon: "exclamationmark.bubble.fill",
-                    valueText: selectedCategoryTitle
-                ) {
-                    showCategorySheet = true
-                }
-                .accessibilityIdentifier("IncidentCategoryPicker")
+                witnessEditor
 
-                if let category = incidentViewModel.selectedCategory {
-                    Text(category.displayDescription)
+                HStack(alignment: .center, spacing: Spacing.sm) {
+                    Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
                         .font(.ncCaption)
-                        .foregroundStyle(Color.textSecondary)
+                        .foregroundStyle(Color.textPrimary.opacity(0.85))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .truncationMode(.tail)
+                    TimestampComplianceInfoButton()
                 }
-
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Label("Location", systemImage: "mappin.and.ellipse")
-                        .font(.ncCaption)
-                        .foregroundStyle(Color.textPrimary)
-                    TextField("Location", text: $incidentViewModel.incidentLocation)
-                        .textInputAutocapitalization(.sentences)
-                        .disableAutocorrection(false)
-                        .font(.ncBody)
-                        .padding(.horizontal, Spacing.md)
-                        .padding(.vertical, 12)
-                        .background(Color(.secondarySystemBackground))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-                                .stroke(Color.textSecondary.opacity(0.35), lineWidth: 1)
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
-                        .accessibilityIdentifier("IncidentLocationField")
-                }
-                .padding(Spacing.lg)
-                .ncGlassCard()
-
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: Spacing.sm) {
-                        Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
-                            .font(.ncCaption)
-                            .foregroundStyle(Color.textPrimary.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-                        TimestampComplianceInfoButton()
-                    }
-                    VStack(alignment: .leading, spacing: Spacing.sm) {
-                        Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
-                            .font(.ncCaption)
-                            .foregroundStyle(Color.textPrimary.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-                        TimestampComplianceInfoButton()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
+                .padding(.horizontal, Spacing.md)
+                .padding(.vertical, Spacing.sm)
+                .background(Color.white.opacity(0.55), in: Capsule())
             }
             .padding(.horizontal, Spacing.lg)
             .padding(.bottom, Spacing.xl)
+            .padding(.top, Spacing.md)
+        }
+        .scrollContentBackground(.hidden)
+        .background { backgroundLayer }
+        .onAppear {
+            withAnimation(.linear(duration: 12).repeatForever(autoreverses: true)) {
+                meshPhase = 1
+            }
         }
         .sheet(isPresented: $showChildSheet) {
             NavigationStack {
@@ -202,6 +157,142 @@ struct IncidentWizardStepOneView: View {
         }
     }
 
+    private var complianceNoteCard: some View {
+        DisclosureGroup(isExpanded: $showComplianceNote) {
+            Text("The date and time of this report is automatically captured from your device and cannot be manually altered. All incidents must be reported to parents on the same day (EYFS statutory requirement).")
+                .font(.ncCaption)
+                .foregroundStyle(Color.textPrimary.opacity(0.9))
+        } label: {
+            sectionHeader(icon: "checkmark.shield.fill", label: "EYFS COMPLIANCE", accentHex: "#A898FF")
+        }
+        .padding(Spacing.lg)
+        .background(
+            LinearGradient(
+                colors: [
+                    Color(hex: "#A898FF").opacity(0.20),
+                    Color.white.opacity(0.35)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .stroke(Color(hex: "#A898FF").opacity(0.35), lineWidth: 1.2)
+        }
+        .shadow(color: Color(hex: "#A898FF").opacity(0.12), radius: 10, x: 0, y: 5)
+    }
+
+    private var basicsSection: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            sectionHeader(icon: "slider.horizontal.3", label: "BASICS & DETAILS", accentHex: "#A898FF")
+
+            NCPickerFormField(
+                title: "Child",
+                icon: "person.fill",
+                valueText: selectedChildTitle
+            ) {
+                showChildSheet = true
+            }
+            .accessibilityIdentifier("IncidentChildPicker")
+
+            NCPickerFormField(
+                title: "Category",
+                icon: "exclamationmark.bubble.fill",
+                valueText: selectedCategoryTitle
+            ) {
+                showCategorySheet = true
+            }
+            .accessibilityIdentifier("IncidentCategoryPicker")
+
+            if let category = incidentViewModel.selectedCategory {
+                Text(category.displayDescription)
+                    .font(.ncCaption)
+                    .foregroundStyle(Color.textSecondary)
+            }
+
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Label("Location", systemImage: "mappin.and.ellipse")
+                    .font(.ncCaption)
+                    .foregroundStyle(Color.textPrimary)
+                TextField("Location", text: $incidentViewModel.incidentLocation)
+                    .textInputAutocapitalization(.sentences)
+                    .disableAutocorrection(false)
+                    .font(.ncBody)
+                    .diaryLightField()
+                    .accessibilityIdentifier("IncidentLocationField")
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .ncLiquidGlassCard()
+    }
+
+    private var backgroundLayer: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color(hex: "#EEF0FF")
+
+                LinearGradient(
+                    colors: [
+                        Color(hex: "#F3F4FF").opacity(0.90),
+                        Color(hex: "#EEF0FF").opacity(0.80)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [Color(hex: "#FF8AC6").opacity(0.30), .clear],
+                        center: .center, startRadius: 0, endRadius: 160
+                    ))
+                    .frame(width: 320, height: 320)
+                    .blur(radius: 60)
+                    .position(
+                        x: geo.size.width * 0.14 + meshPhase * 18,
+                        y: geo.size.height * 0.12 + meshPhase * 12
+                    )
+                    .allowsHitTesting(false)
+
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [Color(hex: "#A898FF").opacity(0.24), .clear],
+                        center: .center, startRadius: 0, endRadius: 170
+                    ))
+                    .frame(width: 340, height: 340)
+                    .blur(radius: 60)
+                    .position(
+                        x: geo.size.width * 0.86 - meshPhase * 14,
+                        y: geo.size.height * 0.35 - meshPhase * 10
+                    )
+                    .allowsHitTesting(false)
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    @ViewBuilder
+    private func sectionHeader(icon: String, label: String, accentHex: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Color(hex: accentHex))
+                .frame(width: 30, height: 30)
+                .background(Color(hex: accentHex).opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .stroke(Color(hex: accentHex).opacity(0.22), lineWidth: 1)
+                )
+
+            Text(label)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Color(hex: "#6B74A8"))
+                .tracking(1.4)
+        }
+    }
+
     private var bindingChild: Binding<UUID?> {
         Binding(
             get: { incidentViewModel.selectedChildId },
@@ -232,6 +323,47 @@ struct IncidentWizardStepOneView: View {
             child.preferredName.localizedCaseInsensitiveContains(search) ||
                 child.fullName.localizedCaseInsensitiveContains(search)
         }
+    }
+
+    private var witnessEditor: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            sectionHeader(icon: "person.2.fill", label: "WITNESSES", accentHex: "#6DD0FF")
+            ForEach(incidentViewModel.witnessNames.indices, id: \.self) { index in
+                NCTextFormField(
+                    title: "Witness \(index + 1)",
+                    icon: "person.2.fill",
+                    placeholder: "Witness name",
+                    text: bindingWitness(index)
+                )
+            }
+
+            NCButton(title: "Add Witness", icon: "plus", variant: .ncSecondary) {
+                incidentViewModel.addWitnessRow()
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .ncLiquidGlassCard()
+    }
+
+    /// Creates a safe two-way binding for a witness row.
+    /// - Parameter index: Index of the witness field.
+    /// - Returns: Binding into the view model witness array.
+    private func bindingWitness(_ index: Int) -> Binding<String> {
+        Binding(
+            get: {
+                guard incidentViewModel.witnessNames.indices.contains(index) else {
+                    return ""
+                }
+                return incidentViewModel.witnessNames[index]
+            },
+            set: { newValue in
+                guard incidentViewModel.witnessNames.indices.contains(index) else {
+                    return
+                }
+                incidentViewModel.witnessNames[index] = newValue
+            }
+        )
     }
 }
 
