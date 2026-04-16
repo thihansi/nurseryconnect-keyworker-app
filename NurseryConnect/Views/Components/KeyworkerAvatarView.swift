@@ -13,11 +13,11 @@ struct KeyworkerAvatarView: View {
 
     var body: some View {
         Circle()
-            .fill(Color.ncPrimary.opacity(0.72))
+            .fill(Color.ncPrimary.opacity(0.78))
             .frame(width: 32, height: 32)
             .overlay {
                 Text(initials)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
