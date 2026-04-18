@@ -14,13 +14,13 @@ import SwiftUI
 /// Root application type configuring persistence and the main tab interface.
 @main
 struct NurseryConnectApp: App {
-    @Environment(\.scenePhase) private var scenePhase
     /// Shared SwiftData container for all persisted entities.
     private let modelContainer: ModelContainer
     /// Indicates disk-backed persistence failed and fallback is active.
     private let isUsingInMemoryFallback: Bool
     @State private var showSplash = true
     @StateObject private var notificationsViewModel = NotificationsViewModel()
+    private static let storeName = "NurseryConnect"
 
     /// Creates the app, building an in-memory or on-disk container.
     init() {
@@ -32,19 +32,29 @@ struct NurseryConnectApp: App {
             AttendanceRecord.self,
             AuthorisedCollector.self
         ])
-        let diskConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        let diskConfiguration = ModelConfiguration(
+            Self.storeName,
+            schema: schema,
+            isStoredInMemoryOnly: false
+        )
         do {
             modelContainer = try ModelContainer(for: schema, configurations: [diskConfiguration])
             isUsingInMemoryFallback = false
         } catch {
-            // Avoid crashing into a debugger pause when the local SwiftData store is invalid.
-            // The app still launches so users can continue while data issues are investigated.
-            let memoryConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-            do {
-                modelContainer = try ModelContainer(for: schema, configurations: [memoryConfiguration])
-                isUsingInMemoryFallback = true
-            } catch {
-                fatalError("Failed to create fallback ModelContainer: \(error.localizedDescription)")
+            // Attempt disk-store recovery once by clearing persisted files.
+            _ = try? Self.resetDiskStoreFilesIfPresent()
+            if let recoveredContainer = try? ModelContainer(for: schema, configurations: [diskConfiguration]) {
+                modelContainer = recoveredContainer
+                isUsingInMemoryFallback = false
+            } else {
+                // Last-resort fallback keeps the app launchable, but data won't persist.
+                let memoryConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+                do {
+                    modelContainer = try ModelContainer(for: schema, configurations: [memoryConfiguration])
+                    isUsingInMemoryFallback = true
+                } catch {
+                    fatalError("Failed to create fallback ModelContainer: \(error.localizedDescription)")
+                }
             }
         }
     }
@@ -71,10 +81,26 @@ struct NurseryConnectApp: App {
             }
             .modelContainer(modelContainer)
             .environmentObject(notificationsViewModel)
-            .onChange(of: scenePhase) { _, newPhase in
-                guard newPhase == .active else { return }
-                showSplash = true
-            }
+        }
+    }
+}
+
+private extension NurseryConnectApp {
+    static var appSupportDirectory: URL {
+        let supportDirectory = URL.applicationSupportDirectory
+        return supportDirectory.appending(path: Bundle.main.bundleIdentifier ?? "NurseryConnect")
+    }
+
+    static func resetDiskStoreFilesIfPresent() throws {
+        let fileManager = FileManager.default
+        let directory = appSupportDirectory
+        if !fileManager.fileExists(atPath: directory.path) {
+            return
+        }
+
+        let files = try fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        for file in files {
+            try fileManager.removeItem(at: file)
         }
     }
 }

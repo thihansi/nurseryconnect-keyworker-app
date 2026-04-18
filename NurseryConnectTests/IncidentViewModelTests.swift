@@ -199,7 +199,7 @@ final class IncidentViewModelTests: XCTestCase {
 
         XCTAssertTrue(viewModel.countersignReport(report: report))
         XCTAssertEqual(report.incidentStatus, .countersigned)
-        XCTAssertEqual(report.countersignerName, "Room Leader (Simulated)")
+        XCTAssertEqual(report.countersignerName, "Room Leader")
         XCTAssertNotNil(report.countersignedAt)
     }
 

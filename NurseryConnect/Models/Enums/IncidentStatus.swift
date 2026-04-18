@@ -12,6 +12,7 @@ import Foundation
 
 /// Lifecycle status of an incident report.
 enum IncidentStatus: String, CaseIterable, Codable, Sendable {
+    case draft
     case submittedForReview
     case countersigned
     case parentNotified

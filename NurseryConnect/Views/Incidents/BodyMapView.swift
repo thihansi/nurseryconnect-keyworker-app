@@ -15,9 +15,9 @@ struct BodyMapView: View {
     private let diagramSize = CGSize(width: 375, height: 600)
     private let sourceBodyImageSize = CGSize(width: 451, height: 1024)
     private let bodyVisualScale: CGFloat = 0.78
-    private let accentPurple = Color(hex: "#7B6EF6")
-    private let markerRed = Color(hex: "#FF6B6B")
-    private let backgroundGray = Color(hex: "#F4F5FA")
+    private let accentPurple = Color.ncPrimary
+    private let markerRed = Color.ncDanger
+    private let backgroundGray = Color.ncSurface
 
     /// Active silhouette side.
     @Binding var side: BodySide
@@ -27,13 +27,23 @@ struct BodyMapView: View {
     let onTapNormalized: (CGPoint) -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            Picker("Side", selection: $side) {
+            HStack(spacing: 8) {
                 ForEach(BodySide.allCases, id: \.self) { value in
-                    Text(value.displayTitle).tag(value)
+                    Button {
+                        side = value
+                    } label: {
+                        Text(value.displayTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(side == value ? Color.white : Color.ncTextSecondary)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 40)
+                            .background(side == value ? accentPurple : Color.ncSurface)
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(Color.ncBorder, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
                 }
             }
-            .pickerStyle(.segmented)
-            .tint(accentPurple)
 
             GeometryReader { proxy in
                 let scale = min(proxy.size.width / diagramSize.width, proxy.size.height / diagramSize.height)
@@ -73,6 +83,20 @@ struct BodyMapView: View {
                     }
                     .frame(width: renderedSize.width, height: renderedSize.height)
                     .offset(x: origin.x, y: origin.y)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .stroke(Color.ncPrimary.opacity(0.3), lineWidth: 1)
+                    )
+                }
+                .overlay(alignment: .top) {
+                    Text("\(markersForCurrentSide.count) markers")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.ncPrimary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.ncSurface, in: Capsule())
+                        .overlay(Capsule().stroke(Color.ncPrimary.opacity(0.35), lineWidth: 1))
+                        .padding(.top, 8)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .gesture(
@@ -133,19 +157,13 @@ struct BodyMapView: View {
     }
 
     private func markerPin(_ marker: BodyMapMarkerDraft) -> some View {
-        ZStack {
-            Circle()
-                .fill(markerRed.opacity(0.85))
-                .frame(width: 22, height: 22)
-                .overlay(
-                    Circle()
-                        .stroke(.white, lineWidth: 2)
-                )
-                .shadow(color: .black.opacity(0.3), radius: 4, x: 0, y: 2)
-            Text("\(marker.displayIndex)")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white)
-        }
+        Text("\(marker.displayIndex)")
+            .font(.caption.bold())
+            .foregroundStyle(markerRed)
+            .frame(width: 26, height: 26)
+            .background(Color.white, in: Circle())
+            .overlay(Circle().stroke(markerRed, lineWidth: 2))
+            .shadow(color: Color.black.opacity(0.12), radius: 2, x: 0, y: 1)
     }
 }
 
@@ -188,10 +206,13 @@ private enum BodyHitRegion {
 
         // Hips + legs + feet
         path.addRoundedRect(in: CGRect(x: 0.35, y: 0.60, width: 0.30, height: 0.12), cornerSize: CGSize(width: 0.10, height: 0.06))
-        path.addRoundedRect(in: CGRect(x: 0.37, y: 0.68, width: 0.11, height: 0.26), cornerSize: CGSize(width: 0.06, height: 0.06))
-        path.addRoundedRect(in: CGRect(x: 0.52, y: 0.68, width: 0.11, height: 0.26), cornerSize: CGSize(width: 0.06, height: 0.06))
-        path.addRoundedRect(in: CGRect(x: 0.32, y: 0.92, width: 0.18, height: 0.06), cornerSize: CGSize(width: 0.05, height: 0.03))
-        path.addRoundedRect(in: CGRect(x: 0.50, y: 0.92, width: 0.18, height: 0.06), cornerSize: CGSize(width: 0.05, height: 0.03))
+        path.addRoundedRect(in: CGRect(x: 0.36, y: 0.67, width: 0.12, height: 0.28), cornerSize: CGSize(width: 0.06, height: 0.06))
+        path.addRoundedRect(in: CGRect(x: 0.52, y: 0.67, width: 0.12, height: 0.28), cornerSize: CGSize(width: 0.06, height: 0.06))
+        // Extend hit area for lower-leg/ankle and foot taps.
+        path.addRoundedRect(in: CGRect(x: 0.35, y: 0.90, width: 0.14, height: 0.08), cornerSize: CGSize(width: 0.05, height: 0.04))
+        path.addRoundedRect(in: CGRect(x: 0.51, y: 0.90, width: 0.14, height: 0.08), cornerSize: CGSize(width: 0.05, height: 0.04))
+        path.addRoundedRect(in: CGRect(x: 0.31, y: 0.95, width: 0.20, height: 0.05), cornerSize: CGSize(width: 0.05, height: 0.03))
+        path.addRoundedRect(in: CGRect(x: 0.49, y: 0.95, width: 0.20, height: 0.05), cornerSize: CGSize(width: 0.05, height: 0.03))
 
         return path
     }

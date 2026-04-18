@@ -77,6 +77,7 @@ final class IncidentViewModel: ObservableObject {
             if didMigrateLegacyDrafts {
                 try modelContext.save()
             }
+            checkAndTriggerEscalations()
         } catch {
             incidents = []
         }
@@ -96,7 +97,7 @@ final class IncidentViewModel: ObservableObject {
                 return lhs.reportedAt > rhs.reportedAt
             }
         case .overdue:
-            return incidents.filter { $0.isParentNotificationOverdue }
+            return incidents.filter { $0.isParentNotificationOverdue || $0.isAcknowledgementOverdue }
         case .awaitingReview:
             return incidents.filter {
                 $0.incidentStatus == .submittedForReview ||
@@ -124,6 +125,26 @@ final class IncidentViewModel: ObservableObject {
             guard let status = report.incidentStatus else { return false }
             return status == .submittedForReview || status == .countersigned || status == .parentNotified
         }.count
+    }
+
+    func checkAndTriggerEscalations() {
+        guard let modelContext else { return }
+        let needsEscalation = incidents.filter {
+            $0.isAcknowledgementOverdue && !$0.hasTriggeredEscalationAlert
+        }
+        guard !needsEscalation.isEmpty else { return }
+
+        for incident in needsEscalation {
+            incident.hasTriggeredEscalationAlert = true
+            AppNotificationEvents.post(
+                type: .incidentEscalation,
+                title: "Escalation Required",
+                body: "Incident for \(incident.childName) has not been acknowledged by parent within 4 hours. Manager action required.",
+                relatedEntityId: incident.id.uuidString,
+                relatedEntityType: .incident
+            )
+        }
+        try? modelContext.save()
     }
     // Wizard, persistence, and export helpers live in `IncidentViewModel+Wizard` and `IncidentViewModel+Persistence`.
 }

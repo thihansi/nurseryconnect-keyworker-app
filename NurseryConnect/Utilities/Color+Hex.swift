@@ -50,13 +50,13 @@ extension Color {
 
     // MARK: - NurseryConnect design tokens
 
-    static let ncBackgroundBase = Color(hex: "#F3F4FF")
-    static let ncBackgroundCanvas = Color(hex: "#EEF0FF")
+    static let ncBackgroundBase = Color(hex: "#F5F6FA")
+    static let ncBackgroundCanvas = Color(hex: "#F5F6FA")
     static let ncSurface = Color(hex: "#FFFFFF")
-    static let ncPrimary = Color(hex: "#A898FF")
-    static let ncPrimaryPressed = Color(hex: "#8B6EFF")
-    static let ncTextPrimary = Color(hex: "#252A5A")
-    static let ncTextSecondary = Color(hex: "#6B74A8")
+    static let ncPrimary = Color(hex: "#6B5CE7")
+    static let ncPrimaryPressed = Color(hex: "#5A4BD4")
+    static let ncTextPrimary = Color(hex: "#1A1A2E")
+    static let ncTextSecondary = Color(hex: "#6B7280")
     static let ncTextTertiary = Color(hex: "#9BA3C8")
 
     static let ncMealsAccent = Color(hex: "#FFA06E")

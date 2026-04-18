@@ -177,6 +177,7 @@ extension IncidentStatus {
     /// Status chip label.
     var displayTitle: String {
         switch self {
+        case .draft: return "Draft"
         case .submittedForReview: return "Awaiting Review"
         case .countersigned: return "Countersigned"
         case .parentNotified: return "Parent Notified"

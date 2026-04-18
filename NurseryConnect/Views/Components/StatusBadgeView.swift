@@ -32,6 +32,8 @@ struct StatusBadgeView: View {
 
     private var backgroundColor: Color {
         switch status {
+        case .draft:
+            return .incidentMuted
         case .submittedForReview:
             return .blue
         case .countersigned:
@@ -45,6 +47,7 @@ struct StatusBadgeView: View {
 
     private var statusIcon: String {
         switch status {
+        case .draft: return "pencil.circle"
         case .submittedForReview: return "paperplane.fill"
         case .countersigned: return "person.badge.checkmark"
         case .parentNotified: return "bell.fill"

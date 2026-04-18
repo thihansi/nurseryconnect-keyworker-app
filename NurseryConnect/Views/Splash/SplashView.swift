@@ -7,12 +7,10 @@
 //
 
 import SwiftUI
-import UIKit
 
 struct SplashView: View {
     let onFinished: () -> Void
 
-    @State private var logoScale: CGFloat = 0.0
     @State private var titleOpacity: Double = 0.0
     @State private var titleOffsetY: CGFloat = 10
     @State private var gradientStart: UnitPoint = .topLeading
@@ -28,31 +26,22 @@ struct SplashView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 12) {
-                Group {
-                    if let logo = appLogoImage {
-                        Image(uiImage: logo)
-                            .resizable()
-                            .scaledToFit()
-                    } else {
-                        Image(systemName: "app.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundStyle(Color.ncPrimary)
-                            .padding(16)
-                    }
-                }
-                .frame(width: 110, height: 110)
-                .scaleEffect(logoScale)
-
-                Text("NurseryConnect")
-                    .font(.system(size: 28, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.ncTextPrimary.opacity(0.96))
-                    .opacity(titleOpacity)
-                    .offset(y: titleOffsetY)
+            HStack(spacing: 8) {
+                Text("Nursery")
+                    .foregroundStyle(Color(hex: "#7B6EF6"))
+                Text("Connect")
+                    .foregroundStyle(Color(hex: "#F04DA8"))
             }
+            .font(.system(size: 48, weight: .bold, design: .rounded))
+            .minimumScaleFactor(0.7)
+            .lineLimit(1)
             .opacity(overallOpacity)
+            .opacity(titleOpacity)
+            .offset(y: titleOffsetY)
             .padding(.horizontal, 20)
+
+            bottomStrip
+                .opacity(overallOpacity)
         }
         .onAppear {
             playAnimation()
@@ -65,11 +54,7 @@ struct SplashView: View {
             gradientEnd = .topTrailing
         }
 
-        withAnimation(.spring(response: 0.55, dampingFraction: 0.72, blendDuration: 0.15)) {
-            logoScale = 1.0
-        }
-
-        withAnimation(.easeOut(duration: 0.45).delay(0.24)) {
+        withAnimation(.easeOut(duration: 0.45).delay(0.20)) {
             titleOpacity = 1.0
             titleOffsetY = 0
         }
@@ -83,23 +68,19 @@ struct SplashView: View {
         }
     }
 
-    /// Pulls the icon configured in Info.plist so splash matches the real app icon.
-    private var appLogoImage: UIImage? {
-        if let namedLogo = UIImage(named: "NurseryConnectLogo") {
-            return namedLogo
+    private var bottomStrip: some View {
+        VStack {
+            Spacer()
+            GeometryReader { proxy in
+                HStack(spacing: 0) {
+                    Color(hex: "#F04DA8")
+                        .frame(width: proxy.size.width * 0.18)
+                    Color(hex: "#7B6EF6")
+                }
+            }
+            .frame(height: 14)
+            .ignoresSafeArea(edges: .bottom)
         }
-
-        guard
-            let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any],
-            let primary = icons["CFBundlePrimaryIcon"] as? [String: Any],
-            let iconFiles = primary["CFBundleIconFiles"] as? [String],
-            let iconName = iconFiles.last,
-            let iconImage = UIImage(named: iconName)
-        else {
-            return nil
-        }
-
-        return iconImage
     }
 }
 

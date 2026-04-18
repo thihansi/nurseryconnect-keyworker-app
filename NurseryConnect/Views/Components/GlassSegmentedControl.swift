@@ -30,12 +30,12 @@ struct GlassSegmentedControl: View {
                 Button(action: { selection = tab }) {
                     Text(tab.rawValue)
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(selection == tab ? Color.white : Color.ncTextTertiary)
+                        .foregroundStyle(selection == tab ? Color(hex: "#4A43B8") : Color(hex: "#8A83D8"))
                         .frame(maxWidth: .infinity, minHeight: 36)
                         .background(
                             selection == tab
                                 ? LinearGradient(
-                                    colors: [Color.ncPrimary, Color.ncPrimaryPressed],
+                                    colors: [Color(hex: "#CEC8FF"), Color(hex: "#BBB0FF")],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )

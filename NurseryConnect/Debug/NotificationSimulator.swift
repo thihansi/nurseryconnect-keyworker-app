@@ -41,6 +41,7 @@ struct NotificationSimulatorMenu: View {
         case .incidentApproved: return "Incident approved"
         case .incidentRejected: return "Incident rejected"
         case .incidentSubmitted: return "Incident submitted"
+        case .incidentEscalation: return "Incident escalation"
         case .diaryAcknowledged: return "Diary acknowledged"
         case .parentMessage: return "Parent message"
         case .attendanceAlert: return "Attendance alert"

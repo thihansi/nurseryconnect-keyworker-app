@@ -21,17 +21,20 @@ struct NurseryNavBarModifier: ViewModifier {
             .toolbar {
                 if isRootScreen {
                     ToolbarItem(placement: .topBarLeading) {
-                        Text(nurseryName)
-                            .font(.system(size: 11, weight: .semibold))
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(Color.ncTextSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: 116, alignment: .leading)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .glassBackground(cornerRadius: 999, borderOpacity: 0.14)
-                            .accessibilityLabel("Nursery \(nurseryName)")
+                            .frame(width: 28, height: 28)
+                            .padding(6)
+                            .background {
+                                Circle()
+                                    .fill(Color.white)
+                                    .overlay {
+                                        Circle()
+                                            .stroke(Color.black.opacity(0.04), lineWidth: 0.8)
+                                    }
+                            }
+                            .accessibilityLabel("More options")
                     }
                 }
 

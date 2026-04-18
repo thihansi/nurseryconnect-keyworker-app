@@ -39,7 +39,7 @@ extension IncidentViewModel {
             return false
         }
     }
-    /// Simulates parent notification for a submitted incident.
+    /// Marks that parent notification was completed for an incident.
     /// - Parameter report: Target incident.
     /// - Returns: True when persistence succeeds.
     @discardableResult
@@ -63,11 +63,11 @@ extension IncidentViewModel {
     }
 
     @discardableResult
-    func countersignReport(report: IncidentReport, countersignerName: String = "Room Leader (Simulated)") -> Bool {
+    func countersignReport(report: IncidentReport, countersignerName: String = "Room Leader") -> Bool {
         (try? countersignReportOrThrow(report: report, countersignerName: countersignerName)) != nil
     }
 
-    func countersignReportOrThrow(report: IncidentReport, countersignerName: String = "Room Leader (Simulated)") throws {
+    func countersignReportOrThrow(report: IncidentReport, countersignerName: String = "Room Leader") throws {
         guard let modelContext else { throw IncidentTransitionError.missingContext }
         guard canTransition(from: report.incidentStatus, to: .countersigned) else {
             throw IncidentTransitionError.invalidTransition

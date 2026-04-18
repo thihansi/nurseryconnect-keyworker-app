@@ -8,6 +8,7 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
 // MARK: - Tab definition
 
@@ -45,60 +46,73 @@ struct RootTabView: View {
     @State private var selectedTab: AppTab = .myChildren
     @State private var myChildrenNavigationPath = NavigationPath()
     @State private var hasRunInitialSeedSync = false
+    @State private var isIncidentFlowActive = false
+    @State private var keyboardHeight: CGFloat = 0
+    @State private var hideFloatingTabBar = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // ── Content ──
-            Group {
-                switch selectedTab {
-                case .myChildren:
-                    NavigationStack(path: $myChildrenNavigationPath) {
-                        MyChildrenListView(
-                            navigationPath: $myChildrenNavigationPath,
-                            selectedRootTab: Binding(
-                                get: { selectedTab.rawValue },
-                                set: { newValue in
-                                    selectedTab = AppTab(rawValue: newValue) ?? .myChildren
-                                }
+        GeometryReader { proxy in
+            ZStack(alignment: .bottom) {
+                // ── Content ──
+                Group {
+                    switch selectedTab {
+                    case .myChildren:
+                        NavigationStack(path: $myChildrenNavigationPath) {
+                            MyChildrenListView(
+                                navigationPath: $myChildrenNavigationPath,
+                                selectedRootTab: Binding(
+                                    get: { selectedTab.rawValue },
+                                    set: { newValue in
+                                        selectedTab = AppTab(rawValue: newValue) ?? .myChildren
+                                    }
+                                )
                             )
-                        )
-                    }
-                case .incidents:
-                    NavigationStack {
-                        IncidentListView(
-                            selectedRootTab: Binding(
-                                get: { selectedTab.rawValue },
-                                set: { newValue in
-                                    selectedTab = AppTab(rawValue: newValue) ?? .myChildren
-                                }
+                        }
+                    case .incidents:
+                        NavigationStack {
+                            IncidentListView(
+                                selectedRootTab: Binding(
+                                    get: { selectedTab.rawValue },
+                                    set: { newValue in
+                                        selectedTab = AppTab(rawValue: newValue) ?? .myChildren
+                                    }
+                                ),
+                                isIncidentFlowActive: $isIncidentFlowActive,
+                                hideFloatingTabBar: $hideFloatingTabBar
                             )
-                        )
-                    }
-                case .profile:
-                    NavigationStack {
-                        ProfileView(
-                            selectedRootTab: Binding(
-                                get: { selectedTab.rawValue },
-                                set: { newValue in
-                                    selectedTab = AppTab(rawValue: newValue) ?? .myChildren
-                                }
-                            ),
-                            notificationCount: notificationsViewModel.unreadCount,
-                            keyworkerInitials: keyworkerInitials,
-                            nurseryName: AppConstants.currentNurseryName,
-                            onProfileTap: { selectedTab = .profile }
-                        )
+                        }
+                    case .profile:
+                        NavigationStack {
+                            ProfileView(
+                                selectedRootTab: Binding(
+                                    get: { selectedTab.rawValue },
+                                    set: { newValue in
+                                        selectedTab = AppTab(rawValue: newValue) ?? .myChildren
+                                    }
+                                ),
+                                notificationCount: notificationsViewModel.unreadCount,
+                                keyworkerInitials: keyworkerInitials,
+                                nurseryName: AppConstants.currentNurseryName,
+                                onProfileTap: { selectedTab = .profile }
+                            )
+                        }
                     }
                 }
-            }
-            .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: .bottom)
 
-            // ── Floating tab bar ──
-            FloatingTabBar(
-                selectedTab: $selectedTab,
-                incidentBadgeCount: draftBadgeValue
-            )
+                // ── Floating tab bar ──
+                if !hideFloatingTabBar && !(isIncidentFlowActive && keyboardHeight > 0) {
+                    FloatingTabBar(
+                        selectedTab: $selectedTab,
+                        incidentBadgeCount: draftBadgeValue,
+                        useIncidentFlowStyle: selectedTab == .incidents && isIncidentFlowActive,
+                        bottomSafeAreaInset: proxy.safeAreaInsets.bottom,
+                        keyboardOffset: keyboardHeight
+                    )
+                }
+            }
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .environmentObject(childListViewModel)
         .environmentObject(incidentViewModel)
         .onAppear {
@@ -116,6 +130,21 @@ struct RootTabView: View {
             guard newPhase == .active else { return }
             childListViewModel.refresh()
             incidentViewModel.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notification in
+            guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else {
+                keyboardHeight = 0
+                return
+            }
+            let overlap = max(0, UIScreen.main.bounds.maxY - frame.minY)
+            withAnimation(.easeInOut(duration: 0.2)) {
+                keyboardHeight = overlap
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeInOut(duration: 0.2)) {
+                keyboardHeight = 0
+            }
         }
     }
 
@@ -138,31 +167,59 @@ struct RootTabView: View {
 private struct FloatingTabBar: View {
     @Binding var selectedTab: AppTab
     let incidentBadgeCount: Int
+    let useIncidentFlowStyle: Bool
+    let bottomSafeAreaInset: CGFloat
+    let keyboardOffset: CGFloat
     @State private var shimmerTrigger = 0
 
     // Design tokens
-    private let activeColor = Color(hex: "#9A8CFF")
-    private let activeGlowColor = Color(hex: "#84B6FF")
-    private let inactiveColor = Color.ncTextTertiary
+    private let activeColor = Color(hex: "#A78BFA")
+    private let activeGlowColor = Color(hex: "#A78BFA")
+    private let inactiveColor = Color.ncTextSecondary
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(AppTab.allCases, id: \.rawValue) { tab in
+            ForEach(AppTab.allCases.filter { $0 != .profile }, id: \.rawValue) { tab in
                 tabButton(for: tab)
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .glassBackground(
-            cornerRadius: 24,
-            borderOpacity: 0.15,
-            enableShimmer: true,
-            shimmerTrigger: shimmerTrigger
-        )
-        .compositingGroup()
-        .shadow(color: Color.black.opacity(0.14), radius: 22, x: 0, y: 10)
-        .padding(.horizontal, 28)
-        .padding(.bottom, 16)
+        .background {
+            floatingGlassBackground
+        }
+        .shadow(color: Color.black.opacity(0.12), radius: 16, x: 0, y: 8)
+        .padding(.horizontal, useIncidentFlowStyle ? 16 : 28)
+        .padding(.bottom, max(12, bottomSafeAreaInset) + (keyboardOffset > 0 ? keyboardOffset + 8 : 0))
+    }
+
+    @ViewBuilder
+    private var floatingGlassBackground: some View {
+        let shape = Capsule(style: .continuous)
+        if #available(iOS 26.0, *) {
+            shape
+                .fill(Color.white.opacity(0.02))
+                .glassEffect()
+                .overlay {
+                    shape.stroke(Color.white.opacity(0.26), lineWidth: 0.8)
+                }
+        } else {
+            shape
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    shape
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.30), Color.white.opacity(0.06)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                }
+                .overlay {
+                    shape.stroke(Color.white.opacity(0.25), lineWidth: 0.8)
+                }
+        }
     }
 
     @ViewBuilder
@@ -181,42 +238,28 @@ private struct FloatingTabBar: View {
                     if isActive {
                         Image(systemName: tab.icon)
                             .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [activeColor, activeGlowColor],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .blur(radius: 8)
-                            .opacity(0.7)
+                            .foregroundStyle(activeGlowColor)
+                            .blur(radius: useIncidentFlowStyle ? 0 : 8)
+                            .opacity(useIncidentFlowStyle ? 0 : 0.7)
                     }
 
                     Image(systemName: tab.icon)
                         .font(.system(size: 20, weight: isActive ? .semibold : .medium))
                         .foregroundStyle(
                             isActive
-                                ? LinearGradient(
-                                    colors: [activeColor, activeGlowColor],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                                : LinearGradient(
-                                    colors: [inactiveColor, inactiveColor],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
+                                ? activeColor
+                                : inactiveColor
                         )
                         .scaleEffect(isActive ? 1.1 : 1.0)
-                        .shadow(color: isActive ? activeGlowColor.opacity(0.42) : .clear, radius: 8, x: 0, y: 0)
+                        .shadow(color: isActive && !useIncidentFlowStyle ? activeGlowColor.opacity(0.42) : .clear, radius: 8, x: 0, y: 0)
                         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isActive)
 
                     // Incident badge dot
                     if tab == .incidents && incidentBadgeCount > 0 {
                         ZStack {
-                            Circle()
-                                .fill(Color(hex: "#FF8880"))   // coral — incidents module accent
-                                .frame(width: 16, height: 16)
+                            Capsule()
+                                .fill(Color.ncDanger)
+                                .frame(width: 18, height: 16)
                             Text("\(min(incidentBadgeCount, 9))")
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundStyle(.white)
@@ -228,7 +271,7 @@ private struct FloatingTabBar: View {
                 Text(tab.label)
                     .font(.system(size: 9, weight: .semibold))
                     .tracking(0.8)
-                    .foregroundStyle(isActive ? activeColor : inactiveColor.opacity(0.92))
+                    .foregroundStyle(isActive ? activeColor : inactiveColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }

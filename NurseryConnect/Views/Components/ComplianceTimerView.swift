@@ -20,7 +20,7 @@ struct ComplianceTimerView: View {
     private var notifyDeadline: Date { reportedAt.addingTimeInterval(2 * 60 * 60) }
     private var ackDeadline: Date { reportedAt.addingTimeInterval(4 * 60 * 60) }
     private var secondsRemaining: TimeInterval { notifyDeadline.timeIntervalSince(now) }
-    private var elapsedHours: Double { max(now.timeIntervalSince(reportedAt) / 3600, 0) }
+    private var elapsedSeconds: TimeInterval { max(now.timeIntervalSince(reportedAt), 0) }
 
     var body: some View {
         Group {
@@ -40,7 +40,7 @@ struct ComplianceTimerView: View {
                             .font(.system(.headline, design: .rounded, weight: .bold))
                             .foregroundStyle(statusColor)
                     }
-                    segmentedBar
+                    deadlineProgressBar
                     HStack(spacing: Spacing.sm) {
                         Circle().fill(statusColor).frame(width: 8, height: 8)
                         Text(statusText)
@@ -52,37 +52,50 @@ struct ComplianceTimerView: View {
                 .ncCardStyle()
                 .accessibilityLabel("Parent notification compliance timer")
                 .accessibilityValue(statusText)
-                .opacity(isWarningState ? 0.86 : 1.0)
-                .animation(isWarningState ? .easeInOut(duration: 1.0).repeatForever(autoreverses: true) : .default, value: isWarningState)
             }
         }
         .onReceive(timer) { now = $0 }
     }
 
-    private var progress: Double {
-        min(max(now.timeIntervalSince(reportedAt) / (2 * 60 * 60), 0), 1)
+    private var notificationProgress: Double {
+        min(max(elapsedSeconds / (2 * 60 * 60), 0), 1)
     }
 
-    private var segmentedBar: some View {
+    private var deadlineProgressBar: some View {
         GeometryReader { proxy in
             let width = proxy.size.width
-            let unit = width / 4
-            let markerX = min(max(elapsedHours / 4, 0), 1) * width
+            let fillWidth = width * notificationProgress
             ZStack(alignment: .leading) {
-                HStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: Radius.inner).fill(Color.primaryTeal.opacity(0.35)).frame(width: unit - 3)
-                    RoundedRectangle(cornerRadius: Radius.inner).fill(Color.warningAmber.opacity(0.35)).frame(width: unit - 3)
-                    RoundedRectangle(cornerRadius: Radius.inner).fill(Color.orange.opacity(0.35)).frame(width: unit - 3)
-                    RoundedRectangle(cornerRadius: Radius.inner).fill(Color.alertRed.opacity(0.35)).frame(width: unit - 3)
-                }
-                Circle()
+                RoundedRectangle(cornerRadius: Radius.inner)
+                    .fill(Color.ncBorder.opacity(0.65))
+                    .frame(height: 12)
+
+                RoundedRectangle(cornerRadius: Radius.inner)
                     .fill(statusColor)
+                    .frame(width: fillWidth, height: 12)
+
+                HStack {
+                    Rectangle()
+                        .fill(Color.white.opacity(0.85))
+                        .frame(width: 1, height: 12)
+                        .offset(x: width * 0.5 - 0.5)
+                    Spacer()
+                    Rectangle()
+                        .fill(Color.white.opacity(0.85))
+                        .frame(width: 1, height: 12)
+                }
+                .allowsHitTesting(false)
+
+                Circle()
+                    .fill(Color.white)
                     .frame(width: 14, height: 14)
-                    .offset(x: markerX - 7)
+                    .overlay(Circle().stroke(statusColor, lineWidth: 3))
+                    .offset(x: max(0, min(width - 14, fillWidth - 7)))
             }
         }
-        .frame(height: 16)
+        .frame(height: 14)
     }
+
     private var statusColor: Color {
         if parentNotifiedAt != nil && acknowledgedAt != nil { return .successGreen }
         if parentNotifiedAt == nil && now > notifyDeadline { return .alertRed }
@@ -102,7 +115,4 @@ struct ComplianceTimerView: View {
         return "\(mins / 60)h \(mins % 60)m"
     }
 
-    private var isWarningState: Bool {
-        statusColor == .warningAmber || statusColor == .alertRed
-    }
 }

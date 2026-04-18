@@ -23,6 +23,7 @@ enum NotificationType: String, Codable, CaseIterable {
     case incidentApproved
     case incidentRejected
     case incidentSubmitted
+    case incidentEscalation
     case diaryAcknowledged
     case parentMessage
     case attendanceAlert
@@ -34,6 +35,7 @@ enum NotificationType: String, Codable, CaseIterable {
         case .incidentApproved: return "checkmark.seal.fill"
         case .incidentRejected: return "xmark.seal.fill"
         case .incidentSubmitted: return "exclamationmark.triangle.fill"
+        case .incidentEscalation: return "exclamationmark.triangle.fill"
         case .diaryAcknowledged: return "heart.fill"
         case .parentMessage: return "message.fill"
         case .attendanceAlert: return "clock.badge.exclamationmark.fill"
@@ -47,6 +49,7 @@ enum NotificationType: String, Codable, CaseIterable {
         case .incidentApproved: return "green"
         case .incidentRejected: return "red"
         case .incidentSubmitted: return "orange"
+        case .incidentEscalation: return "red"
         case .diaryAcknowledged: return "pink"
         case .parentMessage: return "blue"
         case .attendanceAlert: return "red"

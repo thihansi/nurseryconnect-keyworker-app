@@ -108,6 +108,13 @@ private extension IncidentViewModel {
             isOfstedEscalationRequired: category.isSeriousIncident,
             markers: []
         )
+        if report.isOfstedEscalationRequired {
+            report.ofstedWorkflowStatusRaw = OfstedWorkflowStatus.pending.rawValue
+            report.ofstedTriggeredAt = Date()
+            report.riddorFormSummary = buildRIDDORSummary(for: report)
+        } else {
+            report.ofstedWorkflowStatusRaw = OfstedWorkflowStatus.notRequired.rawValue
+        }
         modelContext.insert(report)
         _ = makeMarkers(for: report, context: modelContext)
         do {
@@ -143,12 +150,24 @@ private extension IncidentViewModel {
             if let category = selectedCategory {
                 report.incidentCategoryRaw = category.rawValue
                 report.isOfstedEscalationRequired = category.isSeriousIncident
+                if report.isOfstedEscalationRequired {
+                    report.ofstedWorkflowStatusRaw = OfstedWorkflowStatus.pending.rawValue
+                    report.ofstedTriggeredAt = report.ofstedTriggeredAt ?? Date()
+                    report.riddorFormSummary = buildRIDDORSummary(for: report)
+                } else {
+                    report.ofstedWorkflowStatusRaw = OfstedWorkflowStatus.notRequired.rawValue
+                    report.ofstedTriggeredAt = nil
+                    report.riddorFormSummary = nil
+                }
             }
             report.incidentLocation = incidentLocation.trimmingCharacters(in: .whitespacesAndNewlines)
             report.incidentDescription = incidentDescription.trimmingCharacters(in: .whitespacesAndNewlines)
             report.immediateActionTaken = immediateActionTaken.trimmingCharacters(in: .whitespacesAndNewlines)
             report.witnesses = witnesses
             report.statusRaw = status.rawValue
+            if report.isOfstedEscalationRequired {
+                report.riddorFormSummary = buildRIDDORSummary(for: report)
+            }
             let existingMarkers = report.markers
             for marker in existingMarkers {
                 modelContext.delete(marker)
@@ -177,6 +196,27 @@ private extension IncidentViewModel {
             context.insert(marker)
             return marker
         }
+    }
+
+    private func buildRIDDORSummary(for report: IncidentReport) -> String {
+        let category = report.incidentCategory?.displayTitle ?? "Unknown"
+        let witnessText = report.witnesses.isEmpty ? "None recorded" : report.witnesses.joined(separator: ", ")
+        return """
+        RIDDOR Pre-Populated Form
+        ─────────────────────────
+        Setting: \(AppConstants.currentNurseryName)
+        Date of Incident: \(report.reportedAt.formatted(date: .long, time: .shortened))
+        Child: \(report.childName)
+        Category: \(category)
+        Location: \(report.incidentLocation)
+        Description: \(report.incidentDescription)
+        Immediate Action: \(report.immediateActionTaken)
+        Keyworker: \(report.keyworkerName)
+        Witnesses: \(witnessText)
+
+        This form must be submitted to Ofsted within 14 days.
+        Ref: RIDDOR 2013 / EYFS Statutory Framework 2024
+        """
     }
 }
 

@@ -85,16 +85,13 @@ struct ChildDiaryView: View {
                     .fill(Color.ncBackgroundCanvas)
                     .frame(height: Layout.headerBackdropHeight)
                     .overlay(alignment: .top) {
-                        VStack(spacing: 10) {
-                            CollapsingChildHeaderView(
-                                child: child,
-                                scrollOffset: scrollOffset,
-                                attendanceRecord: attendanceViewModel.todaysRecord,
-                                onTapCheckIn: openCheckInFlow,
-                                onTapCheckOut: openCheckOutFlow
-                            )
-                            AllergyWarningBanner(allergies: child.allergies)
-                        }
+                        CollapsingChildHeaderView(
+                            child: child,
+                            scrollOffset: scrollOffset,
+                            attendanceRecord: attendanceViewModel.todaysRecord,
+                            onTapCheckIn: openCheckInFlow,
+                            onTapCheckOut: openCheckOutFlow
+                        )
                         .padding(.horizontal, LayoutConstants.horizontalPadding)
                         .padding(.top, 8)
                     }
@@ -111,7 +108,7 @@ struct ChildDiaryView: View {
                 }
             }
         }
-        .navigationTitle(navigationTitleText)
+        .navigationTitle("Daily Diary")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         .nurseryNavBar(
@@ -244,24 +241,36 @@ struct ChildDiaryView: View {
     /// Floating add-entry button anchored above the tab bar.
     private var addEntryButton: some View {
         Button(action: { showAddEntrySheet = true }) {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [Color.ncPrimary, Color.ncPrimaryPressed],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(hex: "#B7AAFF"),
+                                Color(hex: "#8D7DF6")
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
                     )
-                )
-                .frame(width: Layout.fabSize, height: Layout.fabSize)
-                .overlay {
-                    Circle().stroke(Color.white.opacity(0.85), lineWidth: 1)
-                }
-                .overlay {
-                    Image(systemName: "plus")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(Color.white)
-                }
+                    .overlay(
+                        Circle()
+                            .fill(Color.white.opacity(0.22))
+                            .blur(radius: 7)
+                            .offset(x: -5, y: -6)
+                            .mask(Circle())
+                    )
+
+                Image(systemName: "plus")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Color.white)
+                    .shadow(color: Color.white.opacity(0.4), radius: 2, x: 0, y: 0)
+            }
+            .frame(width: Layout.fabSize, height: Layout.fabSize)
+            .shadow(color: Color(hex: "#A898FF").opacity(0.42), radius: 16, x: 0, y: 10)
+            .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 4)
         }
+        .buttonStyle(.plain)
         .padding(.trailing, Layout.fabTrailingPadding)
         .padding(.bottom, Layout.fabBottomPadding)
         .accessibilityLabel("Add Entry")
@@ -300,13 +309,6 @@ struct ChildDiaryView: View {
             return child.preferredName
         }
         return child.fullName.split(separator: " ").first.map(String.init) ?? child.fullName
-    }
-
-    private var navigationTitleText: String {
-        if !child.preferredName.isEmpty {
-            return child.preferredName
-        }
-        return childFirstName
     }
 
     private func fetchAuthorisedCollectors() -> [AuthorisedCollector] {

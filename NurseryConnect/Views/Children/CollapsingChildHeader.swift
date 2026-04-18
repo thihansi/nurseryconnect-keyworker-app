@@ -65,10 +65,13 @@ struct CollapsingChildHeaderView: View {
                         .font(.system(size: 16 - (collapseProgress * 1.5), weight: .bold))
                         .foregroundStyle(Color.ncTextPrimary)
                     if collapseProgress < 0.85 {
-                        Text(preferredNameText)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(Color.ncTextSecondary)
                         roomBadge
+                        if !child.allergies.isEmpty {
+                            Divider()
+                                .padding(.top, 4)
+                                .padding(.bottom, 2)
+                            allergySection
+                        }
                     }
                 }
                 Spacer(minLength: 0)
@@ -113,17 +116,34 @@ struct CollapsingChildHeaderView: View {
             .foregroundStyle(Color.ncPrimaryPressed)
     }
 
-    private var preferredNameText: String {
-        child.preferredName.isEmpty ? "Preferred name not set" : "Known as \(child.preferredName)"
+    private var allergySection: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Text("Allergies")
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(1.0)
+                .textCase(.uppercase)
+                .foregroundStyle(Color.black)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(child.allergies, id: \.self) { allergy in
+                        AllergyChip(name: allergy)
+                    }
+                }
+                .padding(.vertical, 2)
+                .padding(.horizontal, 1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var avatarView: some View {
         Text(initialsText)
             .font(.system(size: 17, weight: .bold))
-            .foregroundStyle(Color.ncPrimaryPressed)
+            .foregroundStyle(Color.white)
             .frame(width: 40, height: 40)
             .background(
-                LinearGradient.ncBrandGradient.opacity(0.18),
+                Color(hex: child.profileColorHex),
                 in: Circle()
             )
     }

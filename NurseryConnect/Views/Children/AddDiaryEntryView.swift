@@ -143,27 +143,34 @@ struct AddDiaryEntryView: View {
 
     private var successOverlay: some View {
         ZStack {
-            // Soft frosted backdrop that matches app glass theme
-            Color.black.opacity(0.10)
-                .background(.ultraThinMaterial.opacity(0.95))
-                .ignoresSafeArea()
+            // Light pastel veil instead of dark dimming.
+            LinearGradient(
+                colors: [
+                    Color(hex: "#F7F4FF").opacity(0.78),
+                    Color(hex: "#EEF6FF").opacity(0.74)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .background(.ultraThinMaterial.opacity(0.55))
+            .ignoresSafeArea()
 
             VStack(spacing: 18) {
                 ZStack {
-                    // Ambient success glow
+                    // Ambient pastel success glow
                     Circle()
-                        .fill(Color.ncStatusSuccess.opacity(0.22))
+                        .fill(Color(hex: "#88EBC6").opacity(0.28))
                         .frame(width: 104, height: 104)
                         .blur(radius: 18)
 
                     Circle()
-                        .fill(Color.ncSurfacePrimary.opacity(0.92))
+                        .fill(Color.white.opacity(0.95))
                         .frame(width: 78, height: 78)
                         .overlay {
                             Circle()
                                 .strokeBorder(
                                     LinearGradient(
-                                        colors: [Color.ncStatusSuccess, Color.ncPrimary],
+                                        colors: [Color(hex: "#6BE2B2"), Color(hex: "#9A90F7")],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ),
@@ -179,7 +186,7 @@ struct AddDiaryEntryView: View {
 
                     Image(systemName: "checkmark")
                         .font(.system(size: 30, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.ncStatusSuccess)
+                        .foregroundStyle(Color(hex: "#3FC98F"))
                 }
 
                 VStack(spacing: 7) {
@@ -198,17 +205,30 @@ struct AddDiaryEntryView: View {
             .frame(maxWidth: 312)
             .background(
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(Color.ncSurfacePrimary.opacity(0.95))
+                    .fill(Color.white.opacity(0.9))
                     .overlay {
                         RoundedRectangle(cornerRadius: 28, style: .continuous)
-                            .fill(.ultraThinMaterial.opacity(0.7))
+                            .fill(.ultraThinMaterial.opacity(0.5))
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: 28, style: .continuous)
-                            .strokeBorder(Color.ncBorderSubtle, lineWidth: 1)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        Color(hex: "#EDE8FF").opacity(0.35),
+                                        Color(hex: "#E8FFF5").opacity(0.28)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.8), lineWidth: 1)
                     }
             )
-            .shadow(color: Color.ncPrimary.opacity(0.16), radius: 28, x: 0, y: 14)
+            .shadow(color: Color(hex: "#9A90F7").opacity(0.18), radius: 24, x: 0, y: 12)
             .transition(.asymmetric(
                 insertion: .scale(scale: 0.85).combined(with: .opacity).animation(.spring(response: 0.45, dampingFraction: 0.7)),
                 removal: .scale(scale: 0.95).combined(with: .opacity).animation(.easeIn(duration: 0.2))
@@ -224,16 +244,28 @@ struct AddDiaryEntryView: View {
         Button {
             attemptSave()
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.ncPrimary)
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
                 Text("Save")
-                    .fontWeight(.bold)
+                    .font(.system(size: 14, weight: .semibold))
             }
-            .font(.subheadline)
-            .foregroundStyle(Color.ncPrimary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .background(
+                LinearGradient(
+                    colors: [Color(hex: "#9A90F7"), Color(hex: "#7A6EEF")],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: Capsule()
+            )
+            .overlay(
+                Capsule()
+                    .stroke(Color(hex: "#C9C1FF").opacity(0.45), lineWidth: 1)
+            )
+            .shadow(color: Color(hex: "#8E82F4").opacity(0.22), radius: 8, x: 0, y: 4)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("DiarySaveEntryButton")
@@ -469,27 +501,13 @@ extension View {
             .background {
                 ZStack {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(.ultraThinMaterial)
+                        .fill(Color(hex: "#F4F1FF"))
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(Color.white.opacity(0.62))
-                    // Top highlight
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(LinearGradient(
-                            colors: [Color.white.opacity(0.90), Color.clear],
-                            startPoint: .top,
-                            endPoint: .init(x: 0.5, y: 0.28)
-                        ))
+                        .fill(Color.white.opacity(0.36))
                 }
                 .overlay {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.85), Color.white.opacity(0.30)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1
-                        )
+                        .strokeBorder(Color(hex: "#DDD6FF").opacity(0.9), lineWidth: 1)
                 }
             }
             // Lavender-tinted card shadow

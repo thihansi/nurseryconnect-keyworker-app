@@ -44,10 +44,18 @@ final class IncidentReport {
     var countersignerName: String?
     /// When parent/guardian acknowledged receipt.
     var acknowledgedAt: Date?
+    /// Prevents duplicate 4-hour escalation alerts.
+    var hasTriggeredEscalationAlert: Bool
     /// Stored flag for operational queries.
     // Keep legacy persisted property name for SwiftData compatibility.
     // Renaming this breaks lightweight migration and can trigger in-memory fallback.
     var isOftedEscalationRequired: Bool
+    /// Ofsted workflow status for serious incidents.
+    var ofstedWorkflowStatusRaw: String?
+    /// Timestamp the Ofsted workflow was triggered.
+    var ofstedTriggeredAt: Date?
+    /// Pre-populated RIDDOR summary payload shown to managers.
+    var riddorFormSummary: String?
     /// Tap markers drawn on the body map.
     @Relationship(deleteRule: .cascade, inverse: \BodyMapMarker.incidentReport)
     var markers: [BodyMapMarker]
@@ -83,7 +91,11 @@ final class IncidentReport {
         countersignedAt: Date? = nil,
         countersignerName: String? = nil,
         acknowledgedAt: Date? = nil,
+        hasTriggeredEscalationAlert: Bool = false,
         isOfstedEscalationRequired: Bool = false,
+        ofstedWorkflowStatusRaw: String? = nil,
+        ofstedTriggeredAt: Date? = nil,
+        riddorFormSummary: String? = nil,
         markers: [BodyMapMarker] = []
     ) {
         self.id = id
@@ -101,7 +113,11 @@ final class IncidentReport {
         self.countersignedAt = countersignedAt
         self.countersignerName = countersignerName
         self.acknowledgedAt = acknowledgedAt
+        self.hasTriggeredEscalationAlert = hasTriggeredEscalationAlert
         self.isOftedEscalationRequired = isOfstedEscalationRequired
+        self.ofstedWorkflowStatusRaw = ofstedWorkflowStatusRaw
+        self.ofstedTriggeredAt = ofstedTriggeredAt
+        self.riddorFormSummary = riddorFormSummary
         self.markers = markers
     }
 }

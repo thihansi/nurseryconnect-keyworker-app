@@ -94,13 +94,9 @@ struct CheckInSheet: View {
         .background { backgroundLayer }
         .frame(maxHeight: .infinity)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 0) {
-                Divider().opacity(0.12)
-                confirmButton
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-            }
-            .background(.ultraThinMaterial)
+            confirmButton
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
             .padding(.bottom, 96)
         }
     }
@@ -312,8 +308,31 @@ struct CheckInSheet: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
             .background(
+                Group {
+                    if draft.isValid {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [Color(hex: "#9A90F7"), Color(hex: "#7A6EEF")],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    } else {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Color(hex: "#A8B0C0"))
+                    }
+                }
+            )
+            .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(draft.isValid ? Color.ncPrimary : Color(hex: "#A8B0C0"))
+                    .stroke(Color.white.opacity(draft.isValid ? 0.28 : 0), lineWidth: 1)
+            )
+            .shadow(
+                color: Color(hex: "#8E82F4").opacity(draft.isValid ? 0.22 : 0),
+                radius: 10,
+                x: 0,
+                y: 6
             )
         }
         .buttonStyle(.plain)

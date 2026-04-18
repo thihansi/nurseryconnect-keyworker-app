@@ -15,62 +15,42 @@ import SwiftUI
 struct IncidentWizardStepOneView: View {
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @EnvironmentObject private var childListViewModel: ChildListViewModel
+    @Binding var submitIssues: [String: String]
+    @Binding var didAttemptSubmit: Bool
     @State private var showComplianceNote = false
     @State private var showChildSheet = false
     @State private var showCategorySheet = false
     @State private var childSearchText = ""
-    @State private var meshPhase: CGFloat = 0
+    @FocusState private var focusedField: FocusField?
+
+    private enum FocusField: Hashable {
+        case location
+        case description
+        case immediateAction
+        case witness(Int)
+    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                complianceNoteCard
-                basicsSection
-
-                NCTextEditorFormField(
-                    title: "Description",
-                    icon: "text.alignleft",
-                    placeholder: "Describe what happened...",
-                    text: $incidentViewModel.incidentDescription,
-                    limit: 500,
-                    accessibilityIdentifier: "IncidentDescriptionField"
-                )
-
-                NCTextEditorFormField(
-                    title: "Immediate action taken",
-                    icon: "cross.case.fill",
-                    placeholder: "Describe action taken immediately...",
-                    text: $incidentViewModel.immediateActionTaken,
-                    limit: 500,
-                    accessibilityIdentifier: "IncidentImmediateField"
-                )
-
-                witnessEditor
-
-                HStack(alignment: .center, spacing: Spacing.sm) {
-                    Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
-                        .font(.ncCaption)
-                        .foregroundStyle(Color.textPrimary.opacity(0.85))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .truncationMode(.tail)
-                    TimestampComplianceInfoButton()
-                }
-                .padding(.horizontal, Spacing.md)
-                .padding(.vertical, Spacing.sm)
-                .background(Color.white.opacity(0.55), in: Capsule())
+            VStack(alignment: .leading, spacing: IncidentUI.sectionSpacing) {
+                complianceBanner
+                childSelectorCard
+                categorySelectorCard
+                locationCard
+                descriptionCard
+                immediateActionCard
+                witnessCard
+                timestampCard
             }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.bottom, Spacing.xl)
-            .padding(.top, Spacing.md)
+            .padding(.bottom, 24)
         }
-        .scrollContentBackground(.hidden)
-        .background { backgroundLayer }
-        .onAppear {
-            withAnimation(.linear(duration: 12).repeatForever(autoreverses: true)) {
-                meshPhase = 1
+        .scrollDismissesKeyboard(.interactively)
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                dismissKeyboard()
             }
-        }
+        )
+        .background(Color.ncBackground)
         .sheet(isPresented: $showChildSheet) {
             NavigationStack {
                 ScrollView {
@@ -83,12 +63,12 @@ struct IncidentWizardStepOneView: View {
                                 HStack(spacing: Spacing.md) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(child.preferredName)
-                                            .font(.ncSubheadline)
-                                            .foregroundStyle(Color.textPrimary)
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(Color.ncTextPrimary)
                                         if child.fullName != child.preferredName {
                                             Text(child.fullName)
-                                                .font(.ncCaption)
-                                                .foregroundStyle(Color.textSecondary)
+                                                .font(.caption)
+                                                .foregroundStyle(Color.ncTextSecondary)
                                         }
                                     }
                                     Spacer()
@@ -97,14 +77,14 @@ struct IncidentWizardStepOneView: View {
                                             .foregroundStyle(Color.primaryTeal)
                                     }
                                 }
-                                .padding(Spacing.lg)
+                                .padding(16)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color(.systemBackground))
+                                .background(Color.ncSurface)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-                                        .stroke(Color.gray.opacity(0.15), lineWidth: 1)
+                                    RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                                        .stroke(Color.ncBorder, lineWidth: 1)
                                 }
-                                .clipShape(RoundedRectangle(cornerRadius: Radius.field, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous))
                             }
                             .buttonStyle(.plain)
                         }
@@ -138,7 +118,7 @@ struct IncidentWizardStepOneView: View {
                             Spacer()
                             if incidentViewModel.selectedCategory == category {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(Color.primaryTeal)
+                                    .foregroundStyle(Color.ncPrimary)
                             }
                         }
                     }
@@ -157,140 +137,366 @@ struct IncidentWizardStepOneView: View {
         }
     }
 
-    private var complianceNoteCard: some View {
-        DisclosureGroup(isExpanded: $showComplianceNote) {
-            Text("The date and time of this report is automatically captured from your device and cannot be manually altered. All incidents must be reported to parents on the same day (EYFS statutory requirement).")
-                .font(.ncCaption)
-                .foregroundStyle(Color.textPrimary.opacity(0.9))
-        } label: {
-            sectionHeader(icon: "checkmark.shield.fill", label: "EYFS COMPLIANCE", accentHex: "#A898FF")
+    private var complianceBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "info.circle.fill")
+                    .foregroundStyle(Color.ncPrimary)
+                Text("EYFS Compliance")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(Color.ncTextPrimary)
+                Spacer()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { showComplianceNote.toggle() }
+                } label: {
+                    Image(systemName: showComplianceNote ? "chevron.up" : "chevron.down")
+                        .foregroundStyle(Color.ncPrimary)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+            }
+            if showComplianceNote {
+                Text("The date and time of this report is automatically captured from your device and cannot be manually altered. All incidents must be reported to parents on the same day (EYFS statutory requirement).")
+                    .font(.caption)
+                    .foregroundStyle(Color.ncTextSecondary)
+            }
         }
-        .padding(Spacing.lg)
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(hex: "#A898FF").opacity(0.20),
-                    Color.white.opacity(0.35)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+        .padding(.horizontal, IncidentUI.cardHorizontalPadding)
+        .padding(.vertical, IncidentUI.cardVerticalPadding)
+        .background(Color.ncPrimaryLight)
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(Color.ncPrimary)
+                .frame(width: 3)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: IncidentUI.cardCornerRadius, style: .continuous))
+        .shadow(
+            color: IncidentUI.sharedShadowColor,
+            radius: IncidentUI.sharedShadowRadius,
+            x: IncidentUI.sharedShadowX,
+            y: IncidentUI.sharedShadowY
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .stroke(Color(hex: "#A898FF").opacity(0.35), lineWidth: 1.2)
-        }
-        .shadow(color: Color(hex: "#A898FF").opacity(0.12), radius: 10, x: 0, y: 5)
     }
 
-    private var basicsSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            sectionHeader(icon: "slider.horizontal.3", label: "BASICS & DETAILS", accentHex: "#A898FF")
-
-            NCPickerFormField(
-                title: "Child",
-                icon: "person.fill",
-                valueText: selectedChildTitle
-            ) {
+    private var childSelectorCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            requiredLabel("CHILD")
+            Button {
+                dismissKeyboard()
                 showChildSheet = true
+            } label: {
+                HStack {
+                    Text(selectedChildTitle.isEmpty ? "Select a child" : selectedChildTitle)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(selectedChildTitle.isEmpty ? Color.ncTextSecondary : Color.ncTextPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .foregroundStyle(Color.ncPrimary)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(Color.ncSurface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                        .stroke(borderColor(for: "child"), lineWidth: borderWidth(for: "child"))
+                )
+                .clipShape(RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous))
+                .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("IncidentChildPicker")
+            inlineError(for: "child")
+        }
+        .cardContainer()
+    }
 
-            NCPickerFormField(
-                title: "Category",
-                icon: "exclamationmark.bubble.fill",
-                valueText: selectedCategoryTitle
-            ) {
+    private var categorySelectorCard: some View {
+        let isSafeguarding = incidentViewModel.selectedCategory == .safeguardingConcern
+        return VStack(alignment: .leading, spacing: 10) {
+            requiredLabel("CATEGORY")
+            Button {
+                dismissKeyboard()
                 showCategorySheet = true
+            } label: {
+                HStack {
+                    Text(selectedCategoryTitle.isEmpty ? "Select category" : selectedCategoryTitle)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(selectedCategoryTitle.isEmpty ? Color.ncTextSecondary : Color.ncTextPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .foregroundStyle(Color.ncPrimary)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(Color.clear)
+                .overlay(
+                    RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                        .stroke(borderColor(for: "category"), lineWidth: borderWidth(for: "category"))
+                )
+                .clipShape(RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous))
+                .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
             }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("IncidentCategoryPicker")
 
             if let category = incidentViewModel.selectedCategory {
                 Text(category.displayDescription)
-                    .font(.ncCaption)
-                    .foregroundStyle(Color.textSecondary)
+                    .font(.caption)
+                    .foregroundStyle(Color.ncTextSecondary)
+                if isSafeguarding {
+                    Text("⚠ Safeguarding — Escalate immediately")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.ncDanger)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.ncDanger.opacity(0.15), in: Capsule())
+                }
             }
+            inlineError(for: "category")
+        }
+        .padding(.horizontal, IncidentUI.cardHorizontalPadding)
+        .padding(.vertical, IncidentUI.cardVerticalPadding)
+        .background(isSafeguarding ? Color(hex: "#FFF5F6") : Color.ncSurface)
+        .overlay(alignment: .leading) {
+            if isSafeguarding {
+                Rectangle().fill(Color.ncDanger).frame(width: 3)
+            }
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: IncidentUI.cardCornerRadius, style: .continuous)
+                .stroke(Color.ncBorder, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: IncidentUI.cardCornerRadius, style: .continuous))
+        .shadow(
+            color: IncidentUI.sharedShadowColor,
+            radius: IncidentUI.sharedShadowRadius,
+            x: IncidentUI.sharedShadowX,
+            y: IncidentUI.sharedShadowY
+        )
+    }
 
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Label("Location", systemImage: "mappin.and.ellipse")
-                    .font(.ncCaption)
-                    .foregroundStyle(Color.textPrimary)
-                TextField("Location", text: $incidentViewModel.incidentLocation)
+    private var locationCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            requiredLabel("LOCATION")
+            HStack(spacing: 8) {
+                Image(systemName: "mappin.and.ellipse")
+                    .foregroundStyle(Color.ncPrimary)
+                TextField("e.g. Main Hall, Outdoor Area", text: $incidentViewModel.incidentLocation)
+                    .font(.body)
+                    .foregroundStyle(Color.ncTextPrimary)
                     .textInputAutocapitalization(.sentences)
                     .disableAutocorrection(false)
-                    .font(.ncBody)
-                    .diaryLightField()
-                    .accessibilityIdentifier("IncidentLocationField")
+                    .focused($focusedField, equals: .location)
+                    .submitLabel(.next)
+                    .onSubmit {
+                        focusNextField()
+                    }
             }
+            .padding(.horizontal, 12)
+            .frame(height: 44)
+            .background(Color.ncSurface)
+            .overlay(
+                RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                    .stroke(locationBorderColor, lineWidth: focusedField == .location ? 1.5 : borderWidth(for: "location"))
+            )
+            .clipShape(RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous))
+            .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+            .accessibilityIdentifier("IncidentLocationField")
+            inlineError(for: "location")
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .ncLiquidGlassCard()
+        .cardContainer()
     }
 
-    private var backgroundLayer: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color(hex: "#EEF0FF")
-
-                LinearGradient(
-                    colors: [
-                        Color(hex: "#F3F4FF").opacity(0.90),
-                        Color(hex: "#EEF0FF").opacity(0.80)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                Circle()
-                    .fill(RadialGradient(
-                        colors: [Color(hex: "#FF8AC6").opacity(0.30), .clear],
-                        center: .center, startRadius: 0, endRadius: 160
-                    ))
-                    .frame(width: 320, height: 320)
-                    .blur(radius: 60)
-                    .position(
-                        x: geo.size.width * 0.14 + meshPhase * 18,
-                        y: geo.size.height * 0.12 + meshPhase * 12
-                    )
-                    .allowsHitTesting(false)
-
-                Circle()
-                    .fill(RadialGradient(
-                        colors: [Color(hex: "#A898FF").opacity(0.24), .clear],
-                        center: .center, startRadius: 0, endRadius: 170
-                    ))
-                    .frame(width: 340, height: 340)
-                    .blur(radius: 60)
-                    .position(
-                        x: geo.size.width * 0.86 - meshPhase * 14,
-                        y: geo.size.height * 0.35 - meshPhase * 10
-                    )
-                    .allowsHitTesting(false)
-            }
-            .ignoresSafeArea()
-        }
+    private var descriptionCard: some View {
+        textEditorCard(
+            label: "DESCRIPTION",
+            key: "description",
+            text: $incidentViewModel.incidentDescription,
+            focus: .description
+        )
     }
 
-    @ViewBuilder
-    private func sectionHeader(icon: String, label: String, accentHex: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Color(hex: accentHex))
-                .frame(width: 30, height: 30)
-                .background(Color(hex: accentHex).opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    private var immediateActionCard: some View {
+        textEditorCard(
+            label: "IMMEDIATE ACTION",
+            key: "immediateAction",
+            text: $incidentViewModel.immediateActionTaken,
+            focus: .immediateAction
+        )
+    }
+
+    private var witnessCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionLabel("WITNESSES")
+            ForEach(incidentViewModel.witnessNames.indices, id: \.self) { index in
+                TextField("Witness \(index + 1)", text: bindingWitness(index))
+                    .font(.body)
+                    .foregroundStyle(Color.ncTextPrimary)
+                    .focused($focusedField, equals: .witness(index))
+                    .submitLabel(index == incidentViewModel.witnessNames.indices.last ? .done : .next)
+                    .onSubmit {
+                        if index == incidentViewModel.witnessNames.indices.last {
+                            dismissKeyboard()
+                        } else {
+                            focusedField = .witness(index + 1)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 44)
+                    .background(Color.ncSurface)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                            .stroke(Color.ncBorder, lineWidth: 1)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous))
+                    .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+            }
+            Button {
+                incidentViewModel.addWitnessRow()
+            } label: {
+                Label("Add Witness", systemImage: "plus")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ncPrimary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                            .stroke(Color.ncPrimary, lineWidth: 1)
+                    )
+                    .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+            }
+            .buttonStyle(.plain)
+        }
+        .cardContainer()
+    }
+
+    private var timestampCard: some View {
+        HStack(spacing: 8) {
+            Text("Reported at \(incidentViewModel.reportAnchorTime.ncFormattedDateTime()) — cannot be changed")
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(Color.ncTextSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            TimestampComplianceInfoButton()
+        }
+        .padding(.horizontal, IncidentUI.cardHorizontalPadding)
+        .padding(.vertical, IncidentUI.cardVerticalPadding)
+        .cardContainer()
+    }
+
+    private func textEditorCard(
+        label: String,
+        key: String,
+        text: Binding<String>,
+        focus: FocusField
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                requiredLabel(label)
+                Spacer()
+                Text("\(text.wrappedValue.count) / 500")
+                    .font(.caption)
+                    .foregroundStyle(Color.ncTextSecondary)
+            }
+            TextEditor(text: text)
+                .font(.body)
+                .foregroundStyle(Color.ncTextPrimary)
+                .frame(minHeight: 80)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 8)
+                .background(Color.ncSurface)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .stroke(Color(hex: accentHex).opacity(0.22), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                        .stroke(editorBorderColor(key: key, focus: focus), lineWidth: focusedField == focus ? 1.5 : borderWidth(for: key))
                 )
-
-            Text(label)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Color(hex: "#6B74A8"))
-                .tracking(1.4)
+                .clipShape(RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous))
+                .shadow(color: Color.black.opacity(0.03), radius: 3, x: 0, y: 1)
+                .focused($focusedField, equals: focus)
+                .overlay(alignment: .topLeading) {
+                    if text.wrappedValue.isEmpty {
+                        Text("Describe what happened, when you noticed it, and the child's reaction...")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.ncTextSecondary)
+                            .padding(.top, 16)
+                            .padding(.leading, 14)
+                            .allowsHitTesting(false)
+                    }
+                }
+            inlineError(for: key)
         }
+        .cardContainer()
+    }
+
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .tracking(0.8)
+            .foregroundStyle(Color.ncTextSecondary)
+    }
+
+    private func requiredLabel(_ text: String) -> some View {
+        HStack(spacing: 2) {
+            sectionLabel(text)
+            Text("*")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.ncDanger)
+        }
+    }
+
+    private func inlineError(for key: String) -> some View {
+        Group {
+            if didAttemptSubmit, let message = submitIssues[key] {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(Color.ncDanger)
+            }
+        }
+    }
+
+    private func borderColor(for key: String) -> Color {
+        if didAttemptSubmit, submitIssues[key] != nil { return .ncDanger }
+        return .ncBorder
+    }
+
+    private func borderWidth(for key: String) -> CGFloat {
+        didAttemptSubmit && submitIssues[key] != nil ? 1.5 : 1
+    }
+
+    private var locationBorderColor: Color {
+        if focusedField == .location { return .ncBorderFocus }
+        return borderColor(for: "location")
+    }
+
+    private func editorBorderColor(key: String, focus: FocusField) -> Color {
+        if focusedField == focus { return .ncBorderFocus }
+        return borderColor(for: key)
+    }
+
+    private func focusNextField() {
+        switch focusedField {
+        case .location:
+            focusedField = .description
+        case .description:
+            focusedField = .immediateAction
+        case .immediateAction:
+            if incidentViewModel.witnessNames.isEmpty {
+                dismissKeyboard()
+            } else {
+                focusedField = .witness(0)
+            }
+        case let .witness(index):
+            if index < incidentViewModel.witnessNames.count - 1 {
+                focusedField = .witness(index + 1)
+            } else {
+                dismissKeyboard()
+            }
+        case .none:
+            break
+        }
+    }
+
+    private func dismissKeyboard() {
+        focusedField = nil
     }
 
     private var bindingChild: Binding<UUID?> {
@@ -327,7 +533,8 @@ struct IncidentWizardStepOneView: View {
 
     private var witnessEditor: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
-            sectionHeader(icon: "person.2.fill", label: "WITNESSES", accentHex: "#6DD0FF")
+            Text("Witnesses")
+                .ncLabelStyle()
             ForEach(incidentViewModel.witnessNames.indices, id: \.self) { index in
                 NCTextFormField(
                     title: "Witness \(index + 1)",
@@ -341,9 +548,6 @@ struct IncidentWizardStepOneView: View {
                 incidentViewModel.addWitnessRow()
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .ncLiquidGlassCard()
     }
 
     /// Creates a safe two-way binding for a witness row.
@@ -367,9 +571,35 @@ struct IncidentWizardStepOneView: View {
     }
 }
 
+private struct IncidentCardContainerModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, IncidentUI.cardHorizontalPadding)
+            .padding(.vertical, IncidentUI.cardVerticalPadding)
+            .background(Color.ncSurface)
+            .overlay(
+                RoundedRectangle(cornerRadius: IncidentUI.cardCornerRadius, style: .continuous)
+                    .stroke(Color.ncBorder, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: IncidentUI.cardCornerRadius, style: .continuous))
+            .shadow(
+                color: Color.black.opacity(0.08),
+                radius: 10,
+                x: 0,
+                y: 4
+            )
+    }
+}
+
+private extension View {
+    func cardContainer() -> some View {
+        modifier(IncidentCardContainerModifier())
+    }
+}
+
 #Preview {
     NavigationStack {
-        IncidentWizardStepOneView()
+        IncidentWizardStepOneView(submitIssues: .constant([:]), didAttemptSubmit: .constant(false))
     }
     .environmentObject(IncidentViewModel())
     .environmentObject(ChildListViewModel())

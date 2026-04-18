@@ -10,112 +10,58 @@ import SwiftUI
 
 // MARK: - IncidentCard
 
-/// Polished list cell for an incident with status-tinted surface.
+/// Professional list cell for incident reporting queue.
 struct IncidentCard: View {
-    /// Backing incident model.
     let report: IncidentReport
-    /// Staggered entrance animation index.
     var index: Int = 0
 
     @State private var appeared = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-
-            // Row 1: Avatar + Name + Status badge
-            HStack(alignment: .center, spacing: 10) {
-                initialsCircle
-                Text(report.childName)
-                    .font(.system(.headline, design: .rounded, weight: .semibold))
-                    .foregroundStyle(Color.ncTextPrimary)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                statusBadge
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                initialsAvatar
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(report.childName)
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(Color.ncTextPrimary)
+                        .lineLimit(1)
+                    Text(report.incidentCategory?.displayTitle ?? "Incident")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.incidentMuted)
+                        .lineLimit(1)
+                }
+                Spacer()
+                if let status = report.incidentStatus {
+                    let style = StatusStyle.for(status)
+                    statusChip(statusText(for: style), color: statusChipColor(for: style))
+                } else {
+                    statusChip("Unknown", color: .incidentMuted)
+                }
             }
 
-            // Row 2: Location · Time
-            HStack(spacing: 5) {
-                Image(systemName: "mappin.circle.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(statusAccentColor.opacity(0.75))
-                Text(report.incidentLocation)
+            HStack(spacing: 8) {
+                Label(report.incidentLocation, systemImage: "mappin.and.ellipse")
                     .lineLimit(1)
-                Text("·")
-                Text(timeLineText)
-                    .lineLimit(1)
+                Spacer()
+                Text(report.reportedAt.formatted(date: .abbreviated, time: .shortened))
+                    .monospacedDigit()
             }
-            .font(.system(.caption, design: .default, weight: .regular))
-            .foregroundStyle(Color.ncTextSecondary)
+            .font(.subheadline)
+            .foregroundStyle(Color.incidentMuted)
 
-            // Row 3: Incident category (prominent)
-            Text(report.incidentCategory?.displayTitle ?? "Incident")
-                .font(.system(.subheadline, design: .rounded, weight: .bold))
-                .foregroundStyle(Color.ncTextPrimary)
-
-            Divider()
-                .background(Color.ncBorderSubtle)
-
-            // Row 4: Relative time + Chevron
             HStack {
-                Image(systemName: "clock")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.ncTextTertiary)
                 Text(relativeReportedText)
-                    .font(.system(.caption2, design: .rounded, weight: .medium))
-                    .foregroundStyle(Color.ncTextTertiary)
+                    .font(.caption)
+                    .foregroundStyle(Color.incidentMuted)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.ncTextTertiary.opacity(0.6))
+                    .foregroundStyle(Color.incidentMuted)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 14)
-        .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            statusAccentColor.opacity(0.28),
-                            statusAccentColor.opacity(0.16)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.ncSurfacePrimary.opacity(0.86))
-                )
-                .shadow(color: statusAccentColor.opacity(0.32), radius: 22, x: 0, y: 12)
-                .shadow(color: Color.black.opacity(0.18), radius: 16, x: 0, y: 10)
-                .shadow(color: Color.black.opacity(0.08), radius: 3, x: 0, y: 1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.90), Color.ncBorderSubtle],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.2
-                )
-        }
-        .overlay(alignment: .top) {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.45), Color.white.opacity(0.08), .clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(height: 54)
-                .padding(.horizontal, 1)
-                .allowsHitTesting(false)
-        }
+        .padding(14)
+        .background(Color.ncSurface)
+        .incidentCardStyle()
         .opacity(appeared ? 1 : 0)
         .offset(y: appeared ? 0 : 22)
         .onAppear {
@@ -128,45 +74,16 @@ struct IncidentCard: View {
         }
     }
 
-    // MARK: - Subviews
-
-    private var initialsCircle: some View {
+    private var initialsAvatar: some View {
         ZStack {
             Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [statusAccentColor.opacity(0.22), statusAccentColor.opacity(0.10)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: 36, height: 36)
+                .fill(Color.incidentAccent.opacity(0.16))
+                .frame(width: 38, height: 38)
             Text(initials)
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(statusAccentColor)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color.incidentAccent)
         }
     }
-
-    private var statusBadge: some View {
-        Text(statusLabel)
-            .font(.system(.caption2, design: .rounded, weight: .bold))
-            .kerning(0.3)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .foregroundStyle(.white)
-            .background(
-                Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [statusAccentColor, statusAccentColor.opacity(0.72)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-            )
-    }
-
-    // MARK: - Computed helpers
 
     private var initials: String {
         let parts = report.childName
@@ -185,37 +102,19 @@ struct IncidentCard: View {
         return "Reported \(formatter.localizedString(for: report.reportedAt, relativeTo: Date()))"
     }
 
-    private var statusLabel: String {
-        switch statusKind {
-        case .overdue: return "Overdue"
-        case .resolved: return "Resolved"
-        case .awaitingReview: return "Awaiting Review"
+    private func statusText(for style: StatusStyle) -> String {
+        if report.isAcknowledgementOverdue || report.isParentNotificationOverdue {
+            return "Overdue"
         }
+        return style.label
     }
 
-    private var statusKind: IncidentCardStatusKind {
-        if report.isParentNotificationOverdue { return .overdue }
-        if report.incidentStatus == .acknowledged { return .resolved }
-        return .awaitingReview
-    }
-
-    /// Status accent colors by requested redesign mapping.
-    private var statusAccentColor: Color {
-        switch statusKind {
-        case .awaitingReview:
-            return Color.warningAmber
-        case .overdue:
-            return Color.alertRed
-        case .resolved:
-            return Color.ncStatusSuccess
+    private func statusChipColor(for style: StatusStyle) -> Color {
+        if report.isAcknowledgementOverdue || report.isParentNotificationOverdue {
+            return .incidentCritical
         }
+        return style.color
     }
-}
-
-private enum IncidentCardStatusKind {
-    case awaitingReview
-    case overdue
-    case resolved
 }
 
 #Preview {

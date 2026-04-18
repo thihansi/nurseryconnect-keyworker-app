@@ -68,6 +68,8 @@ struct IncidentStatusTimelineView: View {
             return 0
         }
         switch status {
+        case .draft:
+            return 0
         case .submittedForReview:
             return 1
         case .countersigned:

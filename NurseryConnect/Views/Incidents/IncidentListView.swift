@@ -14,81 +14,38 @@ import SwiftUI
 /// Tab listing incidents for review and follow-up.
 struct IncidentListView: View {
     @Binding var selectedRootTab: Int
+    @Binding var isIncidentFlowActive: Bool
+    @Binding var hideFloatingTabBar: Bool
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
     @State private var showNewIncident = false
     @State private var showNotifications = false
-    @State private var headerAppeared = false
-    @Namespace private var filterNamespace
 
     var body: some View {
         let rows = incidentViewModel.filteredIncidents()
-        GeometryReader { proxy in
-            ZStack(alignment: .top) {
-                // ── Soft lavender canvas — matches ncBackgroundBase/Canvas tokens ──
-                LinearGradient(
-                    stops: [
-                        .init(color: Color.ncBackgroundCanvas, location: 0.0),
-                        .init(color: Color.ncBackgroundBase, location: 0.50),
-                        .init(color: Color.ncSurfacePrimary, location: 1.0)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
+        ZStack {
+            Color.ncBackground.ignoresSafeArea()
 
-                // Soft ncPrimary glow orb — matches child list screens
-                Circle()
-                    .fill(Color.ncPrimary.opacity(0.10))
-                    .frame(width: 280)
-                    .blur(radius: 65)
-                    .offset(x: 110, y: -90)
-                    .ignoresSafeArea()
-
-                // Secondary warm coral shadow (incidents module accent)
-                Circle()
-                    .fill(Color.ncIncidentsAccent.opacity(0.07))
-                    .frame(width: 220)
-                    .blur(radius: 55)
-                    .offset(x: -80, y: 200)
-                    .ignoresSafeArea()
-
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: Spacing.md) {
-                        // ── Animated segmented pill filter ──
-                        IncidentFilterPillControl(
-                            selectedFilter: Binding(
-                                get: { incidentViewModel.listFilter },
-                                set: { newFilter in
-                                    withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
-                                        incidentViewModel.listFilter = newFilter
-                                    }
-                                }
-                            ),
-                            namespace: filterNamespace
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 16) {
+                    header
+                    filterPills
+                    if rows.isEmpty {
+                        EmptyStateView(
+                            icon: emptyStateIcon,
+                            title: emptyStateTitle,
+                            message: emptyStateMessage
                         )
-                        .opacity(headerAppeared ? 1 : 0)
-                        .offset(y: headerAppeared ? 0 : -2)
-
-                        // ── Gradient CTA button ──
-                        GradientCTAButton(title: "Report New Incident", icon: "plus.circle.fill") {
-                            showNewIncident = true
-                        }
-                        .opacity(headerAppeared ? 1 : 0)
-                        .offset(y: headerAppeared ? 0 : -6)
-
-                        // ── Incident cards ──
-                        if rows.isEmpty {
-                            EmptyStateView(
-                                icon: emptyStateIcon,
-                                title: emptyStateTitle,
-                                message: emptyStateMessage
-                            )
-                            .padding(.top, Spacing.xl)
-                        } else {
+                        .padding(.top, 40)
+                    } else {
+                        LazyVStack(spacing: 12) {
                             ForEach(Array(rows.enumerated()), id: \.element.id) { index, report in
                                 NavigationLink {
-                                    IncidentDetailView(reportId: report.id, selectedRootTab: $selectedRootTab)
+                                    IncidentDetailView(
+                                        reportId: report.id,
+                                        selectedRootTab: $selectedRootTab,
+                                        hideFloatingTabBar: $hideFloatingTabBar
+                                    )
                                 } label: {
                                     IncidentCard(report: report, index: index)
                                 }
@@ -96,21 +53,26 @@ struct IncidentListView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, Spacing.sm)
-                    .padding(.bottom, proxy.safeAreaInsets.bottom + 90)
                 }
-                .safeAreaInset(edge: .bottom) {
-                    Color.clear.frame(height: proxy.safeAreaInsets.bottom)
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 152)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                addIncidentFloatingButton
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 124)
             }
         }
         .accessibilityIdentifier("IncidentReportsList")
         .navigationTitle("Incident Reports")
         .navigationBarTitleDisplayMode(.large)
-        .tint(Color.ncPrimary)                   // uses system brand lavender
+        .tint(Color.incidentAccent)
         .navigationDestination(isPresented: $showNewIncident) {
-            NewIncidentReportView(selectedRootTab: $selectedRootTab)
+            NewIncidentReportView(
+                selectedRootTab: $selectedRootTab,
+                isIncidentFlowActive: $isIncidentFlowActive
+            )
         }
         .nurseryNavBar(
             notificationCount: notificationsViewModel.unreadCount,
@@ -124,9 +86,6 @@ struct IncidentListView: View {
         }
         .onAppear {
             incidentViewModel.refresh()
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.1)) {
-                headerAppeared = true
-            }
         }
     }
 }
@@ -134,6 +93,122 @@ struct IncidentListView: View {
 // MARK: - Empty state helpers
 
 private extension IncidentListView {
+    var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("INCIDENT REPORTS")
+                .font(.caption.weight(.semibold))
+                .tracking(1.5)
+                .foregroundStyle(Color.incidentMuted)
+            Text("Safeguarding Log")
+                .font(.title2.bold())
+                .tracking(-0.5)
+                .foregroundStyle(Color.ncTextPrimary)
+        }
+    }
+
+    var filterPills: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(IncidentListFilter.allCases) { filter in
+                    Button {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
+                            incidentViewModel.listFilter = filter
+                        }
+                    } label: {
+                        Text("\(filter.title) (\(count(for: filter)))")
+                            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                            .foregroundStyle(
+                                incidentViewModel.listFilter == filter
+                                    ? Color.white
+                                    : Color(hex: "#6B74A8")
+                            )
+                            .contentTransition(.numericText())
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .frame(minHeight: 38)
+                            .background {
+                                if incidentViewModel.listFilter == filter {
+                                    Capsule().fill(Color(hex: "#A898FF"))
+                                } else {
+                                    Capsule()
+                                        .fill(Color.white)
+                                        .overlay {
+                                            Capsule()
+                                                .stroke(Color(hex: "#E8E5F2"), lineWidth: 1)
+                                        }
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 4)
+            .padding(.horizontal, 4)
+            .padding(.trailing, 20)
+        }
+    }
+
+    var addIncidentFloatingButton: some View {
+        Button {
+            showNewIncident = true
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(hex: "#B7AAFF"),
+                                Color(hex: "#8D7DF6")
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(
+                        Circle()
+                            .fill(Color.white.opacity(0.22))
+                            .blur(radius: 7)
+                            .offset(x: -5, y: -6)
+                            .mask(Circle())
+                    )
+
+                Image(systemName: "plus")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(.white)
+                    .shadow(color: Color.white.opacity(0.4), radius: 2, x: 0, y: 0)
+            }
+            .frame(width: 58, height: 58)
+            .shadow(color: Color(hex: "#A898FF").opacity(0.42), radius: 16, x: 0, y: 10)
+            .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 4)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Report New Incident")
+        .accessibilityIdentifier("IncidentFloatingCreateButton")
+    }
+
+    var awaitingReviewCount: Int {
+        incidentViewModel.incidents.filter {
+            $0.incidentStatus == .submittedForReview || $0.incidentStatus == .countersigned || $0.incidentStatus == .parentNotified
+        }.count
+    }
+
+    var overdueCount: Int {
+        incidentViewModel.incidents.filter { $0.isParentNotificationOverdue || $0.isAcknowledgementOverdue }.count
+    }
+
+    func count(for filter: IncidentListFilter) -> Int {
+        switch filter {
+        case .all:
+            return incidentViewModel.incidents.count
+        case .awaitingReview:
+            return awaitingReviewCount
+        case .overdue:
+            return overdueCount
+        case .resolved:
+            return incidentViewModel.incidents.filter { $0.incidentStatus == .acknowledged }.count
+        }
+    }
+
     var emptyStateIcon: String {
         switch incidentViewModel.listFilter {
         case .all: return "exclamationmark.shield"
@@ -171,123 +246,13 @@ private extension IncidentListView {
     }
 }
 
-// MARK: - IncidentFilterPillControl
-
-private struct IncidentFilterPillControl: View {
-    @Binding var selectedFilter: IncidentListFilter
-    var namespace: Namespace.ID
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(IncidentListFilter.allCases) { filter in
-                Button {
-                    selectedFilter = filter
-                } label: {
-                    Text(filter.title)
-                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        // Active: navy text on lavender pill; inactive: tertiary text
-                        .foregroundStyle(
-                            selectedFilter == filter ? Color.ncTextPrimary : Color.ncTextSecondary
-                        )
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
-                        .background {
-                            if selectedFilter == filter {
-                                Capsule()
-                                    // ncPrimary → ncPrimaryPressed — soft lavender gradient
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [Color.ncPrimary, Color.ncPrimaryPressed],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        )
-                                    )
-                                    .shadow(
-                                        color: Color.ncPrimary.opacity(0.35),
-                                        radius: 6, x: 0, y: 3
-                                    )
-                                    .matchedGeometryEffect(id: "filterPill", in: namespace)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(4)
-        .background {
-            Capsule()
-                .fill(Color.ncSurfacePrimary.opacity(0.88))
-                .background(Capsule().fill(.ultraThinMaterial))
-                .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 3)
-        }
-        .overlay {
-            Capsule()
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.80), Color.ncBorderSubtle],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        }
-    }
-}
-
-// MARK: - GradientCTAButton
-
-private struct GradientCTAButton: View {
-    let title: String
-    let icon: String
-    let action: () -> Void
-
-    @State private var pressed = false
-
-    var body: some View {
-        Button {
-            action()
-        } label: {
-            Label(title, systemImage: icon)
-                .font(.system(.headline, design: .rounded, weight: .bold))
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
-                // White text pops on the soft lavender gradient
-                .foregroundStyle(.white)
-                .background {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.ncPrimary, Color.ncPrimaryPressed],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.30), lineWidth: 1)
-                }
-                // Soft lavender glow (not harsh)
-                .shadow(color: Color.ncPrimary.opacity(0.40), radius: 14, x: 0, y: 6)
-                .shadow(color: Color.ncPrimaryPressed.opacity(0.18), radius: 4, x: 0, y: 2)
-        }
-        .buttonStyle(.plain)
-        .scaleEffect(pressed ? 0.96 : 1.0)
-        .animation(.spring(response: 0.25, dampingFraction: 0.65), value: pressed)
-        ._onButtonGesture(
-            pressing: { isPressing in
-                pressed = isPressing
-            },
-            perform: {}
-        )
-    }
-}
-
 #Preview {
     NavigationStack {
-        IncidentListView(selectedRootTab: .constant(1))
+        IncidentListView(
+            selectedRootTab: .constant(1),
+            isIncidentFlowActive: .constant(false),
+            hideFloatingTabBar: .constant(false)
+        )
     }
     .environmentObject(IncidentViewModel())
     .environmentObject(NotificationsViewModel())

@@ -1,0 +1,21 @@
+# Xcode user-specific UI state
+**/*.xcuserstate
+**/xcuserdata/
+
+# macOS
+.DS_Store
+
+# Xcode source control metadata
+*.xccheckout
+*.xcscmblueprint
+
+# Xcode build outputs
+DerivedData/
+build/
+
+# Swift Package Manager
+.build/
+
+# Editor swap files
+*.swp
+*.swo

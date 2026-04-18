@@ -17,14 +17,8 @@ struct IncidentWizardStepThreeView: View {
     @State private var showHint = !UserDefaults.standard.bool(forKey: "HasSeenBodyMapHint")
 
     var body: some View {
-        let frontMarkers = incidentViewModel.markerDrafts.filter { $0.side == .front }
-        let backMarkers = incidentViewModel.markerDrafts.filter { $0.side == .back }
-
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
-                Text("\(frontMarkers.count + backMarkers.count) markers placed")
-                    .font(.ncCaption)
-                    .foregroundStyle(Color.textSecondary)
                 BodyMapView(
                     side: $bodyMapSide,
                     markers: incidentViewModel.markerDrafts,
@@ -38,17 +32,36 @@ struct IncidentWizardStepThreeView: View {
                 .overlay(alignment: .top) {
                     if showHint {
                         Text("Tap on the body diagram to mark the location of the injury")
-                            .font(.ncCaption)
+                            .font(.subheadline)
                             .padding(8)
-                            .background(.ultraThinMaterial)
-                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(Color.ncSurface)
+                            .clipShape(RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous))
                             .padding(.top, 8)
                     }
                 }
-                NCButton(title: "Clear All Markers", icon: "trash", variant: .ncDestructive) {
+                Button {
                     incidentViewModel.clearMarkers(for: bodyMapSide)
                     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                } label: {
+                    Label("Clear All Markers", systemImage: "trash")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(
+                            LinearGradient(
+                                colors: [Color.ncDanger, Color.ncDanger.opacity(0.85)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            in: RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: IncidentUI.inputCornerRadius, style: .continuous)
+                                .stroke(Color.ncDanger.opacity(0.35), lineWidth: 1)
+                        )
                 }
+                .buttonStyle(.plain)
                 ForEach(incidentViewModel.markerDrafts) { marker in
                     VStack(alignment: .leading, spacing: Spacing.sm) {
                         HStack(spacing: Spacing.sm) {
@@ -65,8 +78,14 @@ struct IncidentWizardStepThreeView: View {
                             text: bindingMarkerNote(marker.id)
                         )
                     }
-                    .padding(Spacing.md)
-                    .ncGlassCard()
+                    .padding(IncidentUI.cardVerticalPadding)
+                    .background(Color.ncSurface)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: IncidentUI.cardCornerRadius, style: .continuous)
+                            .stroke(Color.ncBorder, lineWidth: 1)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: IncidentUI.cardCornerRadius, style: .continuous))
+                    .shadow(color: Color.black.opacity(0.05), radius: 6, x: 0, y: 2)
                     .contextMenu {
                         Button("Edit Note") {}
                         Button("Remove Marker", role: .destructive) {

@@ -16,12 +16,12 @@ struct IncidentDetailView: View {
     /// Identifier resolved against the shared incident view model.
     let reportId: UUID
     @Binding var selectedRootTab: Int
+    @Binding var hideFloatingTabBar: Bool
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @EnvironmentObject private var notificationsViewModel: NotificationsViewModel
     @State private var bodyMapSide = BodySide.front
     @State private var showAcknowledgeConfirmation = false
     @State private var showPDFPreview = false
-    @State private var showNotifications = false
     @State private var showRiddorInfo = false
     @State private var actionErrorMessage: String?
 
@@ -36,19 +36,12 @@ struct IncidentDetailView: View {
         }
         .navigationTitle("Incident")
         .navigationBarTitleDisplayMode(.inline)
-        .nurseryNavBar(
-            notificationCount: notificationsViewModel.unreadCount,
-            initials: keyworkerInitials,
-            nurseryName: AppConstants.currentNurseryName,
-            isRootScreen: false,
-            onNotifications: { showNotifications = true },
-            onProfile: { selectedRootTab = 2 }
-        )
-        .navigationDestination(isPresented: $showNotifications) {
-            NotificationsView(selectedRootTab: $selectedRootTab)
-        }
         .onAppear {
+            hideFloatingTabBar = true
             incidentViewModel.refresh()
+        }
+        .onDisappear {
+            hideFloatingTabBar = false
         }
     }
 
@@ -62,15 +55,6 @@ struct IncidentDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.lg) {
                 detailHeader(report)
-                if report.incidentStatus == .acknowledged {
-                    Text("✓ Acknowledged")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.successGreen)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                        .background(Color.successGreen.opacity(0.12))
-                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
-                }
                 if report.incidentStatus != .parentNotified && report.incidentStatus != .acknowledged {
                     ComplianceTimerView(
                         reportedAt: report.reportedAt,
@@ -85,14 +69,28 @@ struct IncidentDetailView: View {
                     parentNotifiedAt: report.parentNotifiedAt,
                     acknowledgedAt: report.acknowledgedAt
                 )
-                if report.requiresOfstedEscalation {
+                if report.requiresOfstedWorkflow {
                     VStack(alignment: .leading, spacing: 8) {
-                        Label("Ofsted Notification May Be Required", systemImage: "exclamationmark.triangle.fill")
+                        Label("Ofsted Notification Workflow", systemImage: "exclamationmark.triangle.fill")
                             .font(.headline.weight(.semibold))
                             .foregroundStyle(.white)
-                        Text("This incident category may require formal Ofsted notification under RIDDOR 2013. The Setting Manager must review and submit the relevant RIDDOR form within 10 days. Use the PDF export to prepare documentation.")
+                        Text("Serious incident workflow has been triggered. The manager must review and submit the pre-populated RIDDOR form.")
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.95))
+                        Text("Status: \(report.ofstedWorkflowStatus?.rawValue.capitalized ?? "Pending")")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.95))
+                        if let triggeredAt = report.ofstedTriggeredAt {
+                            Text("Triggered: \(triggeredAt.ncFormattedDateTime())")
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.9))
+                        }
+                        if let summary = report.riddorFormSummary {
+                            Text(summary)
+                                .font(.caption2)
+                                .foregroundStyle(.white.opacity(0.95))
+                                .lineLimit(6)
+                        }
                         DisclosureGroup("Learn More", isExpanded: $showRiddorInfo) {
                             Text("• Notify Ofsted promptly for serious injuries or safeguarding concerns.\n• Maintain records in a secure and auditable format.\n• Retain incident records in line with statutory retention policy.")
                                 .font(.caption)
@@ -197,7 +195,7 @@ struct IncidentDetailView: View {
                                 actionErrorMessage = error.localizedDescription
                             }
                         } label: {
-                            Label("Simulate Manager Countersignature", systemImage: "person.badge.checkmark")
+                            Label("Manager Countersign", systemImage: "person.badge.checkmark")
                                 .font(.headline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding()
@@ -221,7 +219,7 @@ struct IncidentDetailView: View {
                                 )
                             )
                         } label: {
-                            Label("Simulate Manager Rejection", systemImage: "xmark.seal.fill")
+                            Label("Return for Revision", systemImage: "xmark.seal.fill")
                                 .font(.headline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding()
@@ -247,11 +245,11 @@ struct IncidentDetailView: View {
                             .font(.headline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding()
-                            .background(Color.warningAmber)
+                            .background(statusColor(for: .parentNotified))
                             .foregroundStyle(Color.white)
                             .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
                     }
-                    .accessibilityLabel(Text("Simulate parent notification"))
+                    .accessibilityLabel(Text("Mark parent notified"))
                 }
                 if report.incidentStatus == .parentNotified {
                     VStack(alignment: .leading, spacing: 8) {
@@ -283,16 +281,10 @@ struct IncidentDetailView: View {
         }
         .background(Color.softBackground)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: Spacing.sm) {
+            VStack(spacing: 0) {
                 NCButton(title: "View Incident PDF", icon: "doc.text.magnifyingglass", variant: .ncPrimary) {
                     showPDFPreview = true
                 }
-                Text("🔒 This report is viewable in-app only. In a production system, external sharing would require encrypted transmission and a full audit log in accordance with UK GDPR Article 9.")
-                    .font(.ncCaption)
-                    .italic()
-                    .foregroundStyle(Color.textTertiary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, Spacing.xl)
             }
             .padding(.horizontal, Spacing.lg)
             .padding(.top, Spacing.sm)
@@ -328,11 +320,6 @@ struct IncidentDetailView: View {
         }
     }
 
-    private var keyworkerInitials: String {
-        let parts = AppConstants.currentKeyworkerName.split(separator: " ").prefix(2)
-        return parts.map { String($0.prefix(1)).uppercased() }.joined()
-    }
-
     private func detailHeader(_ report: IncidentReport) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(report.childName)
@@ -365,8 +352,8 @@ struct IncidentDetailView: View {
                 .font(.system(.caption, design: .default, weight: .semibold))
         }
         .foregroundStyle(.white)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
         .background(statusColor(for: status), in: Capsule())
     }
 
@@ -375,19 +362,23 @@ struct IncidentDetailView: View {
             return .alertRed
         }
         switch status {
+        case .draft:
+            return .incidentMuted
         case .submittedForReview:
-            return .blue
+            return .warningAmber
         case .countersigned:
             return .blue
         case .parentNotified:
-            return .blue
+            return .incidentAccent
         case .acknowledged:
-            return .successGreen
+            return .incidentSuccess
         }
     }
 
     private func statusIcon(for status: IncidentStatus) -> String {
         switch status {
+        case .draft:
+            return "pencil.circle"
         case .submittedForReview:
             return "paperplane.fill"
         case .countersigned:
@@ -460,7 +451,11 @@ private struct Glassify: ViewModifier {
 
 #Preview {
     NavigationStack {
-        IncidentDetailView(reportId: UUID(), selectedRootTab: .constant(1))
+        IncidentDetailView(
+            reportId: UUID(),
+            selectedRootTab: .constant(1),
+            hideFloatingTabBar: .constant(false)
+        )
     }
     .environmentObject(IncidentViewModel())
     .environmentObject(NotificationsViewModel())

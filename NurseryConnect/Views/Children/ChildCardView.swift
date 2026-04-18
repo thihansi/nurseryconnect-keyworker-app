@@ -215,8 +215,8 @@ struct ChildCardView: View {
                 OutlineBadgePill(
                     icon: "exclamationmark.triangle.fill",
                     text: "Allergy",
-                    tint: Color(hex: "#D74444"),
-                    fill: Color(hex: "#FBEDEE")
+                    tint: Color(hex: "#E02D2D"),
+                    fill: Color(hex: "#FFEAEA")
                 )
             }
             if profile.hasActiveIncident {

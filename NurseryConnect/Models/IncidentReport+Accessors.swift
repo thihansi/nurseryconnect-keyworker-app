@@ -17,6 +17,12 @@ enum IncidentSeverity: String {
     case critical
 }
 
+enum OfstedWorkflowStatus: String {
+    case pending = "pending"
+    case submitted = "submitted"
+    case notRequired = "not_required"
+}
+
 extension IncidentReport {
     /// Canonical spelling for use in app logic.
     /// Backed by legacy persisted property for schema compatibility.
@@ -58,6 +64,33 @@ extension IncidentReport {
 
     var hoursUntilDeadline: Double {
         complianceDeadline.timeIntervalSinceNow / 3600
+    }
+
+    var isAcknowledgementOverdue: Bool {
+        guard parentNotifiedAt != nil, acknowledgedAt == nil else { return false }
+        return Date() > reportedAt.addingTimeInterval(4 * 60 * 60)
+    }
+
+    var isSameDayNotificationBreach: Bool {
+        guard let notified = parentNotifiedAt else { return false }
+        return !Calendar.current.isDate(notified, inSameDayAs: reportedAt)
+    }
+
+    var twoHourDeadline: Date {
+        reportedAt.addingTimeInterval(2 * 60 * 60)
+    }
+
+    var fourHourDeadline: Date {
+        reportedAt.addingTimeInterval(4 * 60 * 60)
+    }
+
+    var ofstedWorkflowStatus: OfstedWorkflowStatus? {
+        guard let raw = ofstedWorkflowStatusRaw else { return nil }
+        return OfstedWorkflowStatus(rawValue: raw)
+    }
+
+    var requiresOfstedWorkflow: Bool {
+        isOfstedEscalationRequired && ofstedWorkflowStatus != .submitted
     }
 
     var severity: IncidentSeverity {

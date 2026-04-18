@@ -48,7 +48,11 @@ struct NotificationsView: View {
 #endif
         }
         .navigationDestination(item: $selectedIncidentId) { incidentId in
-            IncidentDetailView(reportId: incidentId, selectedRootTab: $selectedRootTab)
+            IncidentDetailView(
+                reportId: incidentId,
+                selectedRootTab: $selectedRootTab,
+                hideFloatingTabBar: .constant(false)
+            )
         }
     }
 

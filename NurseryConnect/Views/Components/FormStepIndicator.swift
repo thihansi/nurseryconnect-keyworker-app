@@ -16,48 +16,24 @@ struct FormStepIndicator: View {
     let currentStep: Int
     /// Total steps in the flow.
     let totalSteps: Int
-    @State private var shimmerOffset: CGFloat = -140
+    let stepTitle: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            HStack {
-                Text("Step \(displayIndex) of \(totalSteps)")
-                    .font(.ncCaption)
-                    .foregroundStyle(Color.textSecondary)
-                Spacer()
-                Text(activeStepTitle)
-                    .font(.ncCaption)
-                    .foregroundStyle(Color.textSecondary)
-            }
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Step \(displayIndex) of \(totalSteps) · \(stepTitle)")
+                .font(.caption.weight(.semibold))
+                .tracking(0.8)
+                .foregroundStyle(Color.ncTextSecondary)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color(.systemGray5))
+                        .fill(Color.ncBorder)
                     Capsule()
-                        .fill(Color.primaryTeal.opacity(0.6))
-                        .frame(width: proxy.size.width * completedProgress)
-                    Capsule()
-                        .fill(Color.primaryTeal)
+                        .fill(Color.ncPrimary)
                         .frame(width: proxy.size.width * progress)
-                        .overlay(alignment: .leading) {
-                            LinearGradient(
-                                colors: [.clear, .white.opacity(0.45), .clear],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                            .frame(width: 100)
-                            .offset(x: shimmerOffset)
-                            .mask(Capsule())
-                        }
                 }
             }
-            .frame(height: 6)
-            .padding(.horizontal, Spacing.md)
-        }
-        .onAppear {
-            withAnimation(.linear(duration: 1.5).repeatForever(autoreverses: false)) {
-                shimmerOffset = 260
-            }
+            .frame(height: 4)
         }
         .accessibilityLabel(Text("Step \(displayIndex) of \(totalSteps)"))
     }
@@ -71,24 +47,8 @@ struct FormStepIndicator: View {
         return CGFloat(displayIndex) / CGFloat(totalSteps)
     }
 
-    private var completedProgress: CGFloat {
-        guard totalSteps > 0 else { return 0 }
-        let completed = max(displayIndex - 1, 0)
-        return CGFloat(completed) / CGFloat(totalSteps)
-    }
-
-    private var activeStepTitle: String {
-        let titles: [String]
-        if totalSteps == 3 {
-            titles = ["Basics & Details", "Body Map", "Review"]
-        } else {
-            titles = ["Basics", "Incident Details", "Body Map", "Review"]
-        }
-        let index = min(max(displayIndex - 1, 0), titles.count - 1)
-        return titles[index]
-    }
 }
 
 #Preview {
-    FormStepIndicator(currentStep: 1, totalSteps: 4)
+    FormStepIndicator(currentStep: 1, totalSteps: 3, stepTitle: "Body Map")
 }
