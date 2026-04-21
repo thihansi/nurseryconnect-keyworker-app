@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Loads assigned children and counts today’s diary rows per child.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-22
+//  Created by Thihansi Gunawardena on 2026-03-22.
 //
 
 import Combine
@@ -21,6 +20,8 @@ struct ChildDailySummary {
     let latestEntry: DiaryEntry?
     /// Current attendance state based on latest arrival/departure event.
     let isCheckedIn: Bool
+    /// Care-activity strip counts derived from diary rows for that day.
+    let activities: [DailyActivity]
 }
 
 /// Supplies the My Children list with sorted rows and badge counts.
@@ -30,6 +31,10 @@ final class ChildListViewModel: ObservableObject {
     @Published private(set) var children: [Child] = []
     /// Whether a refresh call is currently in-flight.
     @Published private(set) var isLoading = false
+    /// True while `refresh()` is executing (after the loading guard passes).
+    @Published private(set) var isRefreshing = false
+    /// Brief confirmation after a successful pull-to-refresh (fades after ~2s).
+    @Published private(set) var showUpdatedJustNow = false
     /// Indicates the last refresh failed.
     @Published private(set) var didFailToLoad = false
     /// Last successful refresh timestamp.
@@ -52,11 +57,16 @@ final class ChildListViewModel: ObservableObject {
     }
 
     /// Reloads children and sorts by preferred name.
-    func refresh() {
+    /// - Parameter fromPullToRefresh: When true, shows a short “updated” confirmation on success.
+    func refresh(fromPullToRefresh: Bool = false) {
         guard let modelContext else {
             return
         }
+        guard !isLoading else {
+            return
+        }
         isLoading = true
+        isRefreshing = true
         didFailToLoad = false
         let descriptor = FetchDescriptor<Child>(
             sortBy: [SortDescriptor(\Child.preferredName, order: .forward)]
@@ -71,6 +81,40 @@ final class ChildListViewModel: ObservableObject {
             didFailToLoad = true
         }
         isLoading = false
+        isRefreshing = false
+        if fromPullToRefresh, !didFailToLoad {
+            presentUpdatedJustNowConfirmation()
+        }
+    }
+
+    /// Reloads roster rows and recomputes today’s per-child aggregates without clearing the UI to the loading state.
+    /// Call after local SwiftData writes (diary save, attendance) so list cards stay accurate without pull-to-refresh.
+    func recomputeAggregatesFromStore() {
+        guard let modelContext else {
+            return
+        }
+        guard !isLoading else {
+            return
+        }
+        let descriptor = FetchDescriptor<Child>(
+            sortBy: [SortDescriptor(\Child.preferredName, order: .forward)]
+        )
+        do {
+            children = try modelContext.fetch(descriptor)
+            dailySummaries = makeDailySummaries(modelContext: modelContext, for: Date(), calendar: .current)
+            didFailToLoad = false
+        } catch {
+            didFailToLoad = true
+        }
+    }
+
+    /// Shows the hero “updated” hint for two seconds.
+    private func presentUpdatedJustNowConfirmation() {
+        showUpdatedJustNow = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            showUpdatedJustNow = false
+        }
     }
 
     /// Counts diary entries for a child on the given calendar day.
@@ -136,38 +180,101 @@ final class ChildListViewModel: ObservableObject {
             predicate: predicate,
             sortBy: [SortDescriptor(\DiaryEntry.timestamp, order: .reverse)]
         )
-        do {
-            let entries = try modelContext.fetch(descriptor)
-            var latestPerChild: [UUID: DiaryEntry] = [:]
-            var countPerChild: [UUID: Int] = [:]
-            var latestAttendanceTimestamp: [UUID: Date] = [:]
-            var attendanceState: [UUID: Bool] = [:]
+        let attendancePredicate = #Predicate<AttendanceRecord> { record in
+            record.date >= start && record.date < end
+        }
+        let attendanceDescriptor = FetchDescriptor<AttendanceRecord>(
+            predicate: attendancePredicate,
+            sortBy: [SortDescriptor(\AttendanceRecord.date, order: .reverse)]
+        )
+            do {
+                let entries = try modelContext.fetch(descriptor)
+                let attendanceRecords = try modelContext.fetch(attendanceDescriptor)
+                var latestPerChild: [UUID: DiaryEntry] = [:]
+                var countPerChild: [UUID: Int] = [:]
+                var attendanceState: [UUID: Bool] = [:]
+                var activityBuckets: [UUID: [ActivityType: ActivityAggregate]] = [:]
 
-            for entry in entries {
-                countPerChild[entry.childId, default: 0] += 1
-                if latestPerChild[entry.childId] == nil {
-                    latestPerChild[entry.childId] = entry
+                for record in attendanceRecords {
+                    // Present only when checked in and not yet checked out.
+                    let isCheckedIn = (record.checkInTime != nil) && (record.checkOutTime == nil)
+                    attendanceState[record.childId] = isCheckedIn
                 }
-                if let type = entry.entryType, type == .arrival || type == .departure {
-                    let previousTimestamp = latestAttendanceTimestamp[entry.childId]
-                    if previousTimestamp == nil || entry.timestamp > previousTimestamp! {
-                        latestAttendanceTimestamp[entry.childId] = entry.timestamp
-                        attendanceState[entry.childId] = type == .arrival
+
+                for entry in entries {
+                    countPerChild[entry.childId, default: 0] += 1
+                    if latestPerChild[entry.childId] == nil {
+                        latestPerChild[entry.childId] = entry
+                    }
+                    if let mapped = Self.mapDiaryEntryToActivityType(entry) {
+                        var dict = activityBuckets[entry.childId] ?? [:]
+                        var agg = dict[mapped] ?? ActivityAggregate()
+                        agg.count += 1
+                        if agg.lastLoggedAt.map({ entry.timestamp > $0 }) ?? true {
+                            agg.lastLoggedAt = entry.timestamp
+                        }
+                        dict[mapped] = agg
+                        activityBuckets[entry.childId] = dict
                     }
                 }
-            }
 
-            var output: [UUID: ChildDailySummary] = [:]
-            for (childId, count) in countPerChild {
-                output[childId] = ChildDailySummary(
-                    entryCount: count,
-                    latestEntry: latestPerChild[childId],
-                    isCheckedIn: attendanceState[childId] ?? false
-                )
-            }
-            return output
+                var output: [UUID: ChildDailySummary] = [:]
+                let childIds = Set(countPerChild.keys).union(attendanceState.keys)
+                for childId in childIds {
+                    let count = countPerChild[childId] ?? 0
+                    output[childId] = ChildDailySummary(
+                        entryCount: count,
+                        latestEntry: latestPerChild[childId],
+                        isCheckedIn: attendanceState[childId] ?? false,
+                        activities: Self.buildDailyActivities(from: activityBuckets[childId])
+                    )
+                }
+                return output
         } catch {
             return [:]
+        }
+    }
+
+    /// Rolling buckets while scanning diary rows for one day.
+    private struct ActivityAggregate {
+        var count: Int = 0
+        var lastLoggedAt: Date?
+    }
+
+    /// Maps persisted diary categories to roster strip slots.
+    /// All `activity` entries (including physical/outdoor-tagged) roll up to the Activity tile.
+    private static func mapDiaryEntryToActivityType(_ entry: DiaryEntry) -> ActivityType? {
+        guard let type = entry.entryType else {
+            return nil
+        }
+        switch type {
+        case .meal:
+            return .meal
+        case .sleep:
+            return .sleep
+        case .nappy:
+            return .nappy
+        case .wellbeing:
+            return .wellbeing
+        case .milestone:
+            return .notes
+        case .activity:
+            return .learningActivity
+        case .arrival, .departure:
+            return nil
+        }
+    }
+
+    private static func buildDailyActivities(from buckets: [ActivityType: ActivityAggregate]?) -> [DailyActivity] {
+        ActivityType.stripOrder.map { slot in
+            let agg = buckets?[slot]
+            let count = agg?.count ?? 0
+            return DailyActivity(
+                type: slot,
+                count: count,
+                isCompleted: count > 0,
+                lastLoggedAt: agg?.lastLoggedAt
+            )
         }
     }
 }

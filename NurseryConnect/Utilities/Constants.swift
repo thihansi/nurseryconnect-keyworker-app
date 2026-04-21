@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: App-wide layout, timing, and user-facing string constants.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-20
+//  Created by Thihansi Gunawardena on 2026-03-20.
 //
 
 import CoreGraphics

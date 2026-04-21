@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Wizard validation, navigation, and draft hydration for incident reporting.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import Foundation

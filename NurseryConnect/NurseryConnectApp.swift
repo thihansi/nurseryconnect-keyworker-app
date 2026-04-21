@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: App entry point with SwiftData container and first-launch seeding.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-20
+//  Created by Thihansi Gunawardena on 2026-03-20.
 //
 
 import SwiftData
@@ -26,7 +25,9 @@ struct NurseryConnectApp: App {
             Child.self,
             DiaryEntry.self,
             IncidentReport.self,
-            BodyMapMarker.self
+            BodyMapMarker.self,
+            AttendanceRecord.self,
+            AuthorisedCollector.self
         ])
         let diskConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {

@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Reads and writes diary entries for a single child with validation.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-30
+//  Created by Thihansi Gunawardena on 2026-03-30.
 //
 
 import Combine
@@ -16,6 +15,8 @@ import SwiftData
 /// Coordinates diary timeline data and persistence for one child.
 @MainActor
 final class DiaryViewModel: ObservableObject {
+    /// Entries currently loaded for the selected day.
+    @Published private(set) var entries: [DiaryEntry] = []
     /// Child identifier for queries.
     private let childId: UUID
     /// SwiftData access.
@@ -34,6 +35,14 @@ final class DiaryViewModel: ObservableObject {
     /// - Parameter context: Active context.
     func bind(modelContext context: ModelContext) {
         modelContext = context
+    }
+
+    /// Fetches diary entries for the child on a calendar day, oldest first.
+    /// - Parameters:
+    ///   - day: Reference day.
+    ///   - calendar: Calendar boundary rules.
+    func refreshEntries(on day: Date = Date(), calendar: Calendar = .current) {
+        entries = fetchEntriesForChild(on: day, calendar: calendar)
     }
 
     /// Fetches diary entries for the child on a calendar day, oldest first.
@@ -85,12 +94,13 @@ final class DiaryViewModel: ObservableObject {
             return false
         }
         let capturedAt = Date()
+        let trimmedDetails = draft.details.trimmingCharacters(in: .whitespacesAndNewlines)
         let combinedNappyDetails: String
         if draft.entryType == .nappy {
             let notes = draft.nappyNotes.trimmingCharacters(in: .whitespacesAndNewlines)
             combinedNappyDetails = notes
         } else {
-            combinedNappyDetails = draft.details.trimmingCharacters(in: .whitespacesAndNewlines)
+            combinedNappyDetails = trimmedDetails
         }
         let detailsText: String
         switch draft.entryType {
@@ -105,8 +115,47 @@ final class DiaryViewModel: ObservableObject {
             } else {
                 detailsText = combinedNappyDetails
             }
+        case .meal:
+            var segments: [String] = []
+            if draft.drinkType == .other {
+                let customDrink = draft.customDrinkType.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !customDrink.isEmpty {
+                    segments.append("Drink: \(customDrink)")
+                }
+            }
+            if draft.mealDrinkOnly {
+                segments.append("Drink only")
+            } else {
+                let foods = draft.mealFoodItems
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                if !foods.isEmpty {
+                    segments.append("Foods: \(foods.joined(separator: ", "))")
+                }
+            }
+            if !trimmedDetails.isEmpty {
+                segments.append(trimmedDetails)
+            }
+            detailsText = segments.joined(separator: "\n\n")
         default:
-            detailsText = draft.details.trimmingCharacters(in: .whitespacesAndNewlines)
+            detailsText = trimmedDetails
+        }
+        let mealSlotRaw: String?
+        let mealConsumptionRaw: String?
+        let mealFoodItemsRaw: String?
+        if draft.entryType == .meal {
+            if draft.mealDrinkOnly {
+                mealSlotRaw = nil
+                mealConsumptionRaw = nil
+            } else {
+                mealSlotRaw = draft.mealSlot?.rawValue
+                mealConsumptionRaw = draft.mealConsumption?.rawValue
+            }
+            mealFoodItemsRaw = MealFoodItemsCodec.encode(draft.mealFoodItems)
+        } else {
+            mealSlotRaw = nil
+            mealConsumptionRaw = nil
+            mealFoodItemsRaw = nil
         }
         let entry = DiaryEntry(
             id: UUID(),
@@ -115,19 +164,29 @@ final class DiaryViewModel: ObservableObject {
             entryTypeRaw: draft.entryType.rawValue,
             details: detailsText,
             eyfsAreaRaw: draft.eyfsArea?.rawValue,
+            activityType: draft.entryType == .activity ? draft.activityType : nil,
+            activitySetting: draft.entryType == .activity ? draft.activitySetting : nil,
+            activityDurationMinutes: draft.entryType == .activity ? draft.activityDurationMinutes : nil,
             moodRatingRaw: draft.moodRating?.rawValue,
-            mealSlotRaw: draft.mealSlot?.rawValue,
-            mealConsumptionRaw: draft.mealConsumption?.rawValue,
+            mealSlotRaw: mealSlotRaw,
+            mealConsumptionRaw: mealConsumptionRaw,
             fluidIntakeMl: draft.entryType == .meal ? draft.fluidIntakeMl : nil,
-            drinkTypeRaw: draft.drinkType?.rawValue,
+            drinkTypeRaw: draft.entryType == .meal ? draft.drinkType?.rawValue : nil,
+            mealFoodItemsRaw: mealFoodItemsRaw,
             sleepStart: draft.entryType == .sleep ? draft.sleepStart : nil,
             sleepEnd: draft.entryType == .sleep ? draft.sleepEnd : nil,
             nappyTypeRaw: draft.nappyType?.rawValue,
-            milestoneNextSteps: draft.entryType == .milestone ? draft.milestoneNextSteps : nil
+            milestoneNextSteps: draft.entryType == .milestone ? draft.milestoneNextSteps : nil,
+            milestoneAgeBand: draft.entryType == .milestone ? draft.milestoneAgeBand : nil,
+            milestoneLevel: draft.entryType == .milestone ? draft.milestoneLevel : nil,
+            milestoneTitle: draft.entryType == .milestone
+                ? draft.milestoneTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+                : nil
         )
         modelContext.insert(entry)
         do {
             try modelContext.save()
+            refreshEntries(on: capturedAt)
             return true
         } catch {
             modelContext.delete(entry)

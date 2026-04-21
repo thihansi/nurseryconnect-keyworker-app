@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: SwiftData persistence and export helpers for incident reports.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import Foundation
@@ -126,6 +125,7 @@ private extension IncidentViewModel {
             witnesses: witnesses,
             statusRaw: status.rawValue,
             parentNotifiedAt: nil,
+            isOftedEscalationRequired: category.isSeriousIncident,
             markers: []
         )
         modelContext.insert(report)
@@ -162,6 +162,7 @@ private extension IncidentViewModel {
             report.childName = childName
             if let category = selectedCategory {
                 report.incidentCategoryRaw = category.rawValue
+                report.isOftedEscalationRequired = category.isSeriousIncident
             }
             report.incidentLocation = incidentLocation.trimmingCharacters(in: .whitespacesAndNewlines)
             report.incidentDescription = incidentDescription.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: SF Symbol mapping for diary entry categories.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-22
+//  Created by Thihansi Gunawardena on 2026-03-22.
 //
 
 import SwiftUI
@@ -20,7 +19,7 @@ struct DiaryEntryTypeIcon: View {
         Image(systemName: symbolName)
             .font(.headline)
             .foregroundStyle(Color.primaryTeal)
-            .frame(width: LayoutConstants.minimumTapTarget - 4, height: LayoutConstants.minimumTapTarget - 4)
+            .padding(10)
             .background(Color.primaryTeal.opacity(0.12))
             .clipShape(Circle())
             .accessibilityHidden(true)

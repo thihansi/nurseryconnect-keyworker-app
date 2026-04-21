@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Wizard step 3 (interactive body map markers).
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftUI
@@ -15,28 +14,67 @@ import SwiftUI
 struct IncidentWizardStepThreeView: View {
     @EnvironmentObject private var incidentViewModel: IncidentViewModel
     @Binding var bodyMapSide: BodySide
+    @State private var showHint = !UserDefaults.standard.bool(forKey: "HasSeenBodyMapHint")
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                BodyMapView(side: $bodyMapSide, markers: incidentViewModel.markerDrafts) { point in
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                Text("\(incidentViewModel.markerDrafts.count) markers placed")
+                    .font(.ncCaption)
+                    .foregroundStyle(Color.textSecondary)
+                BodyMapView(
+                    side: $bodyMapSide,
+                    markers: incidentViewModel.markerDrafts,
+                    onTapNormalized: { point in
                     incidentViewModel.addMarker(normalizedPoint: point, side: bodyMapSide)
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    showHint = false
+                    UserDefaults.standard.set(true, forKey: "HasSeenBodyMapHint")
+                },
+                    isCriticalCategory: isRedPinCategory
+                )
+                .overlay(alignment: .top) {
+                    if showHint {
+                        Text("Tap on the body diagram to mark the location of the injury")
+                            .font(.ncCaption)
+                            .padding(8)
+                            .background(.ultraThinMaterial)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .padding(.top, 8)
+                    }
                 }
-                Button(role: .destructive) {
+                NCButton(title: "Clear All Markers", icon: "trash", variant: .ncDestructive) {
                     incidentViewModel.clearMarkers()
-                } label: {
-                    Text("Clear All Markers")
-                        .frame(maxWidth: .infinity)
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 }
                 ForEach(incidentViewModel.markerDrafts) { marker in
-                    VStack(alignment: .leading) {
-                        Text("Marker \(marker.displayIndex)")
-                            .font(.caption.weight(.semibold))
-                        TextField("Note", text: bindingMarkerNote(marker.id))
-                            .textFieldStyle(.roundedBorder)
+                    VStack(alignment: .leading, spacing: Spacing.sm) {
+                        HStack(spacing: Spacing.sm) {
+                            Image(systemName: "mappin.circle.fill")
+                                .foregroundStyle(markerColor)
+                            Text("\(markerBodyZone(marker)) - \(marker.side.displayTitle)")
+                                .font(.ncSubheadline)
+                            Spacer()
+                        }
+                        NCTextFormField(
+                            title: "Marker note",
+                            icon: "note.text",
+                            placeholder: "Add marker note",
+                            text: bindingMarkerNote(marker.id)
+                        )
+                    }
+                    .padding(Spacing.md)
+                    .ncGlassCard()
+                    .contextMenu {
+                        Button("Edit Note") {}
+                        Button("Remove Marker", role: .destructive) {
+                            incidentViewModel.markerDrafts.removeAll { $0.id == marker.id }
+                        }
                     }
                 }
             }
+            .padding(.horizontal, Spacing.lg)
+            .padding(.bottom, Spacing.xl)
         }
     }
 
@@ -52,6 +90,28 @@ struct IncidentWizardStepThreeView: View {
                 incidentViewModel.updateMarkerNote(id: id, note: newValue)
             }
         )
+    }
+
+    private var markerColor: Color {
+        isRedPinCategory ? .alertRed : .warningAmber
+    }
+
+    private var isRedPinCategory: Bool {
+        switch incidentViewModel.selectedCategory {
+        case .safeguardingConcern, .allergicReaction:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func markerBodyZone(_ marker: BodyMapMarkerDraft) -> String {
+        switch marker.yPosition {
+        case ..<0.22: return "Head / Neck"
+        case ..<0.5: return marker.xPosition < 0.5 ? "Left upper body" : "Right upper body"
+        case ..<0.75: return marker.xPosition < 0.5 ? "Left torso / arm" : "Right torso / arm"
+        default: return marker.xPosition < 0.5 ? "Left leg / foot" : "Right leg / foot"
+        }
     }
 }
 

@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Tap-to-mark front/back silhouettes for incident documentation.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-25
+//  Created by Thihansi Gunawardena on 2026-03-25.
 //
 
 import SwiftUI
@@ -19,9 +18,12 @@ struct BodyMapView: View {
     let markers: [BodyMapMarkerDraft]
     /// Delivers normalised tap coordinates for the active side.
     let onTapNormalized: (CGPoint) -> Void
+    var isCriticalCategory = false
+    @State private var ripplePoint: CGPoint?
+    @State private var rippleProgress: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             Picker("Side", selection: $side) {
                 ForEach(BodySide.allCases, id: \.self) { value in
                     Text(value.displayTitle).tag(value)
@@ -31,26 +33,25 @@ struct BodyMapView: View {
 
             GeometryReader { proxy in
                 ZStack {
-                    BodySilhouetteShape(side: side)
-                        .stroke(Color.textSecondary.opacity(0.6), lineWidth: 2)
-                        .background(
-                            BodySilhouetteShape(side: side)
-                                .fill(Color.primaryTeal.opacity(0.08))
-                        )
-                        .contentShape(BodySilhouetteShape(side: side))
+                    BodyMapIllustration(side: side)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
 
                     ForEach(markers.filter { $0.side == side }) { marker in
-                        Text("\(marker.displayIndex)")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(Color.white)
-                            .frame(width: 22, height: 22)
-                            .background(Color.alertRed)
-                            .clipShape(Circle())
+                        markerPin(isNewest: marker.id == markers.last?.id)
                             .position(
                                 x: CGFloat(marker.xPosition) * proxy.size.width,
-                                y: CGFloat(marker.yPosition) * proxy.size.height
+                                y: CGFloat(marker.yPosition) * proxy.size.height - 11
                             )
                             .accessibilityHidden(true)
+                    }
+
+                    if let ripplePoint {
+                        Circle()
+                            .stroke(pinColor.opacity(0.5), lineWidth: 2)
+                            .frame(width: 16 + 48 * rippleProgress, height: 16 + 48 * rippleProgress)
+                            .position(ripplePoint)
+                            .opacity(1 - rippleProgress)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -66,94 +67,72 @@ struct BodyMapView: View {
                                 y: point.y / proxy.size.height
                             )
                             onTapNormalized(normalized)
+                            ripplePoint = point
+                            rippleProgress = 0
+                            withAnimation(.easeOut(duration: 0.35)) {
+                                rippleProgress = 1
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                ripplePoint = nil
+                            }
                         }
                 )
             }
-            .aspectRatio(0.55, contentMode: .fit)
+            .frame(height: 420)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Body map, \(side.displayTitle)"))
             .accessibilityHint(Text("Tap on the outline to place a marker."))
+            Text(side.displayTitle)
+                .font(.ncCaption)
+                .foregroundStyle(Color.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+        }
+    }
+
+    private var pinColor: Color {
+        isCriticalCategory ? .alertRed : .warningAmber
+    }
+
+    @ViewBuilder
+    private func markerPin(isNewest: Bool) -> some View {
+        ZStack {
+            if isNewest {
+                Circle()
+                    .fill(pinColor.opacity(0.3))
+                    .frame(width: 24, height: 24)
+                    .scaleEffect(1.7)
+                    .opacity(0)
+                    .overlay(
+                        Circle()
+                            .fill(pinColor.opacity(0.3))
+                            .frame(width: 24, height: 24)
+                            .scaleEffect(1)
+                            .opacity(0.3)
+                            .animation(.easeOut(duration: 1.4).repeatForever(autoreverses: false), value: isNewest)
+                    )
+            }
+            PinShape()
+                .fill(pinColor.opacity(0.85))
+                .frame(width: 14, height: 22)
+                .overlay(alignment: .top) {
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: 5, height: 5)
+                        .offset(y: 5)
+                }
+                .shadow(color: pinColor.opacity(0.45), radius: 5, x: 0, y: 3)
         }
     }
 }
 
-// MARK: - BodySilhouetteShape
-
-/// Simple front/back human outline using quadratic curves only.
-struct BodySilhouetteShape: Shape {
-    /// Which outline to draw.
-    var side: BodySide
-
-    /// Builds the path in the given rectangle.
+private struct PinShape: Shape {
     func path(in rect: CGRect) -> Path {
-        switch side {
-        case .front:
-            return frontPath(in: rect)
-        case .back:
-            return backPath(in: rect)
-        }
-    }
-
-    private func frontPath(in rect: CGRect) -> Path {
         var path = Path()
-        let w = rect.width
-        let h = rect.height
-        let head = CGRect(x: w * 0.38, y: h * 0.02, width: w * 0.24, height: h * 0.14)
-        path.addEllipse(in: head)
-        path.move(to: CGPoint(x: w * 0.5, y: h * 0.16))
-        path.addLine(to: CGPoint(x: w * 0.34, y: h * 0.26))
-        path.addQuadCurve(
-            to: CGPoint(x: w * 0.3, y: h * 0.42),
-            control: CGPoint(x: w * 0.28, y: h * 0.32)
-        )
-        path.addLine(to: CGPoint(x: w * 0.32, y: h * 0.62))
-        path.addQuadCurve(
-            to: CGPoint(x: w * 0.4, y: h * 0.9),
-            control: CGPoint(x: w * 0.3, y: h * 0.78)
-        )
-        path.addLine(to: CGPoint(x: w * 0.46, y: h * 0.96))
-        path.addLine(to: CGPoint(x: w * 0.54, y: h * 0.96))
-        path.addLine(to: CGPoint(x: w * 0.6, y: h * 0.9))
-        path.addQuadCurve(
-            to: CGPoint(x: w * 0.68, y: h * 0.62),
-            control: CGPoint(x: w * 0.7, y: h * 0.78)
-        )
-        path.addLine(to: CGPoint(x: w * 0.7, y: h * 0.42))
-        path.addQuadCurve(
-            to: CGPoint(x: w * 0.66, y: h * 0.26),
-            control: CGPoint(x: w * 0.72, y: h * 0.32)
-        )
-        path.closeSubpath()
-        return path
-    }
-
-    private func backPath(in rect: CGRect) -> Path {
-        var path = Path()
-        let w = rect.width
-        let h = rect.height
-        let head = CGRect(x: w * 0.38, y: h * 0.02, width: w * 0.24, height: h * 0.14)
-        path.addEllipse(in: head)
-        path.move(to: CGPoint(x: w * 0.5, y: h * 0.16))
-        path.addLine(to: CGPoint(x: w * 0.33, y: h * 0.26))
-        path.addQuadCurve(
-            to: CGPoint(x: w * 0.3, y: h * 0.45),
-            control: CGPoint(x: w * 0.27, y: h * 0.34)
-        )
-        path.addLine(to: CGPoint(x: w * 0.33, y: h * 0.64))
-        path.addQuadCurve(
-            to: CGPoint(x: w * 0.42, y: h * 0.92),
-            control: CGPoint(x: w * 0.32, y: h * 0.8)
-        )
-        path.addLine(to: CGPoint(x: w * 0.58, y: h * 0.92))
-        path.addQuadCurve(
-            to: CGPoint(x: w * 0.67, y: h * 0.64),
-            control: CGPoint(x: w * 0.68, y: h * 0.8)
-        )
-        path.addLine(to: CGPoint(x: w * 0.7, y: h * 0.45))
-        path.addQuadCurve(
-            to: CGPoint(x: w * 0.67, y: h * 0.26),
-            control: CGPoint(x: w * 0.73, y: h * 0.34)
-        )
+        let circleHeight = rect.height * 0.64
+        path.addEllipse(in: CGRect(x: rect.midX - 7, y: 0, width: 14, height: circleHeight))
+        path.move(to: CGPoint(x: rect.midX - 4.5, y: circleHeight - 1))
+        path.addLine(to: CGPoint(x: rect.midX + 4.5, y: circleHeight - 1))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
         path.closeSubpath()
         return path
     }

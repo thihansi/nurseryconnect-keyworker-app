@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Workflow states for incident reports from draft to acknowledgement.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-21
+//  Created by Thihansi Gunawardena on 2026-03-21.
 //
 
 import Foundation
@@ -15,6 +14,7 @@ import Foundation
 enum IncidentStatus: String, CaseIterable, Codable, Sendable {
     case draft
     case submittedForReview
+    case countersigned
     case parentNotified
     case acknowledged
 }

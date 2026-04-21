@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Shared date formatting for lists and headers.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-20
+//  Created by Thihansi Gunawardena on 2026-03-20.
 //
 
 import Foundation
@@ -12,6 +11,20 @@ import Foundation
 // MARK: - DateFormatting
 
 extension Date {
+    /// Shared formatter for full weekday + day headers (not thread-safe; use from main actor only).
+    private static let fullDayDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEEE, d MMM yyyy"
+        return formatter
+    }()
+
+    /// Full weekday and calendar day for screen headers (e.g. `"Monday, 18 Apr 2026"`).
+    func ncFormattedFullDayDate(calendar: Calendar = .current) -> String {
+        Self.fullDayDateFormatter.calendar = calendar
+        Self.fullDayDateFormatter.locale = Locale.current
+        return Self.fullDayDateFormatter.string(from: self)
+    }
+
     /// Formats the receiver as a medium date in the current locale.
     /// - Parameter calendar: Calendar used for components (default `.current`).
     /// - Returns: Localised date string.
@@ -55,5 +68,25 @@ extension Date {
     /// - Returns: True when calendar days match.
     func ncIsSameDay(as other: Date, calendar: Calendar = .current) -> Bool {
         calendar.isDate(self, inSameDayAs: other)
+    }
+
+    /// Returns a compact relative phrase for recent times.
+    /// - Parameter referenceDate: Date used as "now". Defaults to current date.
+    /// - Returns: A string such as `"2h ago"`, `"45m ago"`, or `"just now"`.
+    func timeAgoShort(referenceDate: Date = Date()) -> String {
+        let seconds = max(0, Int(referenceDate.timeIntervalSince(self)))
+        if seconds < 60 {
+            return "just now"
+        }
+        let minutes = seconds / 60
+        if minutes < 60 {
+            return "\(minutes)m ago"
+        }
+        let hours = minutes / 60
+        if hours < 24 {
+            return "\(hours)h ago"
+        }
+        let days = hours / 24
+        return "\(days)d ago"
     }
 }

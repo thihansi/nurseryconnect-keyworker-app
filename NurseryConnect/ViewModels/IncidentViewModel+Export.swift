@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Generates text exports for incident reports.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-16
+//  Created by Thihansi Gunawardena on 2026-04-16.
 //
 
 import Foundation
@@ -51,6 +50,10 @@ extension IncidentViewModel {
 
         Parent notified at: \(notified)
         """
+    }
+
+    func generatePDF(for report: IncidentReport) -> Data {
+        IncidentPDFGenerator.generate(report: report)
     }
 }
 

@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Defines persisted diary entry categories for daily care logs.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-21
+//  Created by Thihansi Gunawardena on 2026-03-21.
 //
 
 import Foundation
@@ -21,4 +20,9 @@ enum DiaryEntryType: String, CaseIterable, Codable, Sendable {
     case milestone
     case departure
     case arrival
+
+    /// Types shown when creating a new diary entry (excludes attendance-only categories).
+    static var formSelectableCases: [DiaryEntryType] {
+        allCases.filter { $0 != .arrival && $0 != .departure }
+    }
 }

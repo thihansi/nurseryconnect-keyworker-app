@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Segmented control options for the incident list screen.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-25
+//  Created by Thihansi Gunawardena on 2026-03-25.
 //
 
 import Foundation
@@ -14,8 +13,9 @@ import Foundation
 /// High-level filters for incident reporting queues.
 enum IncidentListFilter: String, CaseIterable, Identifiable {
     case all
-    case today
-    case pendingReview
+    case draft
+    case submitted
+    case parentNotified
 
     /// Conforms to `Identifiable` for pickers.
     var id: String { rawValue }
@@ -24,8 +24,9 @@ enum IncidentListFilter: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .all: return "All"
-        case .today: return "Today"
-        case .pendingReview: return "Pending Review"
+        case .draft: return "Draft"
+        case .submitted: return "Submitted"
+        case .parentNotified: return "Parent Notified"
         }
     }
 }

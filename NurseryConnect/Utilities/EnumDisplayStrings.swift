@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Human-readable labels for persisted enum raw values in the UI.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-21
+//  Created by Thihansi Gunawardena on 2026-03-21.
 //
 
 import Foundation
@@ -77,9 +76,9 @@ extension MealSlot {
     var displayTitle: String {
         switch self {
         case .breakfast: return "Breakfast"
-        case .morningSnack: return "Morning snack"
+        case .morningSnack: return "Morning\u{00A0}snack"
         case .lunch: return "Lunch"
-        case .afternoonSnack: return "Afternoon snack"
+        case .afternoonSnack: return "Afternoon\u{00A0}snack"
         }
     }
 }
@@ -161,6 +160,15 @@ extension IncidentCategory {
             return "Illness or medical episode requiring documentation."
         }
     }
+
+    var isSeriousIncident: Bool {
+        switch self {
+        case .safeguardingConcern, .allergicReaction, .accidentFirstAid, .medicalIncident:
+            return true
+        case .accidentMinor, .nearMiss:
+            return false
+        }
+    }
 }
 
 // MARK: - IncidentStatus
@@ -171,6 +179,7 @@ extension IncidentStatus {
         switch self {
         case .draft: return "Draft"
         case .submittedForReview: return "Submitted"
+        case .countersigned: return "Countersigned"
         case .parentNotified: return "Parent notified"
         case .acknowledged: return "Acknowledged"
         }
@@ -185,6 +194,21 @@ extension BodySide {
         switch self {
         case .front: return "Front"
         case .back: return "Back"
+        }
+    }
+}
+
+// MARK: - AttendanceRelationship
+
+extension AttendanceRelationship {
+    /// Picker/display title for attendance handovers.
+    var displayTitle: String {
+        switch self {
+        case .mother: return "Mother"
+        case .father: return "Father"
+        case .grandparent: return "Grandparent"
+        case .childminder: return "Childminder"
+        case .other: return "Other"
         }
     }
 }

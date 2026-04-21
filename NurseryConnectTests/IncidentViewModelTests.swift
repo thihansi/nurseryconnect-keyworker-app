@@ -3,8 +3,7 @@
 //  NurseryConnectTests
 //
 //  Purpose: Covers incident wizard validation and persistence rules.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-26
+//  Created by Thihansi Gunawardena on 2026-03-26.
 //
 
 import SwiftData
@@ -128,7 +127,7 @@ final class IncidentViewModelTests: XCTestCase {
             incidentDescription: "Test",
             immediateActionTaken: "Test",
             witnesses: [],
-            statusRaw: IncidentStatus.submittedForReview.rawValue
+            statusRaw: IncidentStatus.countersigned.rawValue
         )
         context.insert(report)
         try context.save()
@@ -167,5 +166,104 @@ final class IncidentViewModelTests: XCTestCase {
         XCTAssertTrue(summary.contains("Loose item spotted"))
         XCTAssertTrue(summary.contains("Removed hazard"))
         XCTAssertTrue(summary.contains("Witness A"))
+    }
+
+    func test_acknowledgeReport_setsStatusAndTimestamp() throws {
+        let (context, child) = try makeContextWithChild()
+        let viewModel = IncidentViewModel()
+        viewModel.bind(modelContext: context)
+        let report = IncidentReport(
+            id: UUID(),
+            childId: child.id,
+            childName: child.fullName,
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue,
+            incidentLocation: "Hall",
+            incidentDescription: "Test",
+            immediateActionTaken: "Test",
+            witnesses: [],
+            statusRaw: IncidentStatus.parentNotified.rawValue,
+            parentNotifiedAt: Date()
+        )
+        context.insert(report)
+        try context.save()
+
+        XCTAssertTrue(viewModel.acknowledgeReport(report: report))
+        XCTAssertEqual(report.incidentStatus, .acknowledged)
+        XCTAssertNotNil(report.acknowledgedAt)
+    }
+
+    func test_countersignReport_setsCountersignedFields() throws {
+        let (context, child) = try makeContextWithChild()
+        let viewModel = IncidentViewModel()
+        viewModel.bind(modelContext: context)
+        let report = IncidentReport(
+            id: UUID(),
+            childId: child.id,
+            childName: child.fullName,
+            keyworkerName: AppConstants.currentKeyworkerName,
+            reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue,
+            incidentLocation: "Hall",
+            incidentDescription: "Test",
+            immediateActionTaken: "Test",
+            witnesses: [],
+            statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        context.insert(report)
+        try context.save()
+
+        XCTAssertTrue(viewModel.countersignReport(report: report))
+        XCTAssertEqual(report.incidentStatus, .countersigned)
+        XCTAssertEqual(report.countersignerName, "Room Leader (Simulated)")
+        XCTAssertNotNil(report.countersignedAt)
+    }
+
+    func test_complianceOverdue_whenReportedAtIsOld() throws {
+        let oldDate = Date().addingTimeInterval(-3 * 60 * 60)
+        let report = IncidentReport(
+            id: UUID(), childId: UUID(), childName: "A", keyworkerName: "K", reportedAt: oldDate,
+            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue, incidentLocation: "Room",
+            incidentDescription: "D", immediateActionTaken: "I", witnesses: [], statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        XCTAssertTrue(report.isParentNotificationOverdue)
+    }
+
+    func test_complianceNotOverdue_whenJustReported() throws {
+        let report = IncidentReport(
+            id: UUID(), childId: UUID(), childName: "A", keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.accidentMinor.rawValue, incidentLocation: "Room",
+            incidentDescription: "D", immediateActionTaken: "I", witnesses: [], statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        XCTAssertFalse(report.isParentNotificationOverdue)
+    }
+
+    func test_ofstedEscalationRequired_forSafeguardingCategory() throws {
+        let report = IncidentReport(
+            id: UUID(), childId: UUID(), childName: "A", keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.safeguardingConcern.rawValue, incidentLocation: "Room",
+            incidentDescription: "D", immediateActionTaken: "I", witnesses: [], statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        XCTAssertTrue(report.requiresOfstedEscalation)
+    }
+
+    func test_ofstedEscalationNotRequired_forNearMiss() throws {
+        let report = IncidentReport(
+            id: UUID(), childId: UUID(), childName: "A", keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue, incidentLocation: "Room",
+            incidentDescription: "D", immediateActionTaken: "I", witnesses: [], statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        XCTAssertFalse(report.requiresOfstedEscalation)
+    }
+
+    func test_pdfGeneration_producesNonEmptyData() throws {
+        let report = IncidentReport(
+            id: UUID(), childId: UUID(), childName: "A", keyworkerName: "K", reportedAt: Date(),
+            incidentCategoryRaw: IncidentCategory.nearMiss.rawValue, incidentLocation: "Room",
+            incidentDescription: "D", immediateActionTaken: "I", witnesses: [], statusRaw: IncidentStatus.submittedForReview.rawValue
+        )
+        let data = IncidentPDFGenerator.generate(report: report)
+        XCTAssertFalse(data.isEmpty)
     }
 }

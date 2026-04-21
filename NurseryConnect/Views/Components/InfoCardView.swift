@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Icon-led summary card for read-only fact blocks.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-22
+//  Created by Thihansi Gunawardena on 2026-03-22.
 //
 
 import SwiftUI
@@ -34,6 +33,8 @@ struct InfoCardView: View {
                 Text(content)
                     .font(.subheadline)
                     .foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
             }
             Spacer(minLength: 0)
         }

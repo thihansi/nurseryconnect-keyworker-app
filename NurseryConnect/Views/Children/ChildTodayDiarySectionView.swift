@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Displays the today's diary timeline and add-entry affordance.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftUI
@@ -17,43 +16,51 @@ struct ChildTodayDiarySectionView: View {
     let onAddEntry: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
+        VStack(alignment: .leading, spacing: 16) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 12) {
                     SectionHeaderView(title: "Today’s diary", subtitle: "Chronological care log")
-                    Spacer(minLength: 0)
+                        .layoutPriority(1)
                     TimestampComplianceInfoButton()
                 }
                 .padding(.horizontal, LayoutConstants.horizontalPadding)
 
-                if entries.isEmpty {
-                    EmptyStateView(
-                        icon: "calendar.badge.clock",
-                        title: "No entries yet today",
-                        message: "Capture meals, sleep, and learning moments as they happen."
-                    )
-                } else {
-                    VStack(spacing: 12) {
-                        ForEach(entries, id: \.id) { entry in
-                            DiaryEntryCard(entry: entry)
-                        }
-                    }
-                    .padding(.horizontal, LayoutConstants.horizontalPadding)
-                }
-
-                Button(action: onAddEntry) {
-                    Text("Add Entry")
-                        .font(.headline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.primaryTeal)
-                        .foregroundStyle(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
+                VStack(alignment: .leading, spacing: 16) {
+                    SectionHeaderView(title: "Today’s diary", subtitle: "Chronological care log")
+                    TimestampComplianceInfoButton()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, LayoutConstants.horizontalPadding)
-                .padding(.bottom, 24)
-                .accessibilityIdentifier("DiaryAddEntryButton")
             }
+
+            if entries.isEmpty {
+                EmptyStateView(
+                    icon: "calendar.badge.clock",
+                    title: "No entries yet today",
+                    message: "Capture meals, sleep, and learning moments as they happen."
+                )
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+            } else {
+                LazyVStack(spacing: 12) {
+                    ForEach(entries, id: \.id) { entry in
+                        DiaryEntryCard(entry: entry)
+                    }
+                }
+                .padding(.horizontal, LayoutConstants.horizontalPadding)
+            }
+
+            Button(action: onAddEntry) {
+                Text("Add Entry")
+                    .font(.headline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.primaryTeal)
+                    .foregroundStyle(Color.white)
+                    .clipShape(RoundedRectangle(cornerRadius: LayoutConstants.cardCornerRadius, style: .continuous))
+            }
+            .padding(.horizontal, LayoutConstants.horizontalPadding)
+            .padding(.bottom, 24)
+            .accessibilityIdentifier("DiaryAddEntryButton")
         }
     }
 }

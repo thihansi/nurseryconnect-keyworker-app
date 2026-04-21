@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Wizard step 2 (incident narrative, immediate actions, witnesses).
-//  Author: Thihansi Gunawardena
-//  Date: 2026-04-03
+//  Created by Thihansi Gunawardena on 2026-04-03.
 //
 
 import SwiftUI
@@ -17,42 +16,47 @@ struct IncidentWizardStepTwoView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Description")
-                    .font(.headline.weight(.semibold))
-                TextEditor(text: $incidentViewModel.incidentDescription)
-                    .frame(minHeight: 120)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.textSecondary.opacity(0.2))
-                    )
-                    .accessibilityIdentifier("IncidentDescriptionField")
-                Text("Immediate action taken")
-                    .font(.headline.weight(.semibold))
-                TextEditor(text: $incidentViewModel.immediateActionTaken)
-                    .frame(minHeight: 120)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.textSecondary.opacity(0.2))
-                    )
-                    .accessibilityIdentifier("IncidentImmediateField")
+            VStack(alignment: .leading, spacing: Spacing.lg) {
+                NCTextEditorFormField(
+                    title: "Description",
+                    icon: "text.alignleft",
+                    placeholder: "Describe what happened...",
+                    text: $incidentViewModel.incidentDescription,
+                    limit: 500,
+                    accessibilityIdentifier: "IncidentDescriptionField"
+                )
+
+                NCTextEditorFormField(
+                    title: "Immediate action taken",
+                    icon: "cross.case.fill",
+                    placeholder: "Describe action taken immediately...",
+                    text: $incidentViewModel.immediateActionTaken,
+                    limit: 500,
+                    accessibilityIdentifier: "IncidentImmediateField"
+                )
+
                 witnessEditor
             }
+            .padding(.horizontal, Spacing.lg)
+            .padding(.bottom, Spacing.xl)
         }
     }
 
     private var witnessEditor: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Spacing.md) {
             Text("Witnesses")
-                .font(.headline.weight(.semibold))
+                .ncLabelStyle()
             ForEach(incidentViewModel.witnessNames.indices, id: \.self) { index in
-                TextField("Witness name", text: bindingWitness(index))
-                    .textFieldStyle(.roundedBorder)
+                NCTextFormField(
+                    title: "Witness \(index + 1)",
+                    icon: "person.2.fill",
+                    placeholder: "Witness name",
+                    text: bindingWitness(index)
+                )
             }
-            Button {
+
+            NCButton(title: "Add Witness", icon: "plus", variant: .ncSecondary) {
                 incidentViewModel.addWitnessRow()
-            } label: {
-                Text("Add Witness")
             }
         }
     }

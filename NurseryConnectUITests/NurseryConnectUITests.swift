@@ -3,8 +3,7 @@
 //  NurseryConnectUITests
 //
 //  Purpose: High-level UI flows for diary capture and incident reporting.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-27
+//  Created by Thihansi Gunawardena on 2026-03-27.
 //
 
 import XCTest
@@ -64,7 +63,7 @@ final class NurseryConnectUITests: XCTestCase {
         app.buttons["ReportNewIncidentButton"].tap()
 
         app.pickers["IncidentChildPicker"].tap()
-        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Amelia")
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Thihansi")
 
         app.pickers["IncidentCategoryPicker"].tap()
         app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Near miss")
@@ -90,7 +89,7 @@ final class NurseryConnectUITests: XCTestCase {
 
         app.buttons["IncidentSubmitReview"].tap()
 
-        XCTAssertTrue(app.staticTexts["Amelia Rose Thompson"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Thihansi Gunawardena"].waitForExistence(timeout: 5))
     }
 
     /// Ensures empty copy appears when no seed data is injected.
@@ -108,5 +107,34 @@ final class NurseryConnectUITests: XCTestCase {
     func testProfileTabExists() throws {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
+    }
+
+    func test_acknowledgeButtonAppearsForParentNotifiedIncident() throws {
+        app.launch()
+        app.tabBars.buttons["Incidents"].tap()
+        let first = app.cells.element(boundBy: 0)
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
+        XCTAssertTrue(app.buttons["Mark as Parent Acknowledged"].waitForExistence(timeout: 5))
+    }
+
+    func test_submittingWizard_showsSuccessOverlay() throws {
+        app.launch()
+        app.tabBars.buttons["Incidents"].tap()
+        app.buttons["ReportNewIncidentButton"].tap()
+        app.buttons["IncidentWizardNext"].tap()
+        app.buttons["IncidentWizardNext"].tap()
+        app.buttons["IncidentWizardNext"].tap()
+        app.buttons["IncidentSubmitReview"].tap()
+        XCTAssertTrue(app.staticTexts["Incident Report Submitted"].waitForExistence(timeout: 5))
+    }
+
+    func test_shareButtonExists_inIncidentDetail() throws {
+        app.launch()
+        app.tabBars.buttons["Incidents"].tap()
+        let first = app.cells.element(boundBy: 0)
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
+        XCTAssertTrue(app.buttons["Share PDF"].waitForExistence(timeout: 5))
     }
 }

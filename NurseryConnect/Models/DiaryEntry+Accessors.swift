@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Typed accessors over persisted diary raw string fields.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-21
+//  Created by Thihansi Gunawardena on 2026-03-21.
 //
 
 import Foundation
@@ -45,6 +44,11 @@ extension DiaryEntry {
     var drinkType: DrinkType? {
         guard let drinkTypeRaw else { return nil }
         return DrinkType(rawValue: drinkTypeRaw)
+    }
+
+    /// Decoded meal food labels when persisted.
+    var mealFoodItems: [String] {
+        MealFoodItemsCodec.decode(mealFoodItemsRaw)
     }
 
     /// Parsed nappy outcome when present.

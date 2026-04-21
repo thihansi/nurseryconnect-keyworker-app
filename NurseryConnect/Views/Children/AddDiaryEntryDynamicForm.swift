@@ -3,8 +3,7 @@
 //  NurseryConnect
 //
 //  Purpose: Type-specific fields for the add-diary sheet.
-//  Author: Thihansi Gunawardena
-//  Date: 2026-03-23
+//  Created by Thihansi Gunawardena on 2026-03-23.
 //
 
 import SwiftUI
